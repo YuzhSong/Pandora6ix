@@ -2,6 +2,7 @@ package com.pandora6ix.backend.service;
 
 import static com.pandora6ix.backend.repository.BusinessDb.fields;
 import static com.pandora6ix.backend.repository.BusinessDb.id;
+import static com.pandora6ix.backend.repository.BusinessDb.number;
 import static com.pandora6ix.backend.repository.BusinessDb.str;
 
 import com.pandora6ix.backend.api.BusinessException;
@@ -39,23 +40,60 @@ public class CrmCustomerService {
         if (!errors.isEmpty()) throw rowErrors(422, "CRM_INVALID_ROWS", "请修正无效的客户行。", errors);
 
         // Serialize the check and insert for one enterprise. The unique constraint also guards storage.
-        db.one("SELECT id FROM enterprise WHERE id=? FOR UPDATE", actor.enterpriseId());
+        lockEnterprise(actor);
         for (ImportRow row : rows) {
-            if (db.optional("SELECT id FROM crm_customer WHERE enterprise_id=? AND source=? AND source_customer_id=?",
-                    actor.enterpriseId(), row.key().source(), row.key().sourceCustomerId()).isPresent()) {
+            if (exists(actor, row.key())) {
                 errors.add(rowError(row.rowNumber(), "该来源的客户编号已存在。"));
             }
         }
         if (!errors.isEmpty()) throw rowErrors(409, "CRM_DUPLICATE_CUSTOMERS", "批次包含已有客户，未导入任何记录。", errors);
 
         for (ImportRow row : rows) {
-            db.update("INSERT INTO crm_customer(id,enterprise_id,name,customer_type,source,source_customer_id) VALUES(?,?,?,?,?,?)",
-                    id(), actor.enterpriseId(), row.name(), row.customerType(), row.key().source(), row.key().sourceCustomerId());
+            insert(actor, row.name(), row.customerType(), row.key());
         }
         String batchId = id();
         logs.record(actor, batchId, "CRM_IMPORT", "CRM", "IMPORT", "WEB",
                 "导入 " + rows.size() + " 条客户资料", null, fields("importedCount", rows.size()));
         return fields("batchId", batchId, "importedCount", rows.size());
+    }
+
+    @Transactional
+    public Map<String, Object> create(IdentityService.Actor actor, Contracts.CrmCustomerCreate command) {
+        requireAccess(actor);
+        var key = new CustomerKey(command.source(), command.sourceCustomerId().toUpperCase(Locale.ROOT));
+        lockEnterprise(actor);
+        if (exists(actor, key)) throw new BusinessException(409, "CRM_DUPLICATE_CUSTOMERS", "该来源的客户编号已存在。");
+        String customerId = insert(actor, command.name().strip(), command.customerType(), key);
+        logs.record(actor, customerId, "CRM_CUSTOMER", "CRM", "CREATE", "ANDROID", "新增客户档案", null, fields("version", 0));
+        return detail(actor, customerId);
+    }
+
+    @Transactional
+    public Map<String, Object> edit(IdentityService.Actor actor, String customerId, Contracts.CrmCustomerEdit command) {
+        requireAccess(actor);
+        var before = db.entity("crm_customer", actor.enterpriseId(), customerId);
+        BusinessException.checkVersion(db.update(
+                "UPDATE crm_customer SET name=?,customer_type=?,version=version+1 WHERE enterprise_id=? AND id=? AND version=?",
+                command.name().strip(), command.customerType(), actor.enterpriseId(), customerId, command.expectedVersion()));
+        logs.record(actor, customerId, "CRM_CUSTOMER", "CRM", "UPDATE", "ANDROID", "编辑客户档案",
+                fields("version", number(before, "version")), fields("version", command.expectedVersion() + 1));
+        return detail(actor, customerId);
+    }
+
+    private void lockEnterprise(IdentityService.Actor actor) {
+        db.one("SELECT id FROM enterprise WHERE id=? FOR UPDATE", actor.enterpriseId());
+    }
+
+    private boolean exists(IdentityService.Actor actor, CustomerKey key) {
+        return db.optional("SELECT id FROM crm_customer WHERE enterprise_id=? AND source=? AND source_customer_id=?",
+                actor.enterpriseId(), key.source(), key.sourceCustomerId()).isPresent();
+    }
+
+    private String insert(IdentityService.Actor actor, String name, String type, CustomerKey key) {
+        String customerId = id();
+        db.update("INSERT INTO crm_customer(id,enterprise_id,name,customer_type,source,source_customer_id) VALUES(?,?,?,?,?,?)",
+                customerId, actor.enterpriseId(), name, type, key.source(), key.sourceCustomerId());
+        return customerId;
     }
 
     private static List<ImportRow> validateRows(List<Contracts.CustomerImportRow> inputs, List<Map<String, Object>> errors) {
@@ -99,25 +137,36 @@ public class CrmCustomerService {
         return new BusinessException(status, code, message, fields("fieldErrors", errors));
     }
 
-    public Map<String, Object> list(IdentityService.Actor actor, String cursor, int limit) {
-        requireReader(actor);
-        return Pages.sqlPage(db, "SELECT * FROM crm_customer WHERE enterprise_id=?",
-                List.of(actor.enterpriseId()), cursor, limit, actor.enterpriseId() + ":" + actor.id() + ":crm",
+    public Map<String, Object> list(IdentityService.Actor actor, String cursor, int limit, String keyword) {
+        requireAccess(actor);
+        String term = clean(keyword).toLowerCase(Locale.ROOT);
+        if (term.length() > 128) throw BusinessException.invalid("客户搜索关键词最多 128 个字符。");
+        String query = "SELECT * FROM crm_customer WHERE enterprise_id=?";
+        List<Object> arguments = new ArrayList<>(List.of(actor.enterpriseId()));
+        String scope = actor.enterpriseId() + ":" + actor.id() + ":crm";
+        if (!term.isEmpty()) {
+            query += " AND (LOWER(name) LIKE ? ESCAPE '!' OR LOWER(source_customer_id) LIKE ? ESCAPE '!')";
+            String pattern = Pages.like(term);
+            arguments.add(pattern);
+            arguments.add(pattern);
+            scope += ":" + term;
+        }
+        return Pages.sqlPage(db, query, arguments, cursor, limit, scope,
                 List.of("created_at", "id"), true, CrmCustomerService::view);
     }
 
     public Map<String, Object> detail(IdentityService.Actor actor, String customerId) {
-        requireReader(actor);
+        requireAccess(actor);
         return view(db.entity("crm_customer", actor.enterpriseId(), customerId));
     }
 
-    private static void requireReader(IdentityService.Actor actor) {
+    static void requireAccess(IdentityService.Actor actor) {
         if (!actor.has("FOUNDER")) actor.admin();
     }
 
     private static Map<String, Object> view(Map<String, Object> row) {
         return fields("id", str(row, "id"), "name", str(row, "name"), "customerType", str(row, "customer_type"),
                 "source", str(row, "source"), "sourceCustomerId", str(row, "source_customer_id"),
-                "createdAt", ((OffsetDateTime) row.get("created_at")).toInstant().toString());
+                "createdAt", ((OffsetDateTime) row.get("created_at")).toInstant().toString(), "version", number(row, "version"));
     }
 }

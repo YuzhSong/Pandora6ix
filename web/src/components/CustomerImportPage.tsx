@@ -150,7 +150,8 @@ export function CustomerImportPage({ onPendingChange }: { onPendingChange: (pend
       {fileName && !rows.length && !reading && !error && <p role="status">本次导入没有剩余记录。请选择 CSV 重新预览。</p>}
       {rows.length > 0 && <footer className="customer-import-footer">
         <span role="status">{result ? `已导入 ${result.importedCount} 条客户资料` : `共 ${rows.length} 行 · ${invalidCount} 行待修正`}</span>
-        <button type="button" className="button primary" disabled={!canImport} onClick={() => void submit()}>{busy ? '正在导入…' : '确认导入'}</button>
+        {result ? <a className="button primary" href="#crm-customers">核对客户档案</a>
+          : <button type="button" className="button primary" disabled={!canImport} onClick={() => void submit()}>{busy ? '正在导入…' : '确认导入'}</button>}
       </footer>}
     </div>
   </section>

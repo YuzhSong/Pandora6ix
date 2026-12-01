@@ -38,5 +38,18 @@ class CrmCustomerMigrationTests {
                     () -> sql.executeUpdate(insert + "('d','one','Duplicate','PERSONAL','MALL','C-01')"));
             assertEquals("23505", duplicate.getSQLState());
         }
+
+        Flyway app = Flyway.configure().dataSource(url, "sa", "").target("19").load();
+        assertEquals(1, app.migrate().migrationsExecuted);
+        assertEquals(0, app.migrate().migrationsExecuted);
+        try (var connection = DriverManager.getConnection(url, "sa", ""); var sql = connection.createStatement()) {
+            try (var customer = sql.executeQuery("SELECT name,version FROM crm_customer WHERE id='a'")) {
+                assertTrue(customer.next());
+                assertEquals("First", customer.getString("name"));
+                assertEquals(0, customer.getLong("version"));
+            }
+            assertThrows(SQLException.class, () -> sql.executeUpdate(
+                    "INSERT INTO crm_customer_activity(id,enterprise_id,customer_id,activity_type,title,occurred_on) VALUES ('activity','two','a','VISIT','Incorrect company',CURRENT_DATE)"));
+        }
     }
 }

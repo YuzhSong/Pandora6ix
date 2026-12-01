@@ -258,10 +258,19 @@ def read_schemas():
     schemas["Dashboard"] = obj({"companyImportantItems": ref("CompanyItemPage"), "companyTasks": ref("TaskPage"), "personalImportantEntries": ref("ImportantSelection"), "workEntries": ref("WorkEntryPage"), "statistics": ref("Statistics")})
     customer = {"id": ID, "name": STRING, "customerType": {"type": "string", "enum": ["PERSONAL", "ENTERPRISE"]},
         "source": {"type": "string", "enum": ["MALL", "TICKETING", "OFFLINE", "OTHER"]},
-        "sourceCustomerId": STRING, "createdAt": INSTANT}
+        "sourceCustomerId": STRING, "createdAt": INSTANT, "version": INTEGER}
     schemas["CrmCustomer"] = obj(customer, customer)
     schemas["CrmCustomerPage"] = obj({"items": array(ref("CrmCustomer")), "nextCursor": nullable(STRING)}, ("items", "nextCursor"))
     schemas["CustomerImportResult"] = obj({"batchId": ID, "importedCount": INTEGER}, ("batchId", "importedCount"))
+    activity = {"id": ID, "customerId": ID, "activityType": {"type": "string", "enum": ["VISIT", "SALON", "SERVICE", "OTHER"]},
+        "title": STRING, "occurredOn": DATE, "note": nullable(STRING), "createdAt": INSTANT}
+    schemas["CrmActivity"] = obj(activity, activity)
+    schemas["CrmActivityPage"] = obj({"items": array(ref("CrmActivity")), "nextCursor": nullable(STRING)}, ("items", "nextCursor"))
+    entitlement = {"id": ID, "customerId": ID, "kind": {"type": "string", "enum": ["BENEFIT", "SERVICE"]},
+        "title": STRING, "note": nullable(STRING), "status": {"type": "string", "enum": ["PENDING", "COMPLETED"]},
+        "createdAt": INSTANT, "completedAt": nullable(INSTANT), "version": INTEGER}
+    schemas["CrmEntitlement"] = obj(entitlement, entitlement)
+    schemas["CrmEntitlementPage"] = obj({"items": array(ref("CrmEntitlement")), "nextCursor": nullable(STRING)}, ("items", "nextCursor"))
     return schemas
 
 
@@ -269,6 +278,13 @@ RESPONSES = {
     ("POST", "/admin/crm/customer-imports"): "CustomerImportResult",
     ("GET", "/crm/customers"): "CrmCustomerPage",
     ("GET", "/crm/customers/{id}"): "CrmCustomer",
+    ("POST", "/crm/customers"): "CrmCustomer",
+    ("PATCH", "/crm/customers/{id}"): "CrmCustomer",
+    ("GET", "/crm/customers/{id}/activities"): "CrmActivityPage",
+    ("POST", "/crm/customers/{id}/activities"): "CrmActivity",
+    ("GET", "/crm/customers/{id}/entitlements"): "CrmEntitlementPage",
+    ("POST", "/crm/customers/{id}/entitlements"): "CrmEntitlement",
+    ("PATCH", "/crm/customers/{id}/entitlements/{entitlementId}/status"): "CrmEntitlement",
     ("GET", "/users/{id}/contact"): "MemberContact",
     ("POST", "/push-devices"): "PushDeviceRegistrationResult",
     ("DELETE", "/push-devices/{installationId}"): "PushDeviceRegistrationResult",

@@ -22,6 +22,32 @@ public final class Contracts {
             @NotBlank @Pattern(regexp = "MALL|TICKETING|OFFLINE|OTHER") String source,
             @NotBlank @Pattern(regexp = "[A-Za-z0-9._-]{1,128}") String sourceCustomerId) {}
 
+    public record CrmCustomerCreate(
+            @NotBlank @Size(max = 128) String name,
+            @NotBlank @Pattern(regexp = "PERSONAL|ENTERPRISE") String customerType,
+            @NotBlank @Pattern(regexp = "MALL|TICKETING|OFFLINE|OTHER") String source,
+            @NotBlank @Pattern(regexp = "[A-Za-z0-9._-]{1,128}") String sourceCustomerId) {}
+
+    public record CrmCustomerEdit(
+            @NotNull @Min(0) Long expectedVersion,
+            @NotBlank @Size(max = 128) String name,
+            @NotBlank @Pattern(regexp = "PERSONAL|ENTERPRISE") String customerType) {}
+
+    public record CrmActivityCreate(
+            @NotBlank @Pattern(regexp = "VISIT|SALON|SERVICE|OTHER") String activityType,
+            @NotBlank @Size(max = 128) String title,
+            @NotNull LocalDate occurredOn,
+            @Size(max = 2000) String note) {}
+
+    public record CrmEntitlementCreate(
+            @NotBlank @Pattern(regexp = "BENEFIT|SERVICE") String kind,
+            @NotBlank @Size(max = 128) String title,
+            @Size(max = 2000) String note) {}
+
+    public record CrmEntitlementStatus(
+            @NotNull @Min(0) Long expectedVersion,
+            @NotBlank @Pattern(regexp = "PENDING|COMPLETED") String status) {}
+
     public record Login(
             @Size(max = 257) String accountIdentifier,
             @Size(max = 128) String enterpriseDomain,

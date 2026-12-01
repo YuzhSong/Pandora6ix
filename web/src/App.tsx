@@ -19,6 +19,7 @@ import { AvatarDialog, AvatarImage } from './components/AvatarUpload.tsx'
 import { AuthPage } from './components/AuthPage.tsx'
 import { SystemLogsPage } from './components/SystemLogsPage.tsx'
 import { CustomerImportPage } from './components/CustomerImportPage.tsx'
+import { CrmCustomersPage } from './components/CrmCustomersPage.tsx'
 import { PasswordDialog } from './components/PasswordDialog.tsx'
 import { defaultPreferences, preferenceStore } from './data/preferences.ts'
 import type { DisplayPreferences } from './data/preferences.ts'
@@ -30,6 +31,7 @@ const navigation: { id: string; label: string; icon: IconName }[] = [
   { id: 'people', label: '人员与角色', icon: 'people' },
   { id: 'company-items', label: '公司重要事项', icon: 'layers' },
   { id: 'customer-import', label: '客户导入', icon: 'enterprise' },
+  { id: 'crm-customers', label: '客户档案', icon: 'people' },
   { id: 'system-logs', label: '系统日志', icon: 'journal' },
 ]
 const auxiliaryPages = [{ id: 'account', label: '我的账号' }, { id: 'settings', label: '设置' }]
@@ -160,6 +162,7 @@ export default function App() {
       <fieldset className="workspace-content" disabled={loading || !!error}>
         {active === 'system-logs' && <SystemLogsPage key={`${data.enterprise.id}:${data.currentUserId}`} refreshKey={data} data={data} />}
         {active === 'customer-import' && <CustomerImportPage key={`${data.enterprise.id}:${data.currentUserId}`} onPendingChange={setCrmPending} />}
+        {active === 'crm-customers' && <CrmCustomersPage key={`${data.enterprise.id}:${data.currentUserId}`} refreshKey={data} />}
         {active === 'people' && <PeoplePage key={data.enterprise.id} onUpdated={setData} data={data} onEdit={setEditor} onCredentialTool={setCredentialTool} onResetPassword={setResetPerson} />}{active === 'organizations' && <OrganizationPage key={data.enterprise.id} data={data} onEdit={setEditor} selectedId={selectedOrganizationId} onSelect={setSelectedOrganizationId} onDelete={setDeleteTarget} />}{active === 'company-items' && <CompanyItemsPage key={data.enterprise.id} data={data} onEdit={setEditor} onUpdated={setData} onPendingChange={setItemsPending} />}{active === 'account' && <AccountPage data={data} avatarRevision={avatarRevision} onChangePassword={() => setPasswordDialog(true)} onChangeAvatar={() => setAvatarDialog(true)} />}{active === 'settings' && <SettingsPage preferences={preferences} error={preferenceError} onChange={changePreferences} />}
       </fieldset><footer className="page-footer"><span>Pandora 管理端</span></footer></main></div>
     {editor && <AdminEditor request={editor} data={data} onClose={() => setEditor(null)} onSaved={saved} />}
