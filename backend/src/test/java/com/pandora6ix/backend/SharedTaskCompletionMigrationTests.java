@@ -26,7 +26,7 @@ class SharedTaskCompletionMigrationTests {
             sql.executeUpdate("INSERT INTO task_completion_request(id,enterprise_id,assignment_id,requested_by_user_id,submitted_note) VALUES('rd','e','doneb','b','Retained request'),('rp','e','pendinga','a','Pending note')");
             sql.executeUpdate("INSERT INTO task_progress_record(id,enterprise_id,assignment_id,actor_user_id,progress_percent,note) VALUES('history','e','pendingb','b',10,'Keep history')");
         }
-        assertEquals(1,Flyway.configure().dataSource(url,"sa","").load().migrate().migrationsExecuted);
+        assertEquals(1,Flyway.configure().dataSource(url,"sa","").target("17").load().migrate().migrationsExecuted);
         try(var connection=DriverManager.getConnection(url,"sa","");var sql=connection.createStatement()) {
             try(var rows=sql.executeQuery("SELECT completion_status FROM task ORDER BY id")) {
                 assertTrue(rows.next());assertEquals("NOT_COMPLETED",rows.getString(1));

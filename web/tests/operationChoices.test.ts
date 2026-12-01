@@ -15,4 +15,6 @@ test('module-specific actions exclude unrelated operations and explain create/up
   assert.equal(operationChoices('TASK').some(option => option.value === 'DISABLE'), false)
   assert.equal(operationChoices('TASK').find(option => option.value === 'UPDATE')?.label, '修改任务')
   assert.ok(operationChoices('ACCOUNT').some(option => option.value === 'PASSWORD_RESET'))
+  assert.equal(operationChoices('CRM').find(option => option.value === 'IMPORT')?.label, '导入客户资料')
+  assert.equal(operationChoices('CRM').find(option => option.value === 'UPLOAD_ATTACHMENT')?.label, '上传合同附件')
 })

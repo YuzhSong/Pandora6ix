@@ -206,7 +206,7 @@ def read_schemas():
         "CompletionResult": obj({"request": ref("CompletionRequestView"), "assignment": ref("Assignment")}),
         "Calendar": obj({"mode": {"type": "string", "enum": ["day", "week", "month"]}, "anchorDate": DATE, "rangeStart": DATE, "rangeEnd": DATE,
             "today": DATE, "businessTimezone": STRING, "tasks": array(ref("Task")), "nextCursor": nullable(STRING), "totalCount": INTEGER}),
-        "Error": obj({"error": obj({"code": STRING, "message": STRING, "fieldErrors": array(obj({"field": STRING, "message": STRING})), "existingJournalId": ID}, ("code", "message", "fieldErrors")),
+        "Error": obj({"error": obj({"code": STRING, "message": STRING, "fieldErrors": array(obj({"field": STRING, "message": STRING, "rowNumber": nullable(INTEGER)})), "existingJournalId": ID}, ("code", "message", "fieldErrors")),
             "requestId": STRING, "timestamp": INSTANT, "status": INTEGER, "code": STRING, "message": STRING, "path": STRING}, ("error", "requestId"))}
     schemas["CompletionQueueItem"] = obj({**completion["properties"], "taskId": ID, "taskTitle": STRING, "requesterName": nullable(STRING)})
     for name in ("Tag", "Task", "Journal", "WorkEntry", "CompanyItem", "OrgUnit", "User", "Recipient", "TaskReview", "Notification", "CompletionQueueItem"):
@@ -258,10 +258,35 @@ def read_schemas():
     schemas["JournalCommentPage"] = obj({"items": array(ref("JournalCommentView")), "canComment": BOOLEAN}, ("items", "canComment"))
     schemas["JournalCommentDeleted"] = obj({"commentId": ID}, ("commentId",))
     schemas["Dashboard"] = obj({"companyImportantItems": ref("CompanyItemPage"), "companyTasks": ref("TaskPage"), "personalImportantEntries": ref("ImportantSelection"), "workEntries": ref("WorkEntryPage"), "statistics": ref("Statistics")})
+    customer = {"id": ID, "name": STRING, "customerType": {"type": "string", "enum": ["PERSONAL", "ENTERPRISE"]},
+        "source": {"type": "string", "enum": ["MALL", "TICKETING", "OFFLINE", "OTHER"]},
+        "sourceCustomerId": STRING, "createdAt": INSTANT, "version": INTEGER}
+    schemas["CrmCustomer"] = obj(customer, customer)
+    schemas["CrmCustomerPage"] = obj({"items": array(ref("CrmCustomer")), "nextCursor": nullable(STRING)}, ("items", "nextCursor"))
+    schemas["CustomerImportResult"] = obj({"batchId": ID, "importedCount": INTEGER}, ("batchId", "importedCount"))
+    activity = {"id": ID, "customerId": ID, "activityType": {"type": "string", "enum": ["VISIT", "SALON", "SERVICE", "OTHER"]},
+        "title": STRING, "occurredOn": DATE, "note": nullable(STRING), "createdAt": INSTANT}
+    schemas["CrmActivity"] = obj(activity, activity)
+    schemas["CrmActivityPage"] = obj({"items": array(ref("CrmActivity")), "nextCursor": nullable(STRING)}, ("items", "nextCursor"))
+    entitlement = {"id": ID, "customerId": ID, "kind": {"type": "string", "enum": ["BENEFIT", "SERVICE"]},
+        "title": STRING, "note": nullable(STRING), "status": {"type": "string", "enum": ["PENDING", "COMPLETED"]},
+        "createdAt": INSTANT, "completedAt": nullable(INSTANT), "version": INTEGER}
+    schemas["CrmEntitlement"] = obj(entitlement, entitlement)
+    schemas["CrmEntitlementPage"] = obj({"items": array(ref("CrmEntitlement")), "nextCursor": nullable(STRING)}, ("items", "nextCursor"))
     return schemas
 
 
 RESPONSES = {
+    ("POST", "/admin/crm/customer-imports"): "CustomerImportResult",
+    ("GET", "/crm/customers"): "CrmCustomerPage",
+    ("GET", "/crm/customers/{id}"): "CrmCustomer",
+    ("POST", "/crm/customers"): "CrmCustomer",
+    ("PATCH", "/crm/customers/{id}"): "CrmCustomer",
+    ("GET", "/crm/customers/{id}/activities"): "CrmActivityPage",
+    ("POST", "/crm/customers/{id}/activities"): "CrmActivity",
+    ("GET", "/crm/customers/{id}/entitlements"): "CrmEntitlementPage",
+    ("POST", "/crm/customers/{id}/entitlements"): "CrmEntitlement",
+    ("PATCH", "/crm/customers/{id}/entitlements/{entitlementId}/status"): "CrmEntitlement",
     ("GET", "/users/{id}/contact"): "MemberContact",
     ("POST", "/push-devices"): "PushDeviceRegistrationResult",
     ("DELETE", "/push-devices/{installationId}"): "PushDeviceRegistrationResult",

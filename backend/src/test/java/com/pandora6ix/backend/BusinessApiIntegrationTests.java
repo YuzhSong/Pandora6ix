@@ -618,6 +618,176 @@ class BusinessApiIntegrationTests {
         return token;
     }
 
+    @Test
+    void crmImportIsAtomicReadableAcrossClientsAndEnterpriseScoped() throws Exception {
+        String imports = "/admin/crm/customer-imports";
+        String customers = "/crm/customers";
+        var first = fields("rowNumber", 2, "name", "Example member", "customerType", "PERSONAL",
+                "source", "MALL", "sourceCustomerId", " m-1023 ");
+        var second = fields("rowNumber", 4, "name", "Example enterprise", "customerType", "ENTERPRISE",
+                "source", "OFFLINE", "sourceCustomerId", "B_0205");
+        var initial = fields("rows", List.of(first, second));
+        request("POST", imports, founderToken, initial, 403);
+        request("GET", customers, employeeToken, null, 403);
+        request("GET", customers, null, null, 401);
+        var receipt = request("POST", imports, adminToken, initial, 201);
+        assertEquals(2, receipt.get("importedCount"));
+        var page = request("GET", customers + "?limit=1", founderToken, null, 200);
+        assertEquals(1, items(page).size());
+        String cursor = str(page, "nextCursor");
+        assertNotNull(cursor);
+        var otherPage = request("GET", customers + "?limit=1&cursor=" + cursor, founderToken, null, 200);
+        assertNull(otherPage.get("nextCursor"));
+        var member = java.util.stream.Stream.concat(items(page).stream(), items(otherPage).stream())
+                .filter(row -> "MALL".equals(row.get("source"))).findFirst().orElseThrow();
+        assertEquals("M-1023", member.get("sourceCustomerId"));
+        String id = str(member, "id");
+        assertEquals(member, request("GET", customers + "/" + id, adminToken, null, 200));
+        request("GET", customers + "/" + id, managerToken, null, 403);
+        var search = request("GET", customers + "?limit=1&keyword=EXAMPLE", founderToken, null, 200);
+        String searchCursor = str(search, "nextCursor");
+        assertNotNull(searchCursor);
+        var searchNext = request("GET", customers + "?limit=1&keyword=example&cursor=" + searchCursor, founderToken, null, 200);
+        assertEquals(1, items(searchNext).size());
+        assertNull(searchNext.get("nextCursor"));
+        request("GET", customers + "?limit=1&keyword=member&cursor=" + searchCursor, founderToken, null, 422);
+        assertEquals(List.of(member), items(request("GET", customers + "?keyword=m-10", founderToken, null, 200)));
+        assertEquals("B_0205", items(request("GET", customers + "?keyword=_", founderToken, null, 200)).getFirst().get("sourceCustomerId"));
+
+        var newCustomer = fields("rowNumber", 8, "name", "Uncommitted customer", "customerType", "PERSONAL",
+                "source", "MALL", "sourceCustomerId", "M-2046");
+        var duplicate = request("POST", imports, adminToken, fields("rows", List.of(newCustomer, first)), 409);
+        assertEquals("CRM_DUPLICATE_CUSTOMERS", duplicate.get("code"));
+        assertEquals(2, items(fields("items", duplicate.get("fieldErrors"))).getFirst().get("rowNumber"));
+        var invalid = new LinkedHashMap<>(newCustomer);
+        invalid.put("sourceCustomerId", "");
+        var invalidBatch = request("POST", imports, adminToken, fields("rows", List.of(invalid)), 422);
+        assertEquals(8, items(fields("items", invalidBatch.get("fieldErrors"))).getFirst().get("rowNumber"));
+        assertEquals(2, items(request("GET", customers, adminToken, null, 200)).size());
+        var audit = items(request("GET", "/admin/operation-logs?module=CRM&action=IMPORT", adminToken, null, 200));
+        assertEquals(1, audit.size());
+        assertEquals(receipt.get("batchId"), ((Map<?, ?>) audit.getFirst().get("object")).get("id"));
+
+        var other = request("POST", "/admin/enterprise-initializations", null,
+                fields("loginDomain", "crm-other-" + UUID.randomUUID(), "name", "Other", "businessTimezone", "Asia/Shanghai",
+                        "adminLoginName", "admin", "adminPassword", PASSWORD, "adminDisplayName", "Other admin"),
+                201, "X-Bootstrap-Token", "integration-tests-only-bootstrap");
+        String otherAdmin = str(request("POST", "/auth/login", null,
+                fields("accountIdentifier", "admin@" + other.get("loginDomain"), "password", PASSWORD), 200), "accessToken");
+        request("GET", customers + "/" + id, otherAdmin, null, 404);
+        assertTrue(items(request("GET", customers, otherAdmin, null, 200)).isEmpty());
+        assertTrue(items(request("GET", customers + "?keyword=example", otherAdmin, null, 200)).isEmpty());
+        request("POST", imports, otherAdmin, initial, 201);
+    }
+
+    @Test
+    void crmConcurrentImportsCommitExactlyOneWholeBatch() throws Exception {
+        String imports = "/admin/crm/customer-imports";
+        var shared = fields("rowNumber", 5, "name", "Shared customer", "customerType", "PERSONAL",
+                "source", "MALL", "sourceCustomerId", "shared-01");
+        var firstOnly = fields("rowNumber", 2, "name", "Customer A", "customerType", "ENTERPRISE",
+                "source", "OFFLINE", "sourceCustomerId", "A-1");
+        var secondOnly = fields("rowNumber", 3, "name", "Customer B", "customerType", "ENTERPRISE",
+                "source", "OFFLINE", "sourceCustomerId", "B-1");
+        var ready = new CountDownLatch(2);
+        var start = new CountDownLatch(1);
+        Result firstResult;
+        Result secondResult;
+        try (var executor = Executors.newFixedThreadPool(2)) {
+            var first = executor.submit(() -> {
+                ready.countDown();
+                start.await(10, TimeUnit.SECONDS);
+                return raw("POST", imports, adminToken, fields("rows", List.of(firstOnly, shared)));
+            });
+            var second = executor.submit(() -> {
+                ready.countDown();
+                start.await(10, TimeUnit.SECONDS);
+                return raw("POST", imports, adminToken, fields("rows", List.of(secondOnly, shared)));
+            });
+            assertTrue(ready.await(10, TimeUnit.SECONDS));
+            start.countDown();
+            firstResult = first.get(20, TimeUnit.SECONDS);
+            secondResult = second.get(20, TimeUnit.SECONDS);
+        }
+        assertEquals(List.of(201, 409), java.util.stream.Stream.of(firstResult, secondResult)
+                .map(Result::status).sorted().toList());
+        Result rejected = firstResult.status() == 409 ? firstResult : secondResult;
+        var error = json.readTree(rejected.body()).path("error");
+        assertEquals("CRM_DUPLICATE_CUSTOMERS", error.path("code").asText());
+        assertEquals(5, error.path("fieldErrors").get(0).path("rowNumber").asInt());
+        var stored = items(request("GET", "/crm/customers", founderToken, null, 200));
+        assertEquals(2, stored.size());
+        assertEquals(Set.of("SHARED-01", firstResult.status() == 201 ? "A-1" : "B-1"),
+                stored.stream().map(row -> str(row, "sourceCustomerId")).collect(java.util.stream.Collectors.toSet()));
+        assertEquals(1, items(request("GET", "/admin/operation-logs?module=CRM&action=IMPORT", adminToken, null, 200)).size());
+    }
+
+    @Test
+    void crmAppMaintainsScopedProfilesActivitiesAndServiceStatus() throws Exception {
+        String customers = "/crm/customers";
+        var profile = fields("name", "Example customer", "customerType", "PERSONAL", "source", "MALL", "sourceCustomerId", "a-1");
+        request("POST", customers, employeeToken, profile, 403);
+        var created = request("POST", customers, founderToken, profile, 201);
+        String customer = customers + "/" + str(created, "id");
+        assertEquals(0, created.get("version"));
+        assertEquals("A-1", created.get("sourceCustomerId"));
+        assertEquals("CRM_DUPLICATE_CUSTOMERS", request("POST", customers, adminToken, profile, 409).get("code"));
+        var importRow = new LinkedHashMap<>(profile);
+        importRow.put("rowNumber", 2);
+        assertEquals("CRM_DUPLICATE_CUSTOMERS", request("POST", "/admin/crm/customer-imports", adminToken,
+                fields("rows", List.of(importRow)), 409).get("code"));
+
+        var edit = fields("name", "Updated customer", "customerType", "ENTERPRISE", "expectedVersion", 0);
+        request("PATCH", customer, managerToken, edit, 403);
+        var edited = request("PATCH", customer, founderToken, edit, 200);
+        assertEquals("A-1", edited.get("sourceCustomerId"));
+        assertEquals("ENTERPRISE", edited.get("customerType"));
+        assertEquals(1, edited.get("version"));
+        assertEquals("VERSION_CONFLICT", request("PATCH", customer, founderToken, edit, 409).get("code"));
+        assertEquals(edited, request("GET", customer, adminToken, null, 200));
+
+        var activity = request("POST", customer + "/activities", founderToken,
+                fields("activityType", "VISIT", "title", "Company visit", "occurredOn", "2026-11-27", "note", "Optional note"), 201);
+        request("POST", customer + "/activities", founderToken,
+                fields("activityType", "SALON", "title", "Salon", "occurredOn", "2026-11-28"), 201);
+        var activities = request("GET", customer + "/activities?limit=1", founderToken, null, 200);
+        assertEquals("SALON", items(activities).getFirst().get("activityType"));
+        var previousActivity = request("GET", customer + "/activities?limit=1&cursor=" + activities.get("nextCursor"), founderToken, null, 200);
+        assertEquals(List.of(activity), items(previousActivity));
+        request("GET", customer + "/activities", employeeToken, null, 403);
+
+        var service = request("POST", customer + "/entitlements", founderToken,
+                fields("kind", "SERVICE", "title", "Member service"), 201);
+        assertEquals("PENDING", service.get("status"));
+        assertNull(service.get("completedAt"));
+        String status = customer + "/entitlements/" + str(service, "id") + "/status";
+        var completion = fields("status", "COMPLETED", "expectedVersion", 0);
+        var completed = request("PATCH", status, founderToken, completion, 200);
+        assertEquals(1, completed.get("version"));
+        assertNotNull(completed.get("completedAt"));
+        assertEquals("VERSION_CONFLICT", request("PATCH", status, founderToken, completion, 409).get("code"));
+        assertEquals(completed, request("PATCH", status, founderToken, fields("status", "COMPLETED", "expectedVersion", 1), 200));
+        var reopened = request("PATCH", status, founderToken, fields("status", "PENDING", "expectedVersion", 1), 200);
+        assertEquals(2, reopened.get("version"));
+        assertNull(reopened.get("completedAt"));
+        assertEquals(List.of(reopened), items(request("GET", customer + "/entitlements", adminToken, null, 200)));
+
+        var otherCustomer = request("POST", customers, founderToken,
+                fields("name", "Another customer", "customerType", "PERSONAL", "source", "MALL", "sourceCustomerId", "a-2"), 201);
+        request("PATCH", customers + "/" + str(otherCustomer, "id") + "/entitlements/" + str(service, "id") + "/status",
+                founderToken, fields("status", "COMPLETED", "expectedVersion", 2), 404);
+        var otherCompany = request("POST", "/admin/enterprise-initializations", null,
+                fields("loginDomain", "app-crm-" + UUID.randomUUID(), "name", "Other", "businessTimezone", "Asia/Shanghai",
+                        "adminLoginName", "admin", "adminPassword", PASSWORD, "adminDisplayName", "Other admin"),
+                201, "X-Bootstrap-Token", "integration-tests-only-bootstrap");
+        String otherAdmin = str(request("POST", "/auth/login", null,
+                fields("accountIdentifier", "admin@" + otherCompany.get("loginDomain"), "password", PASSWORD), 200), "accessToken");
+        request("PATCH", customer, otherAdmin, edit, 404);
+        request("GET", customer + "/activities", otherAdmin, null, 404);
+        request("POST", customer + "/entitlements", otherAdmin, fields("kind", "BENEFIT", "title", "Other company request"), 404);
+        request("PATCH", status, otherAdmin, fields("status", "COMPLETED", "expectedVersion", 2), 404);
+    }
+
     @SuppressWarnings("unchecked")
     private Map<String, Object> request(
             String method, String path, String token, Object body, int expected, String... headers)

@@ -23,7 +23,7 @@ class TaskWorkflowMigrationTests {
             sql.executeUpdate("INSERT INTO task_assignment(id,enterprise_id,task_id,recipient_user_id) VALUES('waiting','company','pending','user')");
         }
         // V11–V17 在 V10 之后执行
-        assertEquals(7, Flyway.configure().dataSource(url, "sa", "").load().migrate().migrationsExecuted);
+        assertEquals(7, Flyway.configure().dataSource(url, "sa", "").target("17").load().migrate().migrationsExecuted);
         try (var connection = DriverManager.getConnection(url, "sa", ""); var sql = connection.createStatement()) {
             try (var row = sql.executeQuery("SELECT company_wide FROM task WHERE id='task'")) {
                 assertTrue(row.next()); assertFalse(row.getBoolean(1));
