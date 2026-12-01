@@ -18,6 +18,7 @@ import type { CreatedAccountReceipt } from './data/accountHandoff.ts'
 import { AvatarDialog, AvatarImage } from './components/AvatarUpload.tsx'
 import { AuthPage } from './components/AuthPage.tsx'
 import { SystemLogsPage } from './components/SystemLogsPage.tsx'
+import { CustomerImportPage } from './components/CustomerImportPage.tsx'
 import { PasswordDialog } from './components/PasswordDialog.tsx'
 import { defaultPreferences, preferenceStore } from './data/preferences.ts'
 import type { DisplayPreferences } from './data/preferences.ts'
@@ -28,6 +29,7 @@ const navigation: { id: string; label: string; icon: IconName }[] = [
   { id: 'organizations', label: '组织管理', icon: 'organization' },
   { id: 'people', label: '人员与角色', icon: 'people' },
   { id: 'company-items', label: '公司重要事项', icon: 'layers' },
+  { id: 'customer-import', label: '客户导入', icon: 'enterprise' },
   { id: 'system-logs', label: '系统日志', icon: 'journal' },
 ]
 const auxiliaryPages = [{ id: 'account', label: '我的账号' }, { id: 'settings', label: '设置' }]
@@ -51,6 +53,7 @@ export default function App() {
   const [logoutError, setLogoutError] = useState('')
   const [passwordDialog, setPasswordDialog] = useState(false)
   const [itemsPending, setItemsPending] = useState(false)
+  const [crmPending, setCrmPending] = useState(false)
   const [avatarDialog, setAvatarDialog] = useState(false)
   const [avatarRevision, setAvatarRevision] = useState(0)
   const [accountReceipt, setAccountReceipt] = useState<CreatedAccountReceipt | null>(null)
@@ -121,12 +124,13 @@ export default function App() {
   }
   useEffect(() => {
     const onHash = () => {
+      if (crmPending && route() !== active) { location.replace(`#${active}`); setToast('客户资料正在导入，请稍候'); return }
       if (editor || passwordDialog || avatarDialog || itemsPending || !!deleteTarget || !!accountReceipt || !!credentialTool || !!resetPerson) { if (route() !== active) { location.replace(`#${active}`); setToast('请先保存、取消排序或关闭编辑窗口') }; return }
       setActive(route())
     }
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
-  }, [active, editor, passwordDialog, avatarDialog, itemsPending, deleteTarget, accountReceipt, credentialTool, resetPerson])
+  }, [active, editor, passwordDialog, avatarDialog, itemsPending, crmPending, deleteTarget, accountReceipt, credentialTool, resetPerson])
   useEffect(() => { if (toast) { const timer = window.setTimeout(() => setToast(''), 4000); return () => window.clearTimeout(timer) } }, [toast])
   async function logout() {
     if (logoutBusy) return
@@ -151,10 +155,11 @@ export default function App() {
     <header className="workspace-header"><div className="workspace-header-row"><Brand /><span className="workspace-enterprise"><Icon name="enterprise" size={16} /><span>{data.enterprise.name}</span></span><div className="workspace-account"><div className="account-link"><button type="button" className="avatar small-avatar avatar-edit-button" aria-label="我的账号" title="我的账号" onClick={() => { location.hash = 'account' }}><AvatarImage personId={data.currentUserId} name={currentName} revision={avatarRevision} /></button><button className="account-name" aria-label={`${currentName}，我的账号`} onClick={() => { location.hash = 'account' }}>{currentName}</button></div><button className="icon-button settings-button" aria-label="设置" aria-current={active === 'settings' ? 'page' : undefined} onClick={() => { location.hash = 'settings' }}><Icon name="settings" size={20} /></button><button className="icon-button" aria-label="退出登录" onClick={() => { setLogoutError(''); setLogoutConfirm(true) }}><Icon name="logout" size={19} /></button></div></div>
       <nav ref={navigationRef} className="primary-navigation" aria-label="管理端导航">{navigation.map(item => <a key={item.id} href={`#${item.id}`} className={active === item.id ? 'active' : ''} aria-current={active === item.id ? 'page' : undefined}><Icon name={item.icon} size={17} /><span>{item.label}</span></a>)}</nav>
     </header>
-    <div className="main-area"><main className="page-content"><div className="page-heading"><h1>{page.label}</h1><button className="button secondary" onClick={() => void load()} disabled={loading || !!editor || passwordDialog || avatarDialog || itemsPending || !!deleteTarget || !!accountReceipt || !!credentialTool || !!resetPerson}><Icon name="refresh" size={16} />刷新数据</button></div>
+    <div className="main-area"><main className="page-content"><div className="page-heading"><h1>{page.label}</h1><button className="button secondary" onClick={() => void load()} disabled={loading || !!editor || passwordDialog || avatarDialog || itemsPending || crmPending || !!deleteTarget || !!accountReceipt || !!credentialTool || !!resetPerson}><Icon name="refresh" size={16} />刷新数据</button></div>
       {error && <div className="error-message" role="alert">刷新失败：{error} 当前显示上次加载的资料，恢复后才能编辑。</div>}
       <fieldset className="workspace-content" disabled={loading || !!error}>
         {active === 'system-logs' && <SystemLogsPage key={`${data.enterprise.id}:${data.currentUserId}`} refreshKey={data} data={data} />}
+        {active === 'customer-import' && <CustomerImportPage key={`${data.enterprise.id}:${data.currentUserId}`} onPendingChange={setCrmPending} />}
         {active === 'people' && <PeoplePage key={data.enterprise.id} onUpdated={setData} data={data} onEdit={setEditor} onCredentialTool={setCredentialTool} onResetPassword={setResetPerson} />}{active === 'organizations' && <OrganizationPage key={data.enterprise.id} data={data} onEdit={setEditor} selectedId={selectedOrganizationId} onSelect={setSelectedOrganizationId} onDelete={setDeleteTarget} />}{active === 'company-items' && <CompanyItemsPage key={data.enterprise.id} data={data} onEdit={setEditor} onUpdated={setData} onPendingChange={setItemsPending} />}{active === 'account' && <AccountPage data={data} avatarRevision={avatarRevision} onChangePassword={() => setPasswordDialog(true)} onChangeAvatar={() => setAvatarDialog(true)} />}{active === 'settings' && <SettingsPage preferences={preferences} error={preferenceError} onChange={changePreferences} />}
       </fieldset><footer className="page-footer"><span>Pandora 管理端</span></footer></main></div>
     {editor && <AdminEditor request={editor} data={data} onClose={() => setEditor(null)} onSaved={saved} />}

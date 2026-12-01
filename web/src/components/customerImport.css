@@ -1,0 +1,80 @@
+.customer-import-heading,
+.customer-import-actions,
+.customer-import-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.customer-import-body {
+  padding: 0 24px 24px;
+}
+
+.customer-import-filename,
+.customer-import-table td {
+  overflow-wrap: anywhere;
+}
+
+.customer-import-table {
+  margin-top: 16px;
+  overflow-x: auto;
+}
+
+.customer-import-table table {
+  width: 100%;
+  min-width: 620px;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.customer-import-table :is(th, td) {
+  padding: 11px 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.customer-import-table td:nth-last-child(2) {
+  min-width: 155px;
+}
+
+.customer-import-table input {
+  width: 100%;
+  min-width: 88px;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+.customer-import-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.customer-import-invalid {
+  color: var(--danger-text, #b44c37);
+}
+
+.customer-import-empty {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 32px 12px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.customer-import-footer {
+  justify-content: space-between;
+  margin-top: 16px;
+}
+
+@media (max-width: 680px) {
+  .customer-import-body {
+    padding: 0 16px 16px;
+  }
+}

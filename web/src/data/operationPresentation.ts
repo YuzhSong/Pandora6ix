@@ -23,6 +23,7 @@ const labels: Record<string, string> = {
   gender: '性别', phoneNumber: '联系电话', colorHex: '标签颜色', businessTimezone: '业务时区',
   createdAt: '创建时间', updatedAt: '更新时间', completedAt: '完成时间', effectiveDate: '生效日期',
   loginDomain: '公司登录标识', enterpriseDomain: '公司登录标识', reason: '原因', note: '备注',
+  importedCount: '导入条数',
 }
 const states: Record<string, Record<string, string>> = {
   employmentStatus: { IN_SERVICE: '在职', DEPARTED: '已离职' },

@@ -93,3 +93,8 @@
 6. 通过新建→真实直属上级批准→执行→完成/验收接口验收完整流程；消息、AI/团队统计按后续范围排期。
 
 2026-10-13 基线为 39 项测试。本轮新增审批与真实闭环验证结果见 [VALIDATION.md](VALIDATION.md)。后端 HTTP 验证不等于 Android 应用已经接入或通过真机验收。
+## CRM 客户档案（二期第一版联调）
+
+管理员通过 Web 导入客户后，管理员和创始人可以使用现有 Bearer 会话调用 `GET /api/v1/crm/customers?limit=20`。客户端在下一页传入响应中的 `nextCursor`，直到它为 `null`。使用 `GET /api/v1/crm/customers/{id}` 查看详情。
+
+每条档案返回 `id`、`name`、`customerType`（`PERSONAL` 或 `ENTERPRISE`）、`source`（`MALL`、`TICKETING`、`OFFLINE` 或 `OTHER`）、`sourceCustomerId` 和 `createdAt`。列表与详情只返回当前企业的数据。其他角色返回 403，跨企业或不存在的档案返回 404。接口使用标准 JSON 信封，详见 [OpenAPI](openapi.json)。
