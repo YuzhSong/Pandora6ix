@@ -16,13 +16,13 @@ class CrmCustomerMigrationTests {
     @Test
     void upgradesVersion17AndEnforcesCustomerIdentityPerEnterpriseAndSource() throws Exception {
         String url = "jdbc:h2:file:" + directory.resolve("crm").toAbsolutePath() + ";DB_CLOSE_ON_EXIT=FALSE";
-        Flyway.configure().dataSource(url, "sa", "").target("17").load().migrate();
+        Flyway.configure().locations("classpath:db/migration", "classpath:db/app").dataSource(url, "sa", "").target("17").load().migrate();
         try (var connection = DriverManager.getConnection(url, "sa", ""); var sql = connection.createStatement()) {
             sql.executeUpdate("INSERT INTO enterprise(id,login_domain,name) VALUES ('one','crm-one','Existing company'),('two','crm-two','Other company')");
             sql.executeUpdate("INSERT INTO app_user(id,enterprise_id,login_name,password_hash,display_name) VALUES ('user','one','existing','fixture','Existing employee')");
         }
 
-        Flyway crm = Flyway.configure().dataSource(url, "sa", "").target("18").load();
+        Flyway crm = Flyway.configure().locations("classpath:db/migration", "classpath:db/app").dataSource(url, "sa", "").target("18").load();
         assertEquals(1, crm.migrate().migrationsExecuted);
         assertEquals(0, crm.migrate().migrationsExecuted);
         try (var connection = DriverManager.getConnection(url, "sa", ""); var sql = connection.createStatement()) {
@@ -39,7 +39,7 @@ class CrmCustomerMigrationTests {
             assertEquals("23505", duplicate.getSQLState());
         }
 
-        Flyway app = Flyway.configure().dataSource(url, "sa", "").target("19").load();
+        Flyway app = Flyway.configure().locations("classpath:db/migration", "classpath:db/app").dataSource(url, "sa", "").target("19").load();
         assertEquals(1, app.migrate().migrationsExecuted);
         assertEquals(0, app.migrate().migrationsExecuted);
         try (var connection = DriverManager.getConnection(url, "sa", ""); var sql = connection.createStatement()) {

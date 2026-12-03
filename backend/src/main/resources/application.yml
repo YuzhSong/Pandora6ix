@@ -1,4 +1,6 @@
 spring:
+  flyway:
+    locations: classpath:db/migration,classpath:db/app
   datasource:
     url: ${PANDORA_DB_URL:jdbc:h2:file:./data/pandora;DB_CLOSE_ON_EXIT=FALSE;WRITE_DELAY=0}
     username: ${PANDORA_DB_USER:sa}

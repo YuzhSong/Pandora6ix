@@ -1,4 +1,6 @@
 spring:
+  flyway:
+    locations: classpath:db/migration,classpath:db/app
   datasource:
     url: jdbc:h2:mem:pandora-tests;DB_CLOSE_DELAY=-1
     username: sa

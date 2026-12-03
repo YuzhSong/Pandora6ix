@@ -7,9 +7,11 @@ import com.pandora6ix.backend.service.IdentityService;
 
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.context.annotation.Profile;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
+@Profile("!dev2")
 @RequestMapping("/api/v1")
 public class CrmCustomerController {
     private final IdentityService identity;
