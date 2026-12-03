@@ -6,7 +6,6 @@ import com.pandora6ix.backend.service.IdentityService.Actor;
 import com.pandora6ix.backend.service.MutationAudit;
 import com.pandora6ix.backend.service.ScopeService;
 
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
@@ -17,7 +16,6 @@ import java.util.Map;
 import java.util.Set;
 
 @Component
-@Profile("dev2")
 class CrmAccess {
     private final BusinessDb db;
     private final ScopeService scope;

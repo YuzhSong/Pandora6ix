@@ -1,6 +1,7 @@
 import { ApiError } from './client.ts'
 import type { createApiClient } from './client.ts'
 import { customerSources, customerTypes } from '../data/customerImport.ts'
+import type { CustomerImportRow } from '../data/customerImport.ts'
 
 interface CrmCustomer {
   id: string
@@ -9,12 +10,27 @@ interface CrmCustomer {
   source: keyof typeof customerSources
   sourceCustomerId: string
   createdAt: string
+  departmentId?: string | null
+  ownerName?: string | null
 }
 
 interface CrmCustomerPage {
   items: CrmCustomer[]
   nextCursor: string | null
 }
+
+export const crmDetailFields = {
+  contactName: '联系人',
+  phone: '联系电话',
+  email: '电子邮箱',
+  membershipNumber: '会员编号',
+  membershipTier: '会员等级',
+  membershipStatus: '会员状态',
+  membershipExpiresOn: '会员到期日',
+} as const
+
+export type CrmDetails = Record<keyof typeof crmDetailFields, string | null>
+export const unassignedCrmDepartment = 'unassigned'
 
 function record(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === 'object' && !Array.isArray(value)
@@ -26,22 +42,74 @@ export function parseCrmCustomerPage(data: unknown): CrmCustomerPage {
     (data.nextCursor !== null && (typeof data.nextCursor !== 'string' || !data.nextCursor))) throw invalid()
   const items = data.items.map((row: unknown): CrmCustomer => {
     if (!record(row)) throw invalid()
-    const { id, name, customerType, source, sourceCustomerId, createdAt } = row
+    const { id, name, customerType, source, sourceCustomerId, createdAt, departmentId, ownerName } = row
     if (typeof id !== 'string' || !id || typeof name !== 'string' ||
       typeof customerType !== 'string' || !Object.hasOwn(customerTypes, customerType) ||
       typeof source !== 'string' || !Object.hasOwn(customerSources, source) ||
-      typeof sourceCustomerId !== 'string' || typeof createdAt !== 'string' || !Number.isFinite(Date.parse(createdAt))) throw invalid()
-    return { id, name, customerType: customerType as keyof typeof customerTypes, source: source as keyof typeof customerSources, sourceCustomerId, createdAt }
+      typeof sourceCustomerId !== 'string' || typeof createdAt !== 'string' || !Number.isFinite(Date.parse(createdAt)) ||
+      (departmentId != null && (typeof departmentId !== 'string' || !departmentId)) ||
+      (ownerName != null && typeof ownerName !== 'string')) throw invalid()
+    return { id, name, customerType: customerType as keyof typeof customerTypes, source: source as keyof typeof customerSources,
+      sourceCustomerId, createdAt, ...(departmentId !== undefined ? { departmentId } : {}), ...(ownerName !== undefined ? { ownerName } : {}) }
   })
   if (new Set(items.map(item => item.id)).size !== items.length) throw invalid()
   return { items, nextCursor: data.nextCursor }
 }
 
-export async function readCrmCustomers(client: ReturnType<typeof createApiClient>, keyword: string, cursor: string | null, signal: AbortSignal) {
+export async function readCrmCustomers(client: ReturnType<typeof createApiClient>, keyword: string, cursor: string | null, signal: AbortSignal, departmentId?: string) {
   const params = new URLSearchParams({ limit: '20' })
   if (keyword) params.set('keyword', keyword)
   if (cursor) params.set('cursor', cursor)
+  if (departmentId) params.set('departmentId', departmentId)
   const page = parseCrmCustomerPage(await client.request<unknown>(`/crm/customers?${params}`, { signal }))
   if (page.nextCursor !== null && page.nextCursor === cursor) throw new ApiError('客户档案分页异常，请刷新后重试。', 200, 'INVALID_RESPONSE')
+  if (departmentId && page.items.some(item => (item.departmentId ?? unassignedCrmDepartment) !== departmentId)) {
+    throw new ApiError('客户档案的部门分组与请求不符。', 200, 'INVALID_RESPONSE')
+  }
   return page
+}
+
+export async function createCrmCustomer(client: ReturnType<typeof createApiClient>, command: Omit<CustomerImportRow, 'rowNumber'> & { departmentId?: string }) {
+  const result = await client.request<unknown>('/crm/customers', { method: 'POST', body: command })
+  if (!record(result) || typeof result.id !== 'string' || !result.id || (command.departmentId && result.departmentId !== command.departmentId) ||
+    (command.ownerUserId && result.ownerUserId !== command.ownerUserId)) {
+    throw new ApiError('客户创建结果格式不符合接口约定。', 201, 'INVALID_RESPONSE')
+  }
+  return result.id
+}
+
+export async function readCrmDetails(client: ReturnType<typeof createApiClient>, id: string, signal: AbortSignal) {
+  const result = await client.request<unknown>(`/crm/customers/${encodeURIComponent(id)}`, { signal })
+  if (!record(result) || !record(result.details)) throw new ApiError('客户详情格式不符合接口约定。', 200, 'INVALID_RESPONSE')
+  const { departmentId, ownerUserId, ownerName, version } = result
+  if ((departmentId != null && (typeof departmentId !== 'string' || !departmentId)) ||
+    (ownerUserId != null && typeof ownerUserId !== 'string') || (ownerName != null && typeof ownerName !== 'string') ||
+    typeof version !== 'number' || !Number.isSafeInteger(version) || version < 0) {
+    throw new ApiError('客户详情格式不符合接口约定。', 200, 'INVALID_RESPONSE')
+  }
+  const keys = Object.keys(crmDetailFields) as (keyof CrmDetails)[]
+  const details = result.details
+  if (keys.some(key => details[key] != null && typeof details[key] !== 'string')) {
+    throw new ApiError('客户详情格式不符合接口约定。', 200, 'INVALID_RESPONSE')
+  }
+  return { version, departmentId: departmentId ?? null, ownerUserId: ownerUserId ?? null, ownerName: ownerName ?? null,
+    details: Object.fromEntries(keys.map(key => [key, details[key] ?? null])) as CrmDetails }
+}
+
+export async function changeCrmOwner(client: ReturnType<typeof createApiClient>, id: string, ownerUserId: string, expectedVersion: number) {
+  const result = await client.request<unknown>(`/crm/customers/${encodeURIComponent(id)}/owner`, {
+    method: 'PATCH', body: { ownerUserId, expectedVersion },
+  })
+  if (!record(result) || result.id !== id || result.ownerUserId !== ownerUserId || result.version !== expectedVersion + 1) {
+    throw new ApiError('负责人保存结果无法确认，请刷新客户档案核对。', 200, 'INVALID_RESPONSE')
+  }
+}
+
+export async function changeCrmDepartment(client: ReturnType<typeof createApiClient>, id: string, departmentId: string | null, expectedVersion: number) {
+  const result = await client.request<unknown>(`/crm/customers/${encodeURIComponent(id)}/department`, {
+    method: 'PATCH', body: { departmentId, expectedVersion },
+  })
+  if (!record(result) || result.id !== id || result.departmentId !== departmentId || result.version !== expectedVersion + 1) {
+    throw new ApiError('部门归属的保存结果无法确认，请刷新客户档案核对。', 200, 'INVALID_RESPONSE')
+  }
 }

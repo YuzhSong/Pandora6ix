@@ -22,6 +22,7 @@ SSH 专用账号 `pandora-deploy` 仅能执行 root 管理的发布接收器，�
 | `/opt/Pandora/current` | 当前程序软链接 |
 | `/opt/Pandora/libraries/<sha256>.jar` | root 管理的共享依赖缓存，各发布仅链接自己的精确版本 |
 | `/opt/Pandora/shared/data/pandora.mv.db` | 云端持久化 H2 文件库，发布不覆盖 |
+| `/opt/Pandora/shared/data/contracts/` | 劳动合同 PDF 目录，与数据库一并备份 |
 | `/opt/Pandora/config/backend.env` | root-only 数据源/bootstrap 环境；不提交 Git |
 | `/opt/Pandora/backups` | 每次发布前停服取得的一致数据库备份，root-only |
 | `/usr/local/sbin/pandora-receive-release` | 受限 SSH 发布入口 |

@@ -26,3 +26,75 @@
 }
 .crm-subsection { border-top: 1px solid var(--line, #b5bdc7); padding-top: .875rem; }
 .crm-warning { color: var(--danger, #ad4227); }
+.contract-file-picker { display: grid; gap: .4rem; min-width: 0; }
+.contract-file-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; min-width: 0; }
+.contract-file-actions > span { overflow-wrap: anywhere; }
+.contract-preview { display: grid; gap: 1rem; margin-block: .75rem; padding: .65rem; border: 1px solid var(--border); border-radius: .75rem; background: var(--surface-soft); }
+.contract-preview-count, .contract-preview-page-label { margin: 0; text-align: center; }
+.contract-preview-page { width: min(100%, 53rem); margin-inline: auto; }
+.contract-preview-sheet { position: relative; background: #fff; }
+.contract-preview-sheet canvas { display: block; width: 100%; height: 100%; }
+.contract-preview-sheet .error-message { position: absolute; inset-inline: 0; margin: .5rem; }
+
+dialog.crm-dialog.crm-dialog-wide {
+  width: min(1200px, calc(100vw - 32px));
+  max-width: calc(100vw - 32px);
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  overflow: hidden;
+}
+.crm-dialog-wide[open] { display: flex; flex-direction: column; }
+.crm-dialog-wide > .dialog-head { flex-shrink: 0; gap: .6rem; padding: 16px 24px; background: var(--surface); }
+.crm-dialog-wide > .dialog-head h2 { margin: 0; }
+.crm-dialog-header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; }
+.crm-dialog-wide > .dialog-body { min-height: 0; overflow: auto; padding: 18px 24px 24px; }
+.contract-detail-layout { display: grid; gap: 18px; align-items: start; }
+.contract-detail-layout > * { min-width: 0; }
+.contract-detail-metadata .crm-detail { margin-top: 0; }
+.contract-detail-metadata .crm-fields { grid-template-columns: minmax(0, 1fr); }
+.contract-detail-attachment {
+  max-height: 70dvh;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+}
+.contract-detail-attachment h3 { margin: 0 0 .6rem; }
+.contract-detail-attachment > form { margin-top: .75rem; }
+.contract-attachment-actions > span { flex: 1 1 12rem; }
+.contract-department-groups { display: grid; gap: .65rem; }
+.contract-department-groups .contract-list-results { padding: .75rem; }
+.contract-expiry-filter { width: 10rem; max-width: 100%; }
+
+dialog.crm-dialog.contract-create-dialog { width: min(44rem, calc(100% - 2rem)); }
+.contract-create-dialog .crm-fields { min-inline-size: 0; gap: 1.125rem; }
+.contract-create-dialog .crm-fields > label,
+.contract-create-dialog .log-date-picker { min-width: 0; }
+
+@media (max-width: 36rem) {
+  .contract-create-dialog .crm-fields { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (min-width: 880px) {
+  .crm-dialog-wide > .dialog-body { display: flex; flex-direction: column; overflow: hidden; }
+  .contract-detail-layout {
+    grid-template-columns: minmax(245px, 1fr) minmax(0, 2.5fr);
+    grid-template-rows: minmax(0, 1fr);
+    align-items: stretch;
+    min-height: 0;
+  }
+  .contract-detail-metadata { min-height: 0; overflow-y: auto; overscroll-behavior-y: contain; }
+  .contract-detail-attachment {
+    min-height: 0;
+    max-height: none;
+    border-top: 0;
+    border-inline-start: 1px solid var(--border);
+    padding: 0 8px 0 20px;
+  }
+  .contract-detail-metadata .crm-detail > div:first-child,
+  .contract-detail-metadata .crm-detail > div:last-child { grid-column: 1 / -1; }
+}
+@media (max-width: 680px) {
+  dialog.crm-dialog.crm-dialog-wide { width: calc(100vw - 16px); max-width: calc(100vw - 16px); max-height: calc(100dvh - 16px); }
+  .crm-dialog-wide > .dialog-head { padding: 12px; }
+  .crm-dialog-wide > .dialog-body { padding: 12px; }
+  .contract-preview { padding: .35rem; }
+}

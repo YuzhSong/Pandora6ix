@@ -50,6 +50,7 @@ INTEGER = {"type": "integer", "format": "int64"}
 BOOLEAN = {"type": "boolean"}
 DATE = {"type": "string", "format": "date"}
 INSTANT = {"type": "string", "format": "date-time"}
+CONTRACT_EXPIRY = {"type": "string", "enum": ["UPCOMING", "ACTIVE", "EXPIRING", "EXPIRED"]}
 
 
 def nullable(schema):
@@ -57,7 +58,7 @@ def nullable(schema):
 
 
 def java_type(name):
-    name = name.replace("Contracts.", "")
+    name = name.removeprefix("Contracts.")
     if name.startswith("List<"):
         return array(java_type(name[5:-1]))
     if name in ("boolean", "Boolean"):
@@ -68,6 +69,8 @@ def java_type(name):
         return dict(INTEGER)
     if name == "LocalDate":
         return dict(DATE)
+    if name == "CrmContracts.Expiry":
+        return dict(CONTRACT_EXPIRY)
     if name in ("TaskKind", "TimeKind"):
         enum_source = (JAVA / f"domain/task/{name}.java").read_text(encoding="utf-8")
         return {"type": "string", "enum": re.findall(r"\b[A-Z][A-Z_]+\b", enum_source)}
@@ -260,9 +263,16 @@ def read_schemas():
     schemas["Dashboard"] = obj({"companyImportantItems": ref("CompanyItemPage"), "companyTasks": ref("TaskPage"), "personalImportantEntries": ref("ImportantSelection"), "workEntries": ref("WorkEntryPage"), "statistics": ref("Statistics")})
     customer = {"id": ID, "name": STRING, "customerType": {"type": "string", "enum": ["PERSONAL", "ENTERPRISE"]},
         "source": {"type": "string", "enum": ["MALL", "TICKETING", "OFFLINE", "OTHER"]},
-        "sourceCustomerId": STRING, "createdAt": INSTANT, "version": INTEGER}
+        "sourceCustomerId": STRING, "createdAt": INSTANT, "version": INTEGER, "departmentId": nullable(ID),
+        "ownerUserId": nullable(ID), "ownerName": nullable(STRING)}
     schemas["CrmCustomer"] = obj(customer, customer)
+    schemas["CrmCustomerDetail"] = obj({**customer, "details": ref("CrmProfileDetails")}, (*customer, "details"))
     schemas["CrmCustomerPage"] = obj({"items": array(ref("CrmCustomer")), "nextCursor": nullable(STRING)}, ("items", "nextCursor"))
+    contract = {"id": ID, "employeeUserId": ID, "employeeName": STRING, "title": STRING,
+        "startDate": DATE, "endDate": DATE, "notes": nullable(STRING), "attachmentName": nullable(STRING),
+        "version": INTEGER, "expiry": CONTRACT_EXPIRY, "departmentId": nullable(ID), "departmentName": nullable(STRING)}
+    schemas["EmploymentContractView"] = obj(contract, contract)
+    schemas["EmploymentContractList"] = array(ref("EmploymentContractView"))
     schemas["CustomerImportResult"] = obj({"batchId": ID, "importedCount": INTEGER}, ("batchId", "importedCount"))
     activity = {"id": ID, "customerId": ID, "activityType": {"type": "string", "enum": ["VISIT", "SALON", "SERVICE", "OTHER"]},
         "title": STRING, "occurredOn": DATE, "note": nullable(STRING), "createdAt": INSTANT}
@@ -277,11 +287,19 @@ def read_schemas():
 
 
 RESPONSES = {
+    ("GET", "/crm/contracts"): "EmploymentContractList",
+    ("POST", "/crm/contracts"): "EmploymentContractView",
+    ("POST", "/crm/contracts/with-attachment"): "EmploymentContractView",
+    ("GET", "/crm/contracts/{id}"): "EmploymentContractView",
+    ("PUT", "/crm/contracts/{id}"): "EmploymentContractView",
+    ("PUT", "/crm/contracts/{id}/attachment"): "EmploymentContractView",
     ("POST", "/admin/crm/customer-imports"): "CustomerImportResult",
     ("GET", "/crm/customers"): "CrmCustomerPage",
-    ("GET", "/crm/customers/{id}"): "CrmCustomer",
-    ("POST", "/crm/customers"): "CrmCustomer",
-    ("PATCH", "/crm/customers/{id}"): "CrmCustomer",
+    ("GET", "/crm/customers/{id}"): "CrmCustomerDetail",
+    ("POST", "/crm/customers"): "CrmCustomerDetail",
+    ("PATCH", "/crm/customers/{id}"): "CrmCustomerDetail",
+    ("PATCH", "/crm/customers/{id}/department"): "CrmCustomerDetail",
+    ("PATCH", "/crm/customers/{id}/owner"): "CrmCustomerDetail",
     ("GET", "/crm/customers/{id}/activities"): "CrmActivityPage",
     ("POST", "/crm/customers/{id}/activities"): "CrmActivity",
     ("GET", "/crm/customers/{id}/entitlements"): "CrmEntitlementPage",
@@ -328,7 +346,10 @@ RESPONSES = {
 }
 
 # 二进制响应（不套 {data, requestId} 信封）
-BINARY_RESPONSES = {("GET", "/users/{id}/avatar")}
+BINARY_RESPONSES = {
+    ("GET", "/users/{id}/avatar"): ("image/jpeg", "image/png", "image/webp"),
+    ("GET", "/crm/contracts/{id}/attachment"): ("application/pdf",),
+}
 
 
 def generate():
@@ -338,11 +359,12 @@ def generate():
         "components": {"securitySchemes": {"bearerAuth": {"type": "http", "scheme": "bearer"}, "bootstrapSecret": {"type": "apiKey", "in": "header", "name": "X-Bootstrap-Token"}},
             "schemas": {**command_schemas(), **read_schemas()}}}
     count = 0
-    for file in sorted((JAVA / "controller").glob("*Controller.java")):
+    controllers = [*(JAVA / "controller").glob("*Controller.java"), JAVA / "crm/CrmContractController.java"]
+    for file in sorted(controllers):
         if file.name == "HealthController.java":
             continue
         source = file.read_text(encoding="utf-8")
-        for method in re.finditer(r'@(Get|Post|Patch|Put|Delete)Mapping\("([^"]+)"\)\s*(?:@ResponseStatus\(([^)]+)\)\s*)?public\s+\S+\s+(\w+)\((.*?)\)\s*\{', source, re.S):
+        for method in re.finditer(r'@(Get|Post|Patch|Put|Delete)Mapping\((?:value\s*=\s*)?"([^"]+)"(?:,\s*consumes\s*=\s*[\w.]+)?\)\s*(?:@ResponseStatus\(([^)]+)\)\s*)?public\s+\S+\s+(\w+)\((.*?)\)\s*\{', source, re.S):
             verb, path, status, name, params = method.groups()
             verb = verb.upper()
             no_body = (verb, path) in (("POST", "/auth/logout"), ("POST", "/me/password"),
@@ -353,10 +375,18 @@ def generate():
                 operation["security"] = []
             if path == "/admin/enterprise-initializations":
                 operation["security"] = [{"bootstrapSecret": []}]
+            multipart_parts = {}
+            part_encodings = {}
             for parameter in split_fields(params):
                 command = re.search(r"@RequestBody\s+Contracts\.(\w+)", parameter)
                 if command:
                     operation["requestBody"] = {"required": True, "content": {"application/json": {"schema": ref(command[1])}}}
+                    continue
+                part = re.search(r'@RequestPart\("([^"]+)"\)\s+(\S+)', parameter)
+                if part:
+                    part_name, part_type = part.groups()
+                    multipart_parts[part_name] = {"type": "string", "format": "binary"} if part_type == "MultipartFile" else java_type(part_type)
+                    part_encodings[part_name] = {"contentType": "application/pdf" if part_type == "MultipartFile" else "application/json"}
                     continue
                 if "@PathVariable" in parameter:
                     field_name = parameter.rsplit(" ", 1)[1]
@@ -365,6 +395,9 @@ def generate():
                     header = "@RequestHeader" in parameter
                     cleaned = re.sub(r"@\w+(?:\([^)]*\))?\s*", "", parameter)
                     field_type, field_name = cleaned.strip().rsplit(" ", 1)
+                    if field_type == "MultipartFile":
+                        multipart_parts[field_name] = {"type": "string", "format": "binary"}
+                        continue
                     override = re.search(r'value\s*=\s*"([^"]+)"', parameter)
                     default = re.search(r'defaultValue\s*=\s*"([^"]+)"', parameter)
                     schema = java_type(field_type)
@@ -374,11 +407,16 @@ def generate():
                         schema.update(minimum=1, maximum=100)
                     operation["parameters"].append({"name": override[1] if override else field_name, "in": "header" if header else "query",
                         "required": re.search(r"required\s*=\s*false", parameter) is None and default is None, "schema": schema})
+            if multipart_parts:
+                content = {"schema": obj(multipart_parts, multipart_parts)}
+                if part_encodings:
+                    content["encoding"] = part_encodings
+                operation["requestBody"] = {"required": True, "content": {"multipart/form-data": content}}
             success = {"description": "Successful command/read; 201 task submission remains PENDING."}
             if (verb, path) in BINARY_RESPONSES:
                 # 头像等二进制响应直接输出字节流，不套统一信封
                 success["content"] = {mime: {"schema": {"type": "string", "format": "binary"}}
-                                      for mime in ("image/jpeg", "image/png", "image/webp")}
+                                      for mime in BINARY_RESPONSES[(verb, path)]}
             elif not no_body:
                 response = RESPONSES[(verb, path)]
                 success["content"] = {"application/json": {"schema": obj({"data": ref(response), "requestId": STRING}, ("data", "requestId"))}}

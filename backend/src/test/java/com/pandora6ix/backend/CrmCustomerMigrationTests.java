@@ -51,5 +51,30 @@ class CrmCustomerMigrationTests {
             assertThrows(SQLException.class, () -> sql.executeUpdate(
                     "INSERT INTO crm_customer_activity(id,enterprise_id,customer_id,activity_type,title,occurred_on) VALUES ('activity','two','a','VISIT','Incorrect company',CURRENT_DATE)"));
         }
+        Flyway details = Flyway.configure().dataSource(url, "sa", "").locations("classpath:db/migration", "classpath:db/app").target("20").load();
+        assertEquals(1, details.migrate().migrationsExecuted);
+        try (var connection = DriverManager.getConnection(url, "sa", ""); var sql = connection.createStatement();
+             var customer = sql.executeQuery("SELECT name,contact_name,membership_number FROM crm_customer WHERE id='a'")) {
+            assertTrue(customer.next());
+            assertEquals("First", customer.getString("name"));
+            assertNull(customer.getString("contact_name"));
+            assertNull(customer.getString("membership_number"));
+        }
+        Flyway departments = Flyway.configure().dataSource(url, "sa", "").locations("classpath:db/migration", "classpath:db/app").target("21").load();
+        assertEquals(1, departments.migrate().migrationsExecuted);
+        try (var connection = DriverManager.getConnection(url, "sa", ""); var sql = connection.createStatement()) {
+            try (var customer = sql.executeQuery("SELECT department_id FROM crm_customer WHERE id='a'")) {
+                assertTrue(customer.next());
+                assertNull(customer.getString("department_id"));
+            }
+            sql.executeUpdate("INSERT INTO org_unit(id,enterprise_id,name,kind) VALUES ('dept','one','Department','DEPARTMENT')");
+            sql.executeUpdate("UPDATE crm_customer SET department_id='dept' WHERE id='a'");
+            sql.executeUpdate("DELETE FROM org_unit WHERE id='dept'");
+            try (var customer = sql.executeQuery("SELECT name,department_id FROM crm_customer WHERE id='a'")) {
+                assertTrue(customer.next());
+                assertEquals("First", customer.getString("name"));
+                assertNull(customer.getString("department_id"));
+            }
+        }
     }
 }

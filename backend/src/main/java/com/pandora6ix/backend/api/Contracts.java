@@ -20,18 +20,33 @@ public final class Contracts {
             @NotBlank @Size(max = 128) String name,
             @NotBlank @Pattern(regexp = "PERSONAL|ENTERPRISE") String customerType,
             @NotBlank @Pattern(regexp = "MALL|TICKETING|OFFLINE|OTHER") String source,
-            @NotBlank @Pattern(regexp = "[A-Za-z0-9._-]{1,128}") String sourceCustomerId) {}
+            @NotBlank @Pattern(regexp = "[A-Za-z0-9._-]{1,128}") String sourceCustomerId, CrmProfileDetails details,
+            @Size(min = 1, max = 36) String ownerUserId) {}
 
     public record CrmCustomerCreate(
             @NotBlank @Size(max = 128) String name,
             @NotBlank @Pattern(regexp = "PERSONAL|ENTERPRISE") String customerType,
             @NotBlank @Pattern(regexp = "MALL|TICKETING|OFFLINE|OTHER") String source,
-            @NotBlank @Pattern(regexp = "[A-Za-z0-9._-]{1,128}") String sourceCustomerId) {}
+            @NotBlank @Pattern(regexp = "[A-Za-z0-9._-]{1,128}") String sourceCustomerId, CrmProfileDetails details,
+            @Size(min = 1, max = 36) String departmentId, @Size(min = 1, max = 36) String ownerUserId) {}
+
+    public record CrmCustomerDepartment(@NotNull @Min(0) Long expectedVersion, @Size(min = 1, max = 36) String departmentId) {}
+
+    public record CrmCustomerOwner(@NotNull @Min(0) Long expectedVersion, @NotBlank @Size(max = 36) String ownerUserId) {}
+
+    public record EmploymentContract(@NotBlank @Size(max = 36) String employeeUserId,
+            @NotBlank @Size(max = 128) String title, @NotNull LocalDate startDate, @NotNull LocalDate endDate,
+            @Size(max = 2000) String notes, @Min(0) Long version) {}
 
     public record CrmCustomerEdit(
             @NotNull @Min(0) Long expectedVersion,
             @NotBlank @Size(max = 128) String name,
-            @NotBlank @Pattern(regexp = "PERSONAL|ENTERPRISE") String customerType) {}
+            @NotBlank @Pattern(regexp = "PERSONAL|ENTERPRISE") String customerType, CrmProfileDetails details) {}
+
+    public record CrmProfileDetails(
+            @Size(max = 128) String contactName, @Size(max = 33) String phone, @Size(max = 254) String email,
+            @Size(max = 128) String membershipNumber, @Size(max = 128) String membershipTier,
+            @Pattern(regexp = "ACTIVE|EXPIRED|SUSPENDED") String membershipStatus, @Size(max = 10) String membershipExpiresOn) {}
 
     public record CrmActivityCreate(
             @NotBlank @Pattern(regexp = "VISIT|SALON|SERVICE|OTHER") String activityType,

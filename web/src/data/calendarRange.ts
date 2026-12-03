@@ -1,11 +1,12 @@
-export function calendarDate(value: Date): string { return `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, '0')}-${String(value.getDate()).padStart(2, '0')}` }
+export function calendarDate(value: Date): string { return `${String(value.getFullYear()).padStart(4, '0')}-${String(value.getMonth() + 1).padStart(2, '0')}-${String(value.getDate()).padStart(2, '0')}` }
 export function localDate(value: string): Date { return new Date(`${value}T12:00:00`) }
 export function parseCalendarDate(value: string): string | null {
   const match = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/.exec(value.trim())
   if (!match) return null
   const year = Number(match[1]), month = Number(match[2]), day = Number(match[3])
-  if (year < 1000 || year > 9999 || month < 1 || month > 12 || day < 1 || day > 31) return null
-  const date = new Date(year, month - 1, day, 12)
+  if (year < 1 || month < 1 || month > 12 || day < 1 || day > 31) return null
+  const date = localDate(`${match[1]}-01-01`)
+  date.setMonth(month - 1, day)
   return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day ? calendarDate(date) : null
 }
 export function parseCalendarMonth(value: string): string | null {

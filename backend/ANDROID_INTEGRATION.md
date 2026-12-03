@@ -101,6 +101,8 @@
 
 列表可传 `keyword`，按客户名称或来源客户编号做不区分大小写的字面匹配。关键词最多 128 字符，变更关键词时从第一页开始。
 
+客户详情额外返回 `details`，包含联系人 `contactName`、电话 `phone`、邮箱 `email`、会员编号 `membershipNumber`、等级 `membershipTier`、状态 `membershipStatus` 和到期日 `membershipExpiresOn`。未填写字段返回 `null`。状态为 `ACTIVE`、`EXPIRED` 或 `SUSPENDED`，到期日使用 `YYYY-MM-DD`。新增和编辑可提交同名 `details`。编辑时省略 `details` 保留现有资料，提供该对象则替换该组字段，空白或缺省字段清空。
+
 ### App 日常操作
 
 联调阶段，管理员和创始人可操作本企业客户。用 App 发起请求时沿用 `Authorization: Bearer ...` 和 `X-Client-Source: ANDROID`。以下路径均以前缀 `/api/v1` 开始。
