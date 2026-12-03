@@ -282,6 +282,25 @@ test('supported employee creation uses one request including login and personal 
   assert.ok(data.people.every(value => !('password' in value)))
 })
 
+test('employee creation requires the returned login and assignment to match before allowing another submission', async () => {
+  for (const mismatch of [{ loginName: 'different-account' }, { orgUnitId: 'another-team' }, { supervisorUserId: 'admin' }, { roles: ['TEAM_LEAD'] }]) {
+    let writes = 0
+    const repository = createHttpAdminRepository(createApiClient({ baseUrl: '/api/v1', fetcher: async (url, options) => {
+      if (options?.method === 'POST') {
+        writes++
+        const body = JSON.parse(options.body as string)
+        return Response.json({ data: { ...employee, ...body, id: 'new', status: 'ACTIVE', version: 0, ...mismatch } })
+      }
+      if (String(url).includes('/admin/users')) return Response.json({ data: { items: [administrator, employee].map(value => ({ ...value, gender: null, idNumber: null, phoneNumber: null })), nextCursor: null } })
+      return Response.json({ data: reader(String(url)) })
+    } }))
+    await repository.getWorkspace()
+    await assert.rejects(repository.savePerson(newPerson, undefined, undefined, 'valid-password'), /未返回一致/)
+    await assert.rejects(repository.savePerson(newPerson, undefined, undefined, 'valid-password'), /尚未确认/)
+    assert.equal(writes, 1)
+  }
+})
+
 test('personnel writes reject duplicate identity numbers and names with symbols', async () => {
   const repository = createHttpAdminRepository(createApiClient({ baseUrl: '/api/v1', fetcher: async (url, options) => {
     assert.ok(options?.method !== 'POST' && options?.method !== 'PATCH', 'invalid entries must not be written')

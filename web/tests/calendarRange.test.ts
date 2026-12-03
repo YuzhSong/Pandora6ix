@@ -25,6 +25,8 @@ test('typed dates normalize separators and reject rollover, malformed and imposs
   assert.equal(parseCalendarMonth('2020-02'), '2020-02')
   assert.equal(parseCalendarMonth('2020/2'), '2020-02')
   assert.equal(parseCalendarMonth('2020-13'), null)
+  assert.equal(parseCalendarDate('0004-02-29'), '0004-02-29')
+  assert.ok(calendarDays('0004-02').includes('0004-02-29'))
 })
 test('explicit preview dataset supports fixed pages, full export and true filter semantics', async () => {
   const reader = createOperationLogReader({ request: previewLogRequest })

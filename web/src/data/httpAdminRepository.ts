@@ -88,10 +88,11 @@ export function createHttpAdminRepository(client: ReturnType<typeof createApiCli
   }
   const profileBody = (value: Person) => ({ ...(value.gender !== undefined ? { gender: value.gender } : {}), ...(value.idNumber !== undefined ? { idNumber: value.idNumber } : {}), ...(value.phoneNumber !== undefined ? { phoneNumber: value.phoneNumber } : {}) })
   const userBody = (value: Person, expectedVersion: number, roles = value.roles) => ({ expectedVersion, displayName: value.displayName, jobTitle: value.jobTitle, orgUnitId: value.orgUnitId || null, supervisorUserId: value.supervisorId, roles, status: value.status ?? 'ACTIVE', ...profileBody(value) })
-  const verifyPerson = (expected: Partial<Pick<Person, 'gender' | 'idNumber' | 'phoneNumber' | 'loginName'>>) => (value: unknown) => {
+  const verifyPerson = ({ roles, ...expected }: Partial<Pick<Person, 'gender' | 'idNumber' | 'phoneNumber' | 'loginName' | 'orgUnitId' | 'supervisorId' | 'roles'>>) => (value: unknown) => {
     try {
       const result = person(value)
       if (Object.entries(expected).some(([key, field]) => result[key as keyof Person] !== field)) throw invalid()
+      if (roles && JSON.stringify([...result.roles].sort()) !== JSON.stringify([...new Set(roles)].sort())) throw invalid()
       return result
     } catch {
       uncertainPersonnelWrite = true
@@ -236,7 +237,8 @@ export function createHttpAdminRepository(client: ReturnType<typeof createApiCli
       }
       validatePassword(initialPassword ?? '')
       const body = { loginName: input.loginName, password: initialPassword, displayName: input.displayName, jobTitle: input.jobTitle, orgUnitId: input.orgUnitId || null, supervisorUserId: input.supervisorId, roles: input.roles, ...profile }
-      return write('/admin/users', body, verifyPerson(profile), (data, value) => { data.people = replace(data.people, value) }, false)
+      const verifyCreated = verifyPerson({ ...profile, loginName: input.loginName, orgUnitId: input.orgUnitId, supervisorId: input.supervisorId, roles: input.roles })
+      return write('/admin/users', body, verifyCreated, (data, value) => { data.people = replace(data.people, value) }, false)
     },
     async resetPersonPassword(personId, newPassword, expectedVersion) {
       const old = current().people.find(person => person.id === personId)

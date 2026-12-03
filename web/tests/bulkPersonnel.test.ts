@@ -43,6 +43,37 @@ test('rejects whitespace or mixed scripts in imported names', () => {
   }
 })
 
+test('invalid bulk rows leave their explicit and generated login names available', () => {
+  const data = createSeed()
+  for (const login of ['new-staff', '']) {
+    const bad = line(login, '新增员工', 'bad-id')
+    const good = line(login, '新增员工')
+    const result = previewBulkPersonnel([header, bad, good].join('\n'), data)
+    const validOnly = previewBulkPersonnel([header, good].join('\n'), data)
+    assert.equal(result.errors.length, 1)
+    assert.match(result.errors[0], /第 2 行：.*身份证/)
+    assert.equal(result.rows[0].rowNumber, 3)
+    assert.equal(result.rows[0].input.loginName, validOnly.rows[0].input.loginName)
+  }
+})
+
+test('CSV feedback uses physical line numbers through blank and multiline records', () => {
+  const data = createSeed()
+  const source = [header, '', line('first', '"员工\n甲"'), '', 'too,few', line('valid')].join('\r\n')
+  const result = previewBulkPersonnel(source, data)
+  assert.equal(result.errors.length, 2)
+  assert.match(result.errors[0], /第 3 行：姓名/)
+  assert.match(result.errors[1], /第 6 行：列数/)
+  assert.equal(result.rows[0].rowNumber, 7)
+  assert.throws(() => importPersonnelTable(source, data), /第 6 行：列数/)
+  assert.throws(() => importPersonnelTable([header, '', '"unclosed'].join('\n'), data), /第 3 行：.*引号/)
+
+  const table = importPersonnelTable([header, '', line('first', '"员工\n甲"'), line('valid')].join('\n'), data)
+  const tableResult = previewPersonnelTable(table, data)
+  assert.match(tableResult.errors[0], /第 1 行：姓名/)
+  assert.equal(tableResult.rows[0].rowNumber, 2)
+})
+
 test('rejects existing and batch phone duplicates despite formatting differences', () => {
   const data = createSeed()
   data.people[0].phoneNumber = '138-0000-0001'

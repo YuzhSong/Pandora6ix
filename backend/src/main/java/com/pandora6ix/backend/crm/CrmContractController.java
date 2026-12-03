@@ -1,10 +1,10 @@
 package com.pandora6ix.backend.crm;
 
 import com.pandora6ix.backend.service.IdentityService;
+import com.pandora6ix.backend.api.Contracts;
 
 import jakarta.validation.Valid;
 
-import org.springframework.context.annotation.Profile;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
@@ -19,8 +19,7 @@ import java.util.List;
 import java.util.Map;
 
 @RestController
-@Profile("dev2")
-@RequestMapping("/api/v1/crm/contracts")
+@RequestMapping("/api/v1")
 class CrmContractController {
     private final IdentityService identities;
     private final CrmContracts contracts;
@@ -30,35 +29,43 @@ class CrmContractController {
         this.contracts = contracts;
     }
 
-    @GetMapping
-    List<Map<String, Object>> list(@RequestParam(required = false) String q,
-            @RequestParam(required = false) CrmContracts.Expiry expiry, @RequestParam(defaultValue = "0") int offset) {
-        return contracts.list(identities.current(), q, expiry, offset);
+    @GetMapping("/crm/contracts")
+    public List<Map<String,Object>> list(@RequestParam(required = false) String q,
+            @RequestParam(required = false) CrmContracts.Expiry expiry, @RequestParam(defaultValue = "0") int offset,
+            @RequestParam(required = false) String departmentId) {
+        return contracts.list(identities.current(), q, expiry, offset, departmentId);
     }
 
-    @GetMapping("/{id}")
-    Map<String, Object> get(@PathVariable String id) {
+    @GetMapping("/crm/contracts/{id}")
+    public Map<String,Object> get(@PathVariable String id) {
         return contracts.get(identities.current(), id);
     }
 
-    @PostMapping
+    @PostMapping("/crm/contracts")
     @ResponseStatus(HttpStatus.CREATED)
-    Map<String, Object> create(@Valid @RequestBody CrmContracts.Input input) {
+    public Map<String,Object> create(@Valid @RequestBody Contracts.EmploymentContract input) {
         return contracts.save(identities.current(), null, input);
     }
 
-    @PutMapping("/{id}")
-    Map<String, Object> update(@PathVariable String id, @Valid @RequestBody CrmContracts.Input input) {
+    @PostMapping(value = "/crm/contracts/with-attachment", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @ResponseStatus(HttpStatus.CREATED)
+    public Map<String,Object> createWithAttachment(@Valid @RequestPart("contract") Contracts.EmploymentContract input,
+            @RequestPart("file") MultipartFile file) {
+        return contracts.createWithAttachment(identities.current(), input, file);
+    }
+
+    @PutMapping("/crm/contracts/{id}")
+    public Map<String,Object> update(@PathVariable String id, @Valid @RequestBody Contracts.EmploymentContract input) {
         return contracts.save(identities.current(), id, input);
     }
 
-    @PutMapping(value = "/{id}/attachment", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    Map<String, Object> upload(@PathVariable String id, @RequestParam long version, @RequestParam MultipartFile file) {
+    @PutMapping(value = "/crm/contracts/{id}/attachment", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public Map<String,Object> upload(@PathVariable String id, @RequestParam long version, @RequestParam MultipartFile file) {
         return contracts.upload(identities.current(), id, version, file);
     }
 
-    @GetMapping("/{id}/attachment")
-    ResponseEntity<byte[]> download(@PathVariable String id) {
+    @GetMapping("/crm/contracts/{id}/attachment")
+    public ResponseEntity<byte[]> download(@PathVariable String id) {
         var attachment = contracts.download(identities.current(), id);
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore().cachePrivate())

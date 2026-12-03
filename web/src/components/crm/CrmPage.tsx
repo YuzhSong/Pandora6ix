@@ -3,7 +3,6 @@ import { businessKinds, businessStatuses, crmPath, customerKinds, useCrmQuery } 
 import { CrmDialog, CustomerPicker, Detail, Options, Pagination, PersonPicker, RecordForm, RecordTable, RequestState } from './shared.tsx'
 import type { Labels, Person, Row } from './api.ts'
 import { MembershipPage } from './MembershipPage.tsx'
-import { ContractsPage } from './ContractsPage.tsx'
 import './crm.css'
 
 export type Customer = Row & { name: string; kind: string; category: string | null; contact: string | null; notes: string | null; ownerUserId: string; ownerName: string }
@@ -28,8 +27,8 @@ const businessColumns = [
 ]
 
 export default function CrmPage({ refresh }: { refresh: unknown }) {
-  const [tab, setTab] = useState<'customers' | 'businesses' | 'memberships' | 'contracts'>('customers')
-  const tabs = { customers: '客户档案', businesses: '业务记录', memberships: '会员权益', contracts: '劳动合同' } as const
+  const [tab, setTab] = useState<'customers' | 'businesses' | 'memberships'>('customers')
+  const tabs = { customers: '客户档案', businesses: '业务记录', memberships: '会员权益' } as const
   const people = useCrmQuery<Person[]>(crmPath('people'), refresh)
   return <section className="panel crm-panel">
     <nav className="crm-toolbar" aria-label="CRM 管理">
@@ -39,7 +38,6 @@ export default function CrmPage({ refresh }: { refresh: unknown }) {
     </nav>
     <RequestState error={people.error} loading={!people.data} />
     {people.data && (tab === 'memberships' ? <MembershipPage refresh={refresh} />
-      : tab === 'contracts' ? <ContractsPage people={people.data} refresh={refresh} />
       : <Directory key={tab} tab={tab} people={people.data} refresh={refresh} />)}
   </section>
 }

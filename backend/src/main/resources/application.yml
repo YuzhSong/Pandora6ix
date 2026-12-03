@@ -8,6 +8,10 @@ spring:
   jackson:
     deserialization:
       fail-on-unknown-properties: true
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 11MB
   application:
     name: pandora6ix-backend
 management:
@@ -16,6 +20,8 @@ management:
       exposure:
         include: health
 pandora:
+  contracts:
+    attachment-directory: ${PANDORA_CONTRACT_ATTACHMENT_DIRECTORY:./data/contracts}
   jpush:
     app-key: ${PANDORA_JPUSH_APP_KEY:}
     master-secret: ${PANDORA_JPUSH_MASTER_SECRET:}

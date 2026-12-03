@@ -14,6 +14,16 @@ SSH 专用账号 `pandora-deploy` 仅能执行 root 管理的发布接收器，�
 
 发布完成后，`/deployment.json` 返回当前部署的 sha/runNumber/runAttempt/branch，可与 GitHub Actions 对照。域名为 dev 环境，不把 dev 发布自动等同 main 稳定发布。
 
+## 本机 CRM 展示数据
+
+在本机启动标准配置后端并准备好一个独立展示企业及两位员工。用演示管理员执行以下命令，参数替换成演示企业域名和员工登录名。脚本通过交互输入管理员密码。
+
+```powershell
+python deploy/seed_crm_showcase.py --base-url http://127.0.0.1:8080 --domain showcase --employees staff1 staff2
+```
+
+脚本会加入 12 条虚构客户档案和 5 份劳动合同。客户负责人分配给指定的已有员工，合同也关联这些员工。Web 和 APP 连接同一个标准后端时，可通过现有接口读取权限范围内的数据。示例邮箱使用保留域名。重复运行会跳过已有记录，并为这批资料中尚未分配的客户补上负责人。
+
 ## 云端布局
 
 | 路径/服务 | 用途 |
@@ -22,6 +32,7 @@ SSH 专用账号 `pandora-deploy` 仅能执行 root 管理的发布接收器，�
 | `/opt/Pandora/current` | 当前程序软链接 |
 | `/opt/Pandora/libraries/<sha256>.jar` | root 管理的共享依赖缓存，各发布仅链接自己的精确版本 |
 | `/opt/Pandora/shared/data/pandora.mv.db` | 云端持久化 H2 文件库，发布不覆盖 |
+| `/opt/Pandora/shared/data/contracts/` | 劳动合同 PDF 目录，与数据库一并备份 |
 | `/opt/Pandora/config/backend.env` | root-only 数据源/bootstrap 环境；不提交 Git |
 | `/opt/Pandora/backups` | 每次发布前停服取得的一致数据库备份，root-only |
 | `/usr/local/sbin/pandora-receive-release` | 受限 SSH 发布入口 |

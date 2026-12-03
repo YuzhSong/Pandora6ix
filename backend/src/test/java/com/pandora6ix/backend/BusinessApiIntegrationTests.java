@@ -625,7 +625,9 @@ class BusinessApiIntegrationTests {
         var first = fields("rowNumber", 2, "name", "Example member", "customerType", "PERSONAL",
                 "source", "MALL", "sourceCustomerId", " m-1023 ");
         var second = fields("rowNumber", 4, "name", "Example enterprise", "customerType", "ENTERPRISE",
-                "source", "OFFLINE", "sourceCustomerId", "B_0205");
+                "source", "OFFLINE", "sourceCustomerId", "B_0205", "details", fields("contactName", "Example contact",
+                        "phone", "+86 13800000001", "email", "example@example.test", "membershipNumber", "00025",
+                        "membershipTier", "Annual", "membershipStatus", "ACTIVE", "membershipExpiresOn", "2028-02-29"));
         var initial = fields("rows", List.of(first, second));
         request("POST", imports, founderToken, initial, 403);
         request("GET", customers, employeeToken, null, 403);
@@ -642,7 +644,19 @@ class BusinessApiIntegrationTests {
                 .filter(row -> "MALL".equals(row.get("source"))).findFirst().orElseThrow();
         assertEquals("M-1023", member.get("sourceCustomerId"));
         String id = str(member, "id");
-        assertEquals(member, request("GET", customers + "/" + id, adminToken, null, 200));
+        var legacyDetail = new LinkedHashMap<>(request("GET", customers + "/" + id, adminToken, null, 200));
+        assertTrue(((Map<?, ?>) legacyDetail.remove("details")).values().stream().allMatch(Objects::isNull));
+        assertEquals(member, legacyDetail);
+        var enterpriseCustomer = items(request("GET", customers + "?keyword=B_0205", founderToken, null, 200)).getFirst();
+        assertFalse(enterpriseCustomer.containsKey("details"));
+        String enterpriseCustomerPath = customers + "/" + str(enterpriseCustomer, "id");
+        var importedDetails = (Map<?, ?>) request("GET", enterpriseCustomerPath, founderToken, null, 200).get("details");
+        assertEquals("00025", importedDetails.get("membershipNumber"));
+        assertEquals("2028-02-29", importedDetails.get("membershipExpiresOn"));
+        assertEquals("example@example.test", importedDetails.get("email"));
+        request("GET", enterpriseCustomerPath, employeeToken, null, 403);
+        var rename = fields("expectedVersion", 0, "name", "Example updated enterprise", "customerType", "ENTERPRISE");
+        assertEquals(importedDetails, request("PATCH", enterpriseCustomerPath, founderToken, rename, 200).get("details"));
         request("GET", customers + "/" + id, managerToken, null, 403);
         var search = request("GET", customers + "?limit=1&keyword=EXAMPLE", founderToken, null, 200);
         String searchCursor = str(search, "nextCursor");
@@ -660,7 +674,7 @@ class BusinessApiIntegrationTests {
         assertEquals("CRM_DUPLICATE_CUSTOMERS", duplicate.get("code"));
         assertEquals(2, items(fields("items", duplicate.get("fieldErrors"))).getFirst().get("rowNumber"));
         var invalid = new LinkedHashMap<>(newCustomer);
-        invalid.put("sourceCustomerId", "");
+        invalid.put("details", fields("membershipExpiresOn", "2027-02-29"));
         var invalidBatch = request("POST", imports, adminToken, fields("rows", List.of(invalid)), 422);
         assertEquals(8, items(fields("items", invalidBatch.get("fieldErrors"))).getFirst().get("rowNumber"));
         assertEquals(2, items(request("GET", customers, adminToken, null, 200)).size());
@@ -786,6 +800,190 @@ class BusinessApiIntegrationTests {
         request("GET", customer + "/activities", otherAdmin, null, 404);
         request("POST", customer + "/entitlements", otherAdmin, fields("kind", "BENEFIT", "title", "Other company request"), 404);
         request("PATCH", status, otherAdmin, fields("status", "COMPLETED", "expectedVersion", 2), 404);
+    }
+
+    @Test
+    void employmentContractsGroupTeamMembersUnderTheirDepartmentAndKeepPermissions() throws Exception {
+        String route = "/crm/contracts";
+        var input = fields("employeeUserId", employee, "title", "Team contract", "startDate", today, "endDate", today.plusDays(10));
+        var teamContract = request("POST", route, adminToken, input, 201);
+        assertEquals(department, teamContract.get("departmentId"));
+        input.put("employeeUserId", manager);
+        input.put("title", "Direct department contract");
+        input.put("endDate", today.plusDays(60));
+        assertEquals(department, request("POST", route, adminToken, input, 201).get("departmentId"));
+        input.put("employeeUserId", admin);
+        input.put("title", "Unassigned contract");
+        assertNull(request("POST", route, adminToken, input, 201).get("departmentId"));
+
+        var group = raw("GET", route + "?departmentId=" + department, adminToken, null);
+        assertEquals(200, group.status());
+        assertEquals(2, json.readTree(group.body()).path("data").size());
+        var matching = raw("GET", route + "?departmentId=" + department + "&expiry=EXPIRING", adminToken, null);
+        var matches = json.readTree(matching.body()).path("data");
+        assertEquals(1, matches.size());
+        assertEquals(teamContract.get("id"), matches.get(0).path("id").asString());
+        var own = raw("GET", route + "?departmentId=" + department, employeeToken, null);
+        assertEquals(1, json.readTree(own.body()).path("data").size());
+        var unassigned = raw("GET", route + "?departmentId=unassigned", adminToken, null);
+        assertEquals("Unassigned contract", json.readTree(unassigned.body()).path("data").get(0).path("title").asString());
+        var nextPage = raw("GET", route + "?departmentId=" + department + "&offset=1", adminToken, null);
+        assertEquals("Direct department contract", json.readTree(nextPage.body()).path("data").get(0).path("title").asString());
+
+        String movedId = str(teamContract, "id");
+        input.put("title", teamContract.get("title"));
+        input.put("version", 0);
+        var moved = request("PUT", route + "/" + movedId, adminToken, input, 200);
+        assertEquals(admin, moved.get("employeeUserId"));
+        assertNull(moved.get("departmentId"));
+        assertEquals(1, json.readTree(raw("GET", route + "?departmentId=" + department, adminToken, null).body()).path("data").size());
+        assertEquals(movedId, json.readTree(raw("GET", route + "?departmentId=unassigned", adminToken, null).body())
+                .path("data").get(0).path("id").asString());
+    }
+
+    @Test
+    void creatingContractWithPdfCommitsBothAndRejectsInvalidFileAtomically() throws Exception {
+        String route = "/crm/contracts";
+        String path = "/api/v1" + route + "/with-attachment";
+        var input = fields("employeeUserId", employee, "title", "Contract with PDF", "startDate", today, "endDate", today.plusDays(40));
+        var metadata = new org.springframework.mock.web.MockMultipartFile("contract", "contract.json", "application/json", json.writeValueAsBytes(input));
+        var invalid = new org.springframework.mock.web.MockMultipartFile("file", "wrong.pdf", "application/pdf", new byte[12]);
+        var pdf = "%PDF-1.4\n%%EOF\n".getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+        var file = new org.springframework.mock.web.MockMultipartFile("file", "agreement.pdf", "application/pdf", pdf);
+        mvc.perform(MockMvcRequestBuilders.multipart(path).file(metadata).file(file).header("Authorization", "Bearer " + employeeToken))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isForbidden());
+        mvc.perform(MockMvcRequestBuilders.multipart(path).file(metadata).file(invalid).header("Authorization", "Bearer " + adminToken))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isUnprocessableContent());
+        assertTrue(db.rows("SELECT id FROM crm_employment_contract WHERE enterprise_id=?", enterprise).isEmpty());
+        assertTrue(db.rows("SELECT id FROM operation_log WHERE enterprise_id=? AND object_type='EMPLOYMENT_CONTRACT'", enterprise).isEmpty());
+
+        var saved = mvc.perform(MockMvcRequestBuilders.multipart(path).file(metadata).file(file).header("Authorization", "Bearer " + adminToken))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isCreated())
+                .andReturn().getResponse();
+        var data = json.readTree(saved.getContentAsString()).path("data");
+        assertEquals("agreement.pdf", data.path("attachmentName").asString());
+        String id = data.path("id").asString();
+        assertEquals("agreement.pdf", request("GET", route + "/" + id, adminToken, null, 200).get("attachmentName"));
+        var downloaded = mvc.perform(MockMvcRequestBuilders.get("/api/v1" + route + "/" + id + "/attachment")
+                .header("Authorization", "Bearer " + adminToken)).andReturn().getResponse();
+        assertEquals(200, downloaded.getStatus());
+        assertArrayEquals(pdf, downloaded.getContentAsByteArray());
+    }
+
+    @Test
+    void defaultWebEmploymentContractsKeepExpiryAndAttachmentsProtected() throws Exception {
+        String route = "/crm/contracts";
+        var input = fields("employeeUserId", employee, "title", "Fictional contract", "startDate", today.minusMonths(6),
+                "endDate", today.plusDays(30), "notes", "Fictional confidential notes");
+        request("POST", route, employeeToken, input, 403);
+        var contract = request("POST", route, adminToken, input, 201, "X-Client-Source", "WEB");
+        String path = route + "/" + str(contract, "id");
+        assertEquals("EXPIRING", contract.get("expiry"));
+        assertEquals(contract, request("GET", path, employeeToken, null, 200));
+        request("GET", path, peerToken, null, 404);
+        var filtered = raw("GET", route + "?expiry=EXPIRING", adminToken, null);
+        assertEquals(200, filtered.status());
+        assertEquals(1, json.readTree(filtered.body()).path("data").size());
+
+        input.put("endDate", today.minusDays(1));
+        input.put("version", 0);
+        assertEquals("EXPIRED", request("PUT", path, adminToken, input, 200).get("expiry"));
+        request("PUT", path, adminToken, input, 409);
+
+        String attachment = "/api/v1" + path + "/attachment";
+        var pdf = "%PDF-1.4\n%%EOF\n".getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+        var file = new org.springframework.mock.web.MockMultipartFile("file", "fictional.pdf", "application/pdf", pdf);
+        var upload = MockMvcRequestBuilders.multipart(org.springframework.http.HttpMethod.PUT, attachment);
+        mvc.perform(upload.file(file).param("version", "1").header("Authorization", "Bearer " + adminToken)
+                .header("X-Client-Source", "WEB"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk());
+        var download = mvc.perform(MockMvcRequestBuilders.get(attachment).header("Authorization", "Bearer " + employeeToken))
+                .andReturn().getResponse();
+        assertEquals(200, download.getStatus());
+        assertEquals("application/pdf", download.getContentType());
+        assertArrayEquals(pdf, download.getContentAsByteArray());
+        assertTrue(download.getHeader("Cache-Control").contains("no-store"));
+        var denied = mvc.perform(MockMvcRequestBuilders.get(attachment).header("Authorization", "Bearer " + peerToken)).andReturn();
+        assertEquals(404, denied.getResponse().getStatus());
+        var logs = db.rows("SELECT after_values FROM operation_log WHERE object_id=?", contract.get("id"));
+        assertEquals(3, logs.size());
+        assertTrue(logs.stream().noneMatch(row -> str(row, "after_values").contains("Fictional")));
+        request("POST", "/crm/customers", adminToken, fields("name", "Demo customer", "customerType", "PERSONAL",
+                "source", "OTHER", "sourceCustomerId", "LOG-CUSTOMER-1"), 201, "X-Client-Source", "WEB");
+        String auditPath = "/admin/operation-logs";
+        var contractLogs = items(request("GET", auditPath + "?module=CONTRACT_MANAGEMENT", adminToken, null, 200));
+        assertEquals(Set.of("CREATE", "UPDATE", "UPLOAD_ATTACHMENT"), contractLogs.stream().map(row -> str(row, "action")).collect(java.util.stream.Collectors.toSet()));
+        String logId = str(contractLogs.getFirst(), "id");
+        assertEquals("CONTRACT_MANAGEMENT", request("GET", auditPath + "/" + logId, adminToken, null, 200).get("module"));
+        var customerLogs = items(request("GET", auditPath + "?module=CUSTOMER_MANAGEMENT", adminToken, null, 200));
+        assertEquals(1, customerLogs.size());
+        assertEquals("CUSTOMER_MANAGEMENT", customerLogs.getFirst().get("module"));
+        assertEquals(4, items(request("GET", auditPath + "?module=CRM", adminToken, null, 200)).size());
+
+        input.put("version", 2);
+        input.put("employeeUserId", peer);
+        request("PUT", path, employeeToken, input, 403);
+        var otherCompany = request("POST", "/admin/enterprise-initializations", null,
+                fields("loginDomain", "contract-other-" + UUID.randomUUID(), "name", "Other", "businessTimezone", "Asia/Shanghai",
+                        "adminLoginName", "admin", "adminPassword", PASSWORD, "adminDisplayName", "Other admin"),
+                201, "X-Bootstrap-Token", "integration-tests-only-bootstrap");
+        String foreignEmployee = str(otherCompany, "adminUserId");
+        input.put("employeeUserId", foreignEmployee);
+        request("PUT", path, adminToken, input, 404);
+        assertEquals(employee, request("GET", path, employeeToken, null, 200).get("employeeUserId"));
+        input.put("employeeUserId", peer);
+        var reassigned = request("PUT", path, adminToken, input, 200);
+        assertEquals(peer, reassigned.get("employeeUserId"));
+        assertEquals("fictional.pdf", reassigned.get("attachmentName"));
+        input.put("employeeUserId", employee);
+        request("PUT", path, adminToken, input, 409);
+        request("GET", path, employeeToken, null, 404);
+        assertEquals(reassigned, request("GET", path, peerToken, null, 200));
+        assertEquals(404, mvc.perform(MockMvcRequestBuilders.get(attachment).header("Authorization", "Bearer " + employeeToken))
+                .andReturn().getResponse().getStatus());
+        var reassignedPdf = mvc.perform(MockMvcRequestBuilders.get(attachment).header("Authorization", "Bearer " + peerToken))
+                .andReturn().getResponse();
+        assertEquals(200, reassignedPdf.getStatus());
+        assertArrayEquals(pdf, reassignedPdf.getContentAsByteArray());
+    }
+
+    @Test
+    void crmDepartmentGroupsSearchAndPageOnlyTheirCustomers() throws Exception {
+        String customers = "/crm/customers";
+        var profile = fields("name", "Mall Member", "customerType", "PERSONAL", "source", "MALL", "sourceCustomerId", "department-a",
+                "details", fields("contactName", "Contact"));
+        var first = request("POST", customers, adminToken, profile, 201);
+        String id = str(first, "id"), update = customers + "/" + id + "/department";
+        assertEquals(id, items(request("GET", customers + "?departmentId=unassigned", adminToken, null, 200)).getFirst().get("id"));
+        request("PATCH", update, employeeToken, fields("expectedVersion", 0, "departmentId", department), 403);
+        request("PATCH", update, adminToken, fields("expectedVersion", 0, "departmentId", team), 422);
+        request("PATCH", update, adminToken, fields("expectedVersion", 0, "departmentId", root), 422);
+        String anotherCompany = id(), anotherDepartment = id();
+        db.update("INSERT INTO enterprise(id,login_domain,name) VALUES(?,?,?)", anotherCompany, anotherCompany, "Another company");
+        db.update("INSERT INTO org_unit(id,enterprise_id,name,kind) VALUES(?,?,?,?)", anotherDepartment, anotherCompany, "Another department", "DEPARTMENT");
+        request("PATCH", update, adminToken, fields("expectedVersion", 0, "departmentId", anotherDepartment), 422);
+        assertTrue(items(request("GET", customers + "?departmentId=" + anotherDepartment, adminToken, null, 200)).isEmpty());
+        var moved = request("PATCH", update, adminToken, fields("expectedVersion", 0, "departmentId", department), 200, "X-Client-Source", "WEB");
+        assertEquals(department, moved.get("departmentId"));
+        assertEquals(first.get("details"), moved.get("details"));
+        request("PATCH", update, adminToken, fields("expectedVersion", 0, "departmentId", null), 409);
+
+        profile.put("sourceCustomerId", "department-b");
+        profile.put("departmentId", department);
+        var second = request("POST", customers, adminToken, profile, 201);
+        assertEquals(department, second.get("departmentId"));
+        String group = customers + "?departmentId=" + department;
+        var page = request("GET", group + "&limit=1", adminToken, null, 200);
+        String cursor = str(page, "nextCursor");
+        assertNotNull(cursor);
+        var nextPage = request("GET", group + "&limit=1&cursor=" + cursor, adminToken, null, 200);
+        assertEquals(Set.of(id, str(second, "id")), Set.of(items(page).getFirst().get("id"), items(nextPage).getFirst().get("id")));
+        request("GET", customers + "?departmentId=unassigned&cursor=" + cursor, adminToken, null, 422);
+        assertEquals(id, items(request("GET", group + "&keyword=department-a", adminToken, null, 200)).getFirst().get("id"));
+        var cleared = request("PATCH", update, adminToken, fields("expectedVersion", 1, "departmentId", null), 200);
+        assertNull(cleared.get("departmentId"));
+        assertEquals(id, items(request("GET", customers + "?departmentId=unassigned", adminToken, null, 200)).getFirst().get("id"));
+        assertEquals(2, items(request("GET", "/admin/operation-logs?module=CRM&action=UPDATE", adminToken, null, 200)).size());
     }
 
     @SuppressWarnings("unchecked")

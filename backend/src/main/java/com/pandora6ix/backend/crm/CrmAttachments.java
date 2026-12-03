@@ -5,8 +5,8 @@ import com.pandora6ix.backend.config.Dev2Isolation;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.context.annotation.Profile;
 import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
@@ -23,29 +23,34 @@ import java.util.Arrays;
 import java.util.UUID;
 
 @Component
-@Profile("dev2")
 class CrmAttachments {
     private static final Logger LOG = LoggerFactory.getLogger(CrmAttachments.class);
     private static final byte[] PDF_HEADER = "%PDF-".getBytes(StandardCharsets.US_ASCII);
     private static final long MAX_BYTES = 10 * 1024 * 1024;
     private final Path root;
+    private final boolean isolated;
 
     record Attachment(String id, String name) {}
 
     CrmAttachments(Environment env) {
-        String url = env.getProperty("spring.datasource.url", "");
-        this.root = Dev2Isolation.dataRoot().resolve(url.startsWith("jdbc:h2:mem:") ? "test-attachments" : "attachments");
+        isolated = env.acceptsProfiles(Profiles.of("dev2"));
+        if (isolated) {
+            String url = env.getProperty("spring.datasource.url", "");
+            root = Dev2Isolation.dataRoot().resolve(url.startsWith("jdbc:h2:mem:") ? "test-attachments" : "attachments");
+        } else {
+            root = Path.of(env.getProperty("pandora.contracts.attachment-directory", "./data/contracts")).toAbsolutePath().normalize();
+        }
     }
 
     Attachment replace(MultipartFile file, String previous) {
         if (file.getSize() < PDF_HEADER.length || file.getSize() > MAX_BYTES) {
-            throw BusinessException.invalid("Select a PDF up to 10 MiB.");
+            throw BusinessException.invalid("请选择 10 MiB 以内的 PDF 文件。");
         }
         String id = UUID.randomUUID().toString();
         Path target = target(id);
         try (var input = file.getInputStream()) {
             if (!Arrays.equals(input.readNBytes(PDF_HEADER.length), PDF_HEADER)) {
-                throw BusinessException.invalid("Select a valid PDF.");
+                throw BusinessException.invalid("请选择有效的 PDF 文件。");
             }
             Files.createDirectories(root);
             try (var output = Files.newOutputStream(target, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE)) {
@@ -85,8 +90,10 @@ class CrmAttachments {
     }
 
     private Path target(String id) {
-        Dev2Isolation.verifyLocalPath(Dev2Isolation.dataRoot());
-        Dev2Isolation.verifyLocalPath(root);
+        if (isolated) {
+            Dev2Isolation.verifyLocalPath(Dev2Isolation.dataRoot());
+            Dev2Isolation.verifyLocalPath(root);
+        }
         return root.resolve(UUID.fromString(id) + ".pdf");
     }
 

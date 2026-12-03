@@ -32,8 +32,8 @@ public class CrmCustomerController {
 
     @GetMapping("/crm/customers")
     public Object list(@RequestParam(required = false) String cursor, @RequestParam(defaultValue = "20") int limit,
-            @RequestParam(required = false) String keyword) {
-        return customers.list(identity.current(), cursor, limit, keyword);
+            @RequestParam(required = false) String keyword, @RequestParam(required = false) String departmentId) {
+        return customers.list(identity.current(), cursor, limit, keyword, departmentId);
     }
 
     @GetMapping("/crm/customers/{id}")
@@ -50,6 +50,16 @@ public class CrmCustomerController {
     @PatchMapping("/crm/customers/{id}")
     public Object edit(@PathVariable String id, @Valid @RequestBody Contracts.CrmCustomerEdit command) {
         return customers.edit(identity.current(), id, command);
+    }
+
+    @PatchMapping("/crm/customers/{id}/department")
+    public Object changeDepartment(@PathVariable String id, @Valid @RequestBody Contracts.CrmCustomerDepartment command) {
+        return customers.changeDepartment(identity.current(), id, command);
+    }
+
+    @PatchMapping("/crm/customers/{id}/owner")
+    public Object changeOwner(@PathVariable String id, @Valid @RequestBody Contracts.CrmCustomerOwner command) {
+        return customers.changeOwner(identity.current(), id, command);
     }
 
     @GetMapping("/crm/customers/{id}/activities")

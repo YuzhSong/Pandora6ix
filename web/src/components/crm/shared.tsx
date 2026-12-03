@@ -2,6 +2,7 @@ import { useDeferredValue, useEffect, useId, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { apiClient } from '../../api/config.ts'
 import { errorMessage } from '../../api/feedback.ts'
+import { Icon } from '../Icon.tsx'
 
 import { crmPath, useCrmQuery } from './api.ts'
 import type { Labels, Person, Row } from './api.ts'
@@ -30,8 +31,8 @@ export function Detail({ values }: { values: [string, ReactNode][] }) {
   return <dl className="crm-detail">{values.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value || '—'}</dd></div>)}</dl>
 }
 
-export function CrmDialog({ title, children, onClose, busy = false }: {
-  title: string; children: ReactNode; onClose: () => void; busy?: boolean
+export function CrmDialog({ title, children, onClose, busy = false, wide = false, headerAction, className = '' }: {
+  title: string; children: ReactNode; onClose: () => void; busy?: boolean; wide?: boolean; headerAction?: ReactNode; className?: string
 }) {
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
@@ -40,27 +41,42 @@ export function CrmDialog({ title, children, onClose, busy = false }: {
     ref.current?.showModal()
     return () => focus?.focus()
   }, [])
-  return <dialog className="confirm-dialog crm-dialog" ref={ref} aria-labelledby={titleId}
+  return <dialog className={`confirm-dialog crm-dialog${wide ? ' crm-dialog-wide' : ''}${className ? ' ' + className : ''}`} ref={ref} aria-labelledby={titleId}
     onCancel={event => { event.preventDefault(); if (!busy) onClose() }}>
-    <div className="dialog-body"><h2 id={titleId}>{title}</h2>{children}</div>
+    {wide ? <>
+      <header className="dialog-head">
+        <div className="crm-dialog-header-actions">
+          <h2 id={titleId}>{title}</h2>
+          {headerAction}
+        </div>
+        <button type="button" className="icon-button" aria-label="关闭" disabled={busy} onClick={onClose}><Icon name="close" /></button>
+      </header>
+      <div className="dialog-body">{children}</div>
+    </> : <div className="dialog-body"><h2 id={titleId}>{title}</h2>{children}</div>}
   </dialog>
 }
 
-export function RecordForm<T extends Row>({ path, current, title, children, onClose, onSaved, values }: {
+export function RecordForm<T extends Row>({ path, current, title, children, onClose, onSaved, values, save, inline = false, dialogClassName }: {
   path: string; current?: T; title: string; children: ReactNode; onClose: () => void; onSaved: (record: T) => void;
   values?: (form: FormData) => Record<string, unknown>
+  save?: (form: FormData) => Promise<T>
+  inline?: boolean
+  dialogClassName?: string
 }) {
+  const pending = useRef(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (busy) return
+    if (pending.current) return
     const data = new FormData(event.currentTarget)
-    const body = values ? values(data) : Object.fromEntries(data)
-    if (current) body.version = current.version
+    pending.current = true
     setBusy(true)
     setError('')
     try {
+      if (save) { onSaved(await save(data)); return }
+      const body = values ? values(data) : Object.fromEntries(data)
+      if (current) body.version = current.version
       const saved = await apiClient.request<T>(crmPath(path + (current ? '/' + current.id : '')), {
         method: current ? 'PUT' : 'POST', body,
       })
@@ -68,11 +84,11 @@ export function RecordForm<T extends Row>({ path, current, title, children, onCl
     } catch (cause) {
       setError(errorMessage(cause))
     } finally {
+      pending.current = false
       setBusy(false)
     }
   }
-  return <CrmDialog title={title} onClose={onClose} busy={busy}>
-    <form onSubmit={event => void submit(event)}>
+  const form = <form aria-label={title} onSubmit={event => void submit(event)}>
       <fieldset className="crm-fields" disabled={busy}>{children}</fieldset>
       {error && <p className="error-message" role="alert">{error}</p>}
       <div className="crm-actions">
@@ -80,7 +96,7 @@ export function RecordForm<T extends Row>({ path, current, title, children, onCl
         <button className="button primary" disabled={busy}>{busy ? '保存中…' : '保存'}</button>
       </div>
     </form>
-  </CrmDialog>
+  return inline ? form : <CrmDialog title={title} onClose={onClose} busy={busy} className={dialogClassName}>{form}</CrmDialog>
 }
 
 export function RecordTable<T extends Row>({ columns, rows, onOpen }: {

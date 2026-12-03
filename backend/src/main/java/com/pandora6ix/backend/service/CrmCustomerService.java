@@ -13,6 +13,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.OffsetDateTime;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.*;
 import java.util.regex.Pattern;
 
@@ -21,11 +23,16 @@ public class CrmCustomerService {
     private static final Set<String> TYPES = Set.of("PERSONAL", "ENTERPRISE");
     private static final Set<String> SOURCES = Set.of("MALL", "TICKETING", "OFFLINE", "OTHER");
     private static final Pattern SOURCE_ID = Pattern.compile("[A-Za-z0-9._-]{1,128}");
+    private static final String CUSTOMER_QUERY = "SELECT c.*, d.id AS effective_department_id, u.display_name AS owner_name FROM crm_customer c "
+            + "LEFT JOIN org_unit d ON d.id=c.department_id AND d.enterprise_id=c.enterprise_id AND d.kind='DEPARTMENT' "
+            + "LEFT JOIN app_user u ON u.id=c.owner_user_id AND u.enterprise_id=c.enterprise_id "
+            + "WHERE c.enterprise_id=?";
     private final BusinessDb db;
     private final OperationLogService logs;
 
     private record CustomerKey(String source, String sourceCustomerId) {}
-    private record ImportRow(int rowNumber, String name, String customerType, CustomerKey key) {}
+    private record ImportRow(int rowNumber, String name, String customerType, CustomerKey key,
+            Contracts.CrmProfileDetails details, String ownerUserId) {}
 
     public CrmCustomerService(BusinessDb db, OperationLogService logs) {
         this.db = db;
@@ -41,6 +48,13 @@ public class CrmCustomerService {
 
         // Serialize the check and insert for one enterprise. The unique constraint also guards storage.
         lockEnterprise(actor);
+        var ownerValidity = new HashMap<String, Boolean>();
+        for (ImportRow row : rows) {
+            if (row.ownerUserId() != null && !ownerValidity.computeIfAbsent(row.ownerUserId(), userId -> isActiveOwner(actor, userId))) {
+                errors.add(rowError(row.rowNumber(), "请选择本企业在职且启用的客户负责人。"));
+            }
+        }
+        if (!errors.isEmpty()) throw rowErrors(422, "CRM_INVALID_ROWS", "请修正无效的客户行。", errors);
         for (ImportRow row : rows) {
             if (exists(actor, row.key())) {
                 errors.add(rowError(row.rowNumber(), "该来源的客户编号已存在。"));
@@ -49,7 +63,7 @@ public class CrmCustomerService {
         if (!errors.isEmpty()) throw rowErrors(409, "CRM_DUPLICATE_CUSTOMERS", "批次包含已有客户，未导入任何记录。", errors);
 
         for (ImportRow row : rows) {
-            insert(actor, row.name(), row.customerType(), row.key());
+            saveDetails(actor, insert(actor, row.name(), row.customerType(), row.key(), null, row.ownerUserId()), row.details());
         }
         String batchId = id();
         logs.record(actor, batchId, "CRM_IMPORT", "CRM", "IMPORT", "WEB",
@@ -60,24 +74,78 @@ public class CrmCustomerService {
     @Transactional
     public Map<String, Object> create(IdentityService.Actor actor, Contracts.CrmCustomerCreate command) {
         requireAccess(actor);
+        var details = normalizeDetails(command.details());
         var key = new CustomerKey(command.source(), command.sourceCustomerId().toUpperCase(Locale.ROOT));
         lockEnterprise(actor);
         if (exists(actor, key)) throw new BusinessException(409, "CRM_DUPLICATE_CUSTOMERS", "该来源的客户编号已存在。");
-        String customerId = insert(actor, command.name().strip(), command.customerType(), key);
-        logs.record(actor, customerId, "CRM_CUSTOMER", "CRM", "CREATE", "ANDROID", "新增客户档案", null, fields("version", 0));
+        requireDepartment(actor, command.departmentId());
+        if (command.ownerUserId() != null) {
+            actor.admin();
+            requireOwner(actor, command.ownerUserId());
+        }
+        String customerId = insert(actor, command.name().strip(), command.customerType(), key, command.departmentId(), command.ownerUserId());
+        saveDetails(actor, customerId, details);
+        logs.record(actor, customerId, "CRM_CUSTOMER", "CRM", "CREATE", "ANDROID", "新增客户档案", null,
+                fields("version", 0, "departmentId", command.departmentId(), "ownerUserId", command.ownerUserId()));
         return detail(actor, customerId);
     }
 
     @Transactional
     public Map<String, Object> edit(IdentityService.Actor actor, String customerId, Contracts.CrmCustomerEdit command) {
         requireAccess(actor);
+        var details = normalizeDetails(command.details());
         var before = db.entity("crm_customer", actor.enterpriseId(), customerId);
         BusinessException.checkVersion(db.update(
                 "UPDATE crm_customer SET name=?,customer_type=?,version=version+1 WHERE enterprise_id=? AND id=? AND version=?",
                 command.name().strip(), command.customerType(), actor.enterpriseId(), customerId, command.expectedVersion()));
+        saveDetails(actor, customerId, details);
         logs.record(actor, customerId, "CRM_CUSTOMER", "CRM", "UPDATE", "ANDROID", "编辑客户档案",
                 fields("version", number(before, "version")), fields("version", command.expectedVersion() + 1));
         return detail(actor, customerId);
+    }
+
+    @Transactional
+    public Map<String, Object> changeDepartment(IdentityService.Actor actor, String customerId, Contracts.CrmCustomerDepartment command) {
+        actor.admin();
+        var before = db.entity("crm_customer", actor.enterpriseId(), customerId);
+        requireDepartment(actor, command.departmentId());
+        BusinessException.checkVersion(db.update(
+                "UPDATE crm_customer SET department_id=?,version=version+1 WHERE enterprise_id=? AND id=? AND version=?",
+                command.departmentId(), actor.enterpriseId(), customerId, command.expectedVersion()));
+        logs.record(actor, customerId, "CRM_CUSTOMER", "CRM", "UPDATE", "WEB", "调整客户归属部门",
+                fields("departmentId", str(before, "department_id")), fields("departmentId", command.departmentId()));
+        return detail(actor, customerId);
+    }
+
+    private void requireDepartment(IdentityService.Actor actor, String departmentId) {
+        if (departmentId != null && db.optional("SELECT id FROM org_unit WHERE enterprise_id=? AND id=? AND kind='DEPARTMENT' FOR UPDATE",
+                actor.enterpriseId(), departmentId).isEmpty()) {
+            throw BusinessException.invalid("请选择当前公司的有效部门。");
+        }
+    }
+
+    @Transactional
+    public Map<String, Object> changeOwner(IdentityService.Actor actor, String customerId, Contracts.CrmCustomerOwner command) {
+        actor.admin();
+        lockEnterprise(actor);
+        var before = db.entity("crm_customer", actor.enterpriseId(), customerId);
+        requireOwner(actor, command.ownerUserId());
+        BusinessException.checkVersion(db.update(
+                "UPDATE crm_customer SET owner_user_id=?,version=version+1 WHERE enterprise_id=? AND id=? AND version=?",
+                command.ownerUserId(), actor.enterpriseId(), customerId, command.expectedVersion()));
+        logs.record(actor, customerId, "CRM_CUSTOMER", "CRM", "UPDATE", "WEB", "调整客户负责人",
+                fields("ownerUserId", str(before, "owner_user_id")), fields("ownerUserId", command.ownerUserId()));
+        return detail(actor, customerId);
+    }
+
+    private void requireOwner(IdentityService.Actor actor, String userId) {
+        if (!isActiveOwner(actor, userId)) throw BusinessException.invalid("请选择本企业在职且启用的客户负责人。");
+    }
+
+    private boolean isActiveOwner(IdentityService.Actor actor, String userId) {
+        return !userId.isBlank() && userId.length() <= 36 && db.optional("""
+                SELECT id FROM app_user WHERE enterprise_id=? AND id=? AND status='ACTIVE' AND employment_status='IN_SERVICE'
+                """, actor.enterpriseId(), userId).isPresent();
     }
 
     private void lockEnterprise(IdentityService.Actor actor) {
@@ -89,11 +157,48 @@ public class CrmCustomerService {
                 actor.enterpriseId(), key.source(), key.sourceCustomerId()).isPresent();
     }
 
-    private String insert(IdentityService.Actor actor, String name, String type, CustomerKey key) {
+    private String insert(IdentityService.Actor actor, String name, String type, CustomerKey key, String departmentId, String ownerUserId) {
         String customerId = id();
-        db.update("INSERT INTO crm_customer(id,enterprise_id,name,customer_type,source,source_customer_id) VALUES(?,?,?,?,?,?)",
-                customerId, actor.enterpriseId(), name, type, key.source(), key.sourceCustomerId());
+        db.update("INSERT INTO crm_customer(id,enterprise_id,name,customer_type,source,source_customer_id,department_id,owner_user_id) VALUES(?,?,?,?,?,?,?,?)",
+                customerId, actor.enterpriseId(), name, type, key.source(), key.sourceCustomerId(), departmentId, ownerUserId);
         return customerId;
+    }
+
+    private void saveDetails(IdentityService.Actor actor, String customerId, Contracts.CrmProfileDetails details) {
+        if (details == null) return;
+        db.update("UPDATE crm_customer SET contact_name=?,phone=?,email=?,membership_number=?,membership_tier=?,membership_status=?,membership_expires_on=? WHERE enterprise_id=? AND id=?",
+                details.contactName(), details.phone(), details.email(), details.membershipNumber(), details.membershipTier(), details.membershipStatus(),
+                details.membershipExpiresOn() == null ? null : LocalDate.parse(details.membershipExpiresOn()), actor.enterpriseId(), customerId);
+    }
+
+    private static Contracts.CrmProfileDetails normalizeDetails(Contracts.CrmProfileDetails details) {
+        if (details == null) return null;
+        String contact = clean(details.contactName()), phone = clean(details.phone()), email = clean(details.email());
+        String member = clean(details.membershipNumber()), tier = clean(details.membershipTier());
+        String status = clean(details.membershipStatus()), expiry = clean(details.membershipExpiresOn());
+        if (contact.length() > 128 || member.length() > 128 || tier.length() > 128)
+            throw BusinessException.invalid("联系人、会员编号和会员等级各最多 128 字符。");
+        if (!phone.isEmpty() && (!phone.matches("\\+?[0-9 ()-]{6,32}") || phone.replaceAll("[^0-9]", "").length() < 6))
+            throw BusinessException.invalid("联系电话格式不正确。");
+        if (!email.isEmpty() && (email.length() > 254 || !email.matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")))
+            throw BusinessException.invalid("电子邮箱格式不正确。");
+        if (!status.isEmpty() && !Set.of("ACTIVE", "EXPIRED", "SUSPENDED").contains(status))
+            throw BusinessException.invalid("会员状态不正确。");
+        if (!expiry.isEmpty()) {
+            try {
+                if (!expiry.matches("(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}"))
+                    throw BusinessException.invalid("会员到期日须为有效的 YYYY-MM-DD 日期。");
+                LocalDate.parse(expiry);
+            } catch (DateTimeParseException exception) {
+                throw BusinessException.invalid("会员到期日须为有效的 YYYY-MM-DD 日期。");
+            }
+        }
+        return new Contracts.CrmProfileDetails(nullable(contact), nullable(phone), nullable(email), nullable(member),
+                nullable(tier), nullable(status), nullable(expiry));
+    }
+
+    private static String nullable(String value) {
+        return value.isEmpty() ? null : value;
     }
 
     private static List<ImportRow> validateRows(List<Contracts.CustomerImportRow> inputs, List<Map<String, Object>> errors) {
@@ -119,7 +224,14 @@ public class CrmCustomerService {
                 continue;
             }
             var key = new CustomerKey(source, sourceId.toUpperCase(Locale.ROOT));
-            if (keys.add(key)) rows.add(new ImportRow(input.rowNumber(), name, type, key));
+            Contracts.CrmProfileDetails details;
+            try {
+                details = normalizeDetails(input.details());
+            } catch (BusinessException exception) {
+                errors.add(rowError(input.rowNumber(), exception.getMessage()));
+                continue;
+            }
+            if (keys.add(key)) rows.add(new ImportRow(input.rowNumber(), name, type, key, details, input.ownerUserId()));
             else errors.add(rowError(input.rowNumber(), "该来源的客户编号在本批次重复。"));
         }
         return rows;
@@ -137,15 +249,24 @@ public class CrmCustomerService {
         return new BusinessException(status, code, message, fields("fieldErrors", errors));
     }
 
-    public Map<String, Object> list(IdentityService.Actor actor, String cursor, int limit, String keyword) {
+    public Map<String, Object> list(IdentityService.Actor actor, String cursor, int limit, String keyword, String departmentId) {
         requireAccess(actor);
         String term = clean(keyword).toLowerCase(Locale.ROOT);
         if (term.length() > 128) throw BusinessException.invalid("客户搜索关键词最多 128 个字符。");
-        String query = "SELECT * FROM crm_customer WHERE enterprise_id=?";
+        String query = CUSTOMER_QUERY;
         List<Object> arguments = new ArrayList<>(List.of(actor.enterpriseId()));
         String scope = actor.enterpriseId() + ":" + actor.id() + ":crm";
+        if (departmentId != null) {
+            if (departmentId.isBlank() || departmentId.length() > 36) throw BusinessException.invalid("部门编号无效。");
+            if (departmentId.equals("unassigned")) query += " AND d.id IS NULL";
+            else {
+                query += " AND d.id=?";
+                arguments.add(departmentId);
+            }
+            scope += "-department:" + departmentId;
+        }
         if (!term.isEmpty()) {
-            query += " AND (LOWER(name) LIKE ? ESCAPE '!' OR LOWER(source_customer_id) LIKE ? ESCAPE '!')";
+            query += " AND (LOWER(c.name) LIKE ? ESCAPE '!' OR LOWER(c.source_customer_id) LIKE ? ESCAPE '!')";
             String pattern = Pages.like(term);
             arguments.add(pattern);
             arguments.add(pattern);
@@ -157,7 +278,14 @@ public class CrmCustomerService {
 
     public Map<String, Object> detail(IdentityService.Actor actor, String customerId) {
         requireAccess(actor);
-        return view(db.entity("crm_customer", actor.enterpriseId(), customerId));
+        var row = db.optional(CUSTOMER_QUERY + " AND c.id=?", actor.enterpriseId(), customerId)
+                .orElseThrow(BusinessException::missing);
+        var result = view(row);
+        result.put("details", fields("contactName", str(row, "contact_name"), "phone", str(row, "phone"),
+                "email", str(row, "email"), "membershipNumber", str(row, "membership_number"),
+                "membershipTier", str(row, "membership_tier"), "membershipStatus", str(row, "membership_status"),
+                "membershipExpiresOn", str(row, "membership_expires_on")));
+        return result;
     }
 
     static void requireAccess(IdentityService.Actor actor) {
@@ -167,6 +295,8 @@ public class CrmCustomerService {
     private static Map<String, Object> view(Map<String, Object> row) {
         return fields("id", str(row, "id"), "name", str(row, "name"), "customerType", str(row, "customer_type"),
                 "source", str(row, "source"), "sourceCustomerId", str(row, "source_customer_id"),
+                "departmentId", str(row, "effective_department_id"),
+                "ownerUserId", str(row, "owner_user_id"), "ownerName", str(row, "owner_name"),
                 "createdAt", ((OffsetDateTime) row.get("created_at")).toInstant().toString(), "version", number(row, "version"));
     }
 }

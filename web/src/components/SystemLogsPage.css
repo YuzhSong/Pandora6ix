@@ -10,6 +10,8 @@
 .log-date-trigger { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px; color: var(--text); background: var(--surface); font-family: inherit; font-size: calc(13px * var(--font-scale)); white-space: nowrap; }
 .log-date-trigger > svg:first-child { color: var(--muted); flex-shrink: 0; }
 .log-date-trigger > svg:last-child { margin-left: auto; transform: rotate(90deg); color: var(--muted); }
+.log-date-trigger[aria-invalid='true'] { border-color: var(--danger-text, #b44c37); }
+.log-calendar .log-calendar-single { grid-template-columns: 1fr; }
 .log-calendar { position: fixed; inset: auto; margin: 0; padding: 16px; border: 1px solid var(--border); border-radius: 16px; color: var(--text); background: var(--surface); box-shadow: 0 16px 48px #302b171f; overflow-y: auto; overscroll-behavior: contain; font-family: inherit; font-size: calc(13px * var(--font-scale)); }
 .log-calendar-presets { display: flex; gap: 8px; margin-bottom: 14px; }
 .log-calendar-presets > button { flex: 1; border: 1px solid var(--border); border-radius: 8px; padding: 7px 5px; background: var(--surface); font: inherit; color: var(--text); }
