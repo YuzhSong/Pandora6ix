@@ -814,7 +814,8 @@ class BusinessApiIntegrationTests {
         assertEquals(department, request("POST", route, adminToken, input, 201).get("departmentId"));
         input.put("employeeUserId", admin);
         input.put("title", "Unassigned contract");
-        assertNull(request("POST", route, adminToken, input, 201).get("departmentId"));
+        var initiallyUnassigned = request("POST", route, adminToken, input, 201);
+        assertNull(initiallyUnassigned.get("departmentId"));
 
         var group = raw("GET", route + "?departmentId=" + department, adminToken, null);
         assertEquals(200, group.status());
@@ -837,8 +838,10 @@ class BusinessApiIntegrationTests {
         assertEquals(admin, moved.get("employeeUserId"));
         assertNull(moved.get("departmentId"));
         assertEquals(1, json.readTree(raw("GET", route + "?departmentId=" + department, adminToken, null).body()).path("data").size());
-        assertEquals(movedId, json.readTree(raw("GET", route + "?departmentId=unassigned", adminToken, null).body())
-                .path("data").get(0).path("id").asString());
+        var updatedUnassigned = json.readTree(raw("GET", route + "?departmentId=unassigned", adminToken, null).body()).path("data");
+        assertEquals(2, updatedUnassigned.size());
+        assertEquals(Set.of(movedId, str(initiallyUnassigned, "id")),
+                Set.of(updatedUnassigned.get(0).path("id").asString(), updatedUnassigned.get(1).path("id").asString()));
     }
 
     @Test
