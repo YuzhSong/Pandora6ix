@@ -27,6 +27,30 @@ test('Bearer headers are sent only for authenticated requests; failed login does
   await assert.rejects(client.request('/me'))
   assert.equal(expired, 1)
 })
+test('a delayed 401 from an old token does not clear the replacement session', async () => {
+  const sessions = createSessionStore(memory(), () => 1000)
+  const expiresAt = new Date(2000).toISOString()
+  sessions.save({ accessToken: 'old-session', expiresAt })
+  let respond!: (response: Response) => void
+  const response = new Promise<Response>(resolve => { respond = resolve })
+  const client = createApiClient({
+    baseUrl: '/api/v1',
+    getAccessToken: () => sessions.read()?.accessToken ?? null,
+    onUnauthorized: sessions.clear,
+    fetcher: async (_url, options) => {
+      assert.equal(new Headers(options?.headers).get('Authorization'), 'Bearer old-session')
+      return response
+    },
+  })
+
+  const pending = client.request('/me')
+  sessions.save({ accessToken: 'new-session', expiresAt })
+  respond(new Response('{}', { status: 401 }))
+
+  await assert.rejects(pending, (error: unknown) => error instanceof ApiError && error.code === 'REQUEST_CANCELLED')
+  assert.equal(sessions.read()?.accessToken, 'new-session')
+})
+
 test('non-admin login revokes its minted session and refuses Web access', async () => {
   const sessions = createSessionStore(memory())
   let revoked = false

@@ -54,6 +54,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.SaveableStateHolder
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.snapshots.SnapshotStateList
@@ -311,6 +312,69 @@ private fun ThemeScene(art: ThemeArt, calendar: Boolean, modifier: Modifier = Mo
         androidx.compose.ui.res.painterResource(art.scene), null,
         modifier.fillMaxWidth(), contentScale = androidx.compose.ui.layout.ContentScale.FillWidth, alpha = if (calendar) 0.35f else 1f
     )
+}
+
+@Composable
+private fun PandoraBottomBar(
+    current: Route,
+    nav: List<NavItem>,
+    theme: AppTheme,
+    reviewBadgeCount: Int,
+    onNavigate: (Route) -> Unit
+) {
+    val art = theme.art
+    NavigationBar(containerColor = art?.navBand ?: theme.colors.appBackground) {
+        nav.forEach { item ->
+            val selected = current == item.route
+            NavigationBarItem(
+                selected = selected,
+                onClick = { onNavigate(item.route) },
+                icon = { MeNavIcon(item, reviewBadgeCount) },
+                label = {
+                    Text(
+                        item.label,
+                        style = if (selected && art?.navLabel != null)
+                            PandoraTypography.caption.copy(fontWeight = FontWeight.SemiBold)
+                        else PandoraTypography.caption
+                    )
+                },
+                colors = NavigationBarItemDefaults.colors(
+                    selectedIconColor = theme.colors.primary,
+                    selectedTextColor = art?.navLabel ?: theme.colors.primary,
+                    indicatorColor = theme.colors.primaryContainer,
+                    unselectedIconColor = theme.colors.textSecondary,
+                    unselectedTextColor = art?.navLabel ?: theme.colors.textSecondary
+                )
+            )
+        }
+    }
+}
+
+@Composable
+private fun PandoraPrimaryPages(
+    current: Route,
+    art: ThemeArt?,
+    pageState: SaveableStateHolder,
+    home: @Composable () -> Unit,
+    calendar: @Composable () -> Unit,
+    logs: @Composable () -> Unit,
+    ai: @Composable () -> Unit,
+    profile: @Composable () -> Unit
+) {
+    Box(Modifier.fillMaxSize()) {
+        art?.let {
+            ThemeScene(it, calendar = current == Route.VIEW, modifier = Modifier.align(Alignment.BottomCenter))
+        }
+        AnimatedContent(current, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "page") { target ->
+            when (target) {
+                Route.HOME -> pageState.SaveableStateProvider("home", content = home)
+                Route.VIEW -> pageState.SaveableStateProvider("calendar", content = calendar)
+                Route.LOGS -> logs()
+                Route.AI -> ai()
+                Route.ME -> profile()
+            }
+        }
+    }
 }
 
 @Composable
@@ -620,7 +684,11 @@ fun PandoraApp(
                 while (true) {
                     val fresh = runCatching { notificationRepo.recent() }.getOrElse {
                         if (it is kotlinx.coroutines.CancellationException) throw it
-                        emptyList()
+                        null
+                    }
+                    if (fresh == null) {
+                        kotlinx.coroutines.delay(REMINDER_POLL_MILLIS)
+                        continue
                     }
                     coroutineContext.ensureActive()
                     if (fresh.any { it.id !in announcedNotifications && it.taskId.isNotBlank() && it.kind == ReminderKind.STATUS }) taskRefreshRevision++
@@ -703,11 +771,13 @@ fun PandoraApp(
                 if (coroutineContext[kotlinx.coroutines.Job]?.isActive == true) calLoading = false
             }
         }
+        val signedInUser = currentUser
+        val capabilities = signedInUser?.capabilities
         // 创建入口由 /me.capabilities 驱动：个人/派发能力分别控制任务类型；具体命令仍由服务端校验
-        val canCreatePersonal = currentUser?.capabilities?.createPersonalTasks == true
-        val canCreateDelegated = currentUser?.capabilities?.createDelegatedTasks == true
+        val canCreatePersonal = capabilities?.createPersonalTasks == true
+        val canCreateDelegated = capabilities?.createDelegatedTasks == true
         // 审批中心入口：审核能力，或任何会提交任务申请（个人/派发）的用户都可查看自己的申请
-        val canReviewTasks = currentUser?.capabilities?.reviewTasks == true
+        val canReviewTasks = capabilities?.reviewTasks == true
         val showReviewCenter = canReviewTasks || canCreatePersonal || canCreateDelegated
 
         when {
@@ -729,7 +799,7 @@ fun PandoraApp(
                 PandoraButton("重试", { sessionRestoreAttempt++ })
             }
             // 未登录：登录页，禁止进入保护页
-            currentUser == null -> LoginScreen(auth) { user ->
+            signedInUser == null -> LoginScreen(auth) { user ->
                 currentUser = user
                 route = Route.HOME.name; detail = null; homeDetail = null; showSettings = false; showReviews = false
             }
@@ -737,19 +807,37 @@ fun PandoraApp(
         val compactSummary = showTaskSummary && (taskSummaryLandscape || taskSummaryCompactWindow())
         Scaffold(containerColor = theme.colors.appBackground,
             contentWindowInsets = if (showTaskSummary) WindowInsets.safeDrawing else ScaffoldDefaults.contentWindowInsets,
-            bottomBar = { if (!compactSummary) { NavigationBar(containerColor = theme.art?.navBand ?: theme.colors.appBackground) { nav.forEach { item -> NavigationBarItem(selected = current == item.route, onClick = { notificationListOpen = false; route = item.route.name; detail = null; homeDetail = null; journalDetailId = null; showSettings = false; showReviews = false; showTagManage = false; crmDirectory = null; progressTaskId = null; showTaskSummary = false; showContacts = false }, icon = { MeNavIcon(item, reviewBadgeCount) }, label = { Text(item.label, style = if (current == item.route && theme.art?.navLabel != null) PandoraTypography.caption.copy(fontWeight = FontWeight.SemiBold) else PandoraTypography.caption) }, colors = NavigationBarItemDefaults.colors(selectedIconColor = theme.colors.primary, selectedTextColor = theme.art?.navLabel ?: theme.colors.primary, indicatorColor = theme.colors.primaryContainer, unselectedIconColor = theme.colors.textSecondary, unselectedTextColor = theme.art?.navLabel ?: theme.colors.textSecondary)) } } } }) { padding ->
+            bottomBar = {
+                if (!compactSummary) {
+                    PandoraBottomBar(current, nav, theme, reviewBadgeCount) { target ->
+                        notificationListOpen = false
+                        route = target.name
+                        detail = null
+                        homeDetail = null
+                        journalDetailId = null
+                        showSettings = false
+                        showReviews = false
+                        showTagManage = false
+                        crmDirectory = null
+                        progressTaskId = null
+                        showTaskSummary = false
+                        showContacts = false
+                    }
+                }
+            }
+        ) { padding ->
             Surface(Modifier.padding(padding).then(if (showTaskSummary) Modifier.consumeWindowInsets(padding) else Modifier).fillMaxSize(), color = theme.colors.appBackground) {
                 when {
                     homeDetail?.kind == "TASK" && homeDetail?.id != null -> FullTaskDetail(
-                        homeDetail!!.id!!, taskRepo, serverTags, currentUser?.businessTimezone, currentUser, userRepo,
+                        homeDetail!!.id!!, taskRepo, serverTags, signedInUser.businessTimezone, signedInUser, userRepo,
                         onBack = { homeDetail = null }, onChanged = { calRetry++ })
                     homeDetail != null -> HomeItemDetailScreen(dashboardRepo, homeDetail!!) { homeDetail = null }
-                    journalDetailId != null -> JournalDetailScreen(journalRepo, journalDetailId!!, currentUser?.businessTimezone, currentUser, userRepo) { journalDetailId = null }
-                    showTaskSummary -> key(currentUser!!.id) {
+                    journalDetailId != null -> JournalDetailScreen(journalRepo, journalDetailId!!, signedInUser.businessTimezone, signedInUser, userRepo) { journalDetailId = null }
+                    showTaskSummary -> key(signedInUser.id) {
                         TaskSummaryFlow(
-                            currentUser!!, calendarRepo,
+                            signedInUser, calendarRepo,
                             taskDetail = { id, onBack, onChanged ->
-                                FullTaskDetail(id, taskRepo, serverTags, currentUser?.businessTimezone, currentUser, userRepo, onBack) { onChanged(); calRetry++ }
+                                FullTaskDetail(id, taskRepo, serverTags, signedInUser.businessTimezone, signedInUser, userRepo, onBack) { onChanged(); calRetry++ }
                             },
                             landscapeRequested = taskSummaryLandscape,
                             compact = compactSummary,
@@ -757,16 +845,16 @@ fun PandoraApp(
                             onClose = { showTaskSummary = false }
                         )
                     }
-                    showContacts -> key(currentUser!!.id) {
+                    showContacts -> key(signedInUser.id) {
                         ContactsFlow(
-                            currentUser!!, calendarRepo, taskRepo, journalRepo, userRepo,
+                            signedInUser, calendarRepo, taskRepo, journalRepo, userRepo,
                             readOnlyTaskDetail = { id, onBack ->
                                 FullTaskDetail(
-                                    id, taskRepo, serverTags, currentUser?.businessTimezone, currentUser, userRepo,
+                                    id, taskRepo, serverTags, signedInUser.businessTimezone, signedInUser, userRepo,
                                     onBack, readOnly = true, onChanged = {}
                                 )
                             },
-                            journalDetail = { id, onBack -> JournalDetailScreen(journalRepo, id, currentUser?.businessTimezone, currentUser, userRepo, onBack) },
+                            journalDetail = { id, onBack -> JournalDetailScreen(journalRepo, id, signedInUser.businessTimezone, signedInUser, userRepo, onBack) },
                             onClose = { showContacts = false }
                         )
                     }
@@ -795,9 +883,9 @@ fun PandoraApp(
                         onLoggedOut = { currentUser = null },
                         onClose = { showSettings = false }
                     )
-                    showReviews -> key(currentUser?.id) {
-                        ReviewScreen(taskRepo, serverTags, currentUser?.businessTimezone, userRepo,
-                            canReview = canReviewTasks, readResultKeys = readReviewKeys, currentUser = currentUser,
+                    showReviews -> key(signedInUser.id) {
+                        ReviewScreen(taskRepo, serverTags, signedInUser.businessTimezone, userRepo,
+                            canReview = canReviewTasks, readResultKeys = readReviewKeys, currentUser = signedInUser,
                             refreshRevision = reviewRefreshRevision, focusReviewId = reviewFocusId,
                             focusReview = focusedReview, onFocusReviewConsumed = { focusedReview = null },
                             onResultRead = { review ->
@@ -825,14 +913,23 @@ fun PandoraApp(
                         TagPermissions(canCreate = tagManager, canUpdate = tagManager, canDelete = tagManager),
                         reloadTags = { refreshTags() }
                     ) { showTagManage = false }
-                    detail != null -> FullTaskDetail(detail!!, taskRepo, serverTags, currentUser?.businessTimezone,
-                        currentUser, userRepo, onBack = { detail = null }, onChanged = { calRetry++ })
-                    else -> Box(Modifier.fillMaxSize()) {
-                      // 卡通主题：一级页面底部的场景插画在内容下层；视图页淡化，不影响日历可读性
-                      theme.art?.let { art -> ThemeScene(art, calendar = current == Route.VIEW, modifier = Modifier.align(Alignment.BottomCenter)) }
-                      AnimatedContent(current, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "page") { target ->
-                        when (target) {
-                            Route.HOME -> calendarUiState.SaveableStateProvider("home") { HomeScreen(dashboardRepo, calendarRepo, notificationRepo, dailyStore, openedNotificationId, notificationOpenSequence, notificationReadRevision, currentUserId = currentUser!!.id, notifications = notificationListOpen, onNotificationsChange = { notificationListOpen = it }, businessTimezone = currentUser?.businessTimezone, onDrawerClosed = { openedNotificationId = null }, onOpenHome = { homeDetail = it }, onOpenNotification = { item ->
+                    detail != null -> FullTaskDetail(detail!!, taskRepo, serverTags, signedInUser.businessTimezone,
+                        signedInUser, userRepo, onBack = { detail = null }, onChanged = { calRetry++ })
+                    else -> PandoraPrimaryPages(
+                        current = current,
+                        art = theme.art,
+                        pageState = calendarUiState,
+                        home = {
+                            HomeScreen(
+                                dashboardRepo, calendarRepo, notificationRepo, dailyStore,
+                                openedNotificationId, notificationOpenSequence, notificationReadRevision,
+                                currentUserId = signedInUser.id,
+                                notifications = notificationListOpen,
+                                onNotificationsChange = { notificationListOpen = it },
+                                businessTimezone = signedInUser.businessTimezone,
+                                onDrawerClosed = { openedNotificationId = null },
+                                onOpenHome = { homeDetail = it }
+                            ) { item ->
                                 // 仍在「待我审批」队列里的审批申请：进审批中心并展开该条
                                 val awaitingReview = item.reviewId != null && item.eventType == "REVIEW_REQUEST" && !item.resolved
                                 if (awaitingReview) {
@@ -860,14 +957,44 @@ fun PandoraApp(
                                         }
                                     }
                                 } else if (item.taskId.isNotBlank()) detail = item.taskId
-                            }) }
-                            Route.VIEW -> calendarUiState.SaveableStateProvider("calendar") { CalendarScreen(CalendarMode.valueOf(modeName), date, taskItems, canCreatePersonal, canCreateDelegated, serverTags, taskRepo, { modeName = it.name }, { dateKey = "${it.year}-${it.month}-${it.day}" }, { calRetry++ }, { detail = it.id }, currentUser = currentUser, businessTimezone = currentUser?.businessTimezone, loading = calLoading, error = calError, onRetry = { calRetry++ }, notice = calNotice, onOpenSummary = { showTaskSummary = true }, onOpenContacts = { showContacts = true }) }
-                            Route.LOGS -> LogsScreen(journalRepo, serverTags.toList(), currentUser?.businessTimezone, currentUser, userRepo, dailyStore) { journalDetailId = it }
-                            Route.AI -> AiExplorerScreen(aiRepo, currentUser!!.id)
-                            Route.ME -> ProfileScreen(currentUser!!, notifyMaster, showReviewCenter, reviewBadgeCount, tagManager, userRepo, scrollState = profileScrollState, onOpenTagManage = { showTagManage = true }, onOpenReviews = { reviewFocusId = null; focusedReview = null; showReviews = true }, onOpenSettings = { showSettings = true }, onOpenCrm = { crmDirectory = it })
+                            }
+                        },
+                        calendar = {
+                            CalendarScreen(
+                                CalendarMode.valueOf(modeName), date, taskItems, canCreatePersonal, canCreateDelegated,
+                                serverTags, taskRepo,
+                                { modeName = it.name }, { dateKey = "${it.year}-${it.month}-${it.day}" }, { calRetry++ }, { detail = it.id },
+                                currentUser = signedInUser,
+                                businessTimezone = signedInUser.businessTimezone,
+                                loading = calLoading,
+                                error = calError,
+                                onRetry = { calRetry++ },
+                                notice = calNotice,
+                                onOpenSummary = { showTaskSummary = true },
+                                onOpenContacts = { showContacts = true }
+                            )
+                        },
+                        logs = {
+                            LogsScreen(journalRepo, serverTags.toList(), signedInUser.businessTimezone, signedInUser, userRepo, dailyStore) {
+                                journalDetailId = it
+                            }
+                        },
+                        ai = { AiExplorerScreen(aiRepo, signedInUser.id) },
+                        profile = {
+                            ProfileScreen(
+                                signedInUser, notifyMaster, showReviewCenter, reviewBadgeCount, tagManager, userRepo,
+                                scrollState = profileScrollState,
+                                onOpenTagManage = { showTagManage = true },
+                                onOpenReviews = {
+                                    reviewFocusId = null
+                                    focusedReview = null
+                                    showReviews = true
+                                },
+                                onOpenSettings = { showSettings = true },
+                                onOpenCrm = { crmDirectory = it }
+                            )
                         }
-                      }
-                    }
+                    )
                 }
                 // 提醒弹窗：逐条展示，关闭后显示下一条
                 reminderQueue.firstOrNull()?.takeIf { approvalPrompt == null }?.let { event ->
