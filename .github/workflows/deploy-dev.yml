@@ -3,6 +3,11 @@ name: Deploy Pandora dev
 on:
   push:
     branches: [dev]
+    paths:
+      - 'backend/**'
+      - 'web/**'
+      - 'deploy/**'
+      - '.github/workflows/deploy-dev.yml'
   workflow_dispatch:
 
 permissions:

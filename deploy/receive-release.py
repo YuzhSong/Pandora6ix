@@ -167,7 +167,7 @@ def main():
     signal.signal(signal.SIGALRM, timed_out)
     signal.signal(signal.SIGTERM, timed_out)
     signal.signal(signal.SIGHUP, timed_out)
-    signal.alarm(600)
+    signal.alarm(1200)
     if sys.stdin.buffer.peek(1).startswith(b"{"):
         query = json.loads(sys.stdin.buffer.read(65537))
         hashes = query.get("hashes", [])
