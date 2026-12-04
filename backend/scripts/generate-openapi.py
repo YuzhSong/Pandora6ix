@@ -289,10 +289,21 @@ def read_schemas():
         "createdAt": INSTANT, "completedAt": nullable(INSTANT), "version": INTEGER}
     schemas["CrmEntitlement"] = obj(entitlement, entitlement)
     schemas["CrmEntitlementPage"] = obj({"items": array(ref("CrmEntitlement")), "nextCursor": nullable(STRING)}, ("items", "nextCursor"))
+    daily_item = {"id": ID, "date": DATE, "content": STRING, "done": BOOLEAN,
+        "endDate": DATE, "startMinute": nullable(INTEGER), "endMinute": nullable(INTEGER)}
+    schemas["PersonalDailyItem"] = obj(daily_item, daily_item)
+    schemas["PersonalDailyItemPage"] = obj({"items": array(ref("PersonalDailyItem")),
+        "nextCursor": nullable(STRING)}, ("items", "nextCursor"))
+    schemas["PersonalDailyItemDeleted"] = obj({"id": ID, "deleted": BOOLEAN}, ("id", "deleted"))
     return schemas
 
 
 RESPONSES = {
+    ("GET", "/personal-daily-items"): "PersonalDailyItemPage",
+    ("GET", "/personal-daily-items/{id}"): "PersonalDailyItem",
+    ("POST", "/personal-daily-items"): "PersonalDailyItem",
+    ("PUT", "/personal-daily-items/{id}"): "PersonalDailyItem",
+    ("DELETE", "/personal-daily-items/{id}"): "PersonalDailyItemDeleted",
     ("GET", "/crm/contracts"): "EmploymentContractList",
     ("GET", "/employment-contracts/people"): "EmploymentContractPeople",
     ("GET", "/employment-contracts/people/{id}"): "MobileEmploymentContractList",

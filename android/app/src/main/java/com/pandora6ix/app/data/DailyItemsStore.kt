@@ -62,8 +62,8 @@ internal fun DailyItem.withSchedule(schedule: DailyItemSchedule): DailyItem = co
 )
 
 /**
- * 每日事项本地存储（SharedPreferences，按账号隔离）。
- * 首页月历打点与当日清单共用同一份 JSON 列表；服务端接口接入后替换此实现即可。
+ * 每日事项本地缓存与旧版迁移来源（SharedPreferences，按账号隔离）。
+ * 云端是迁移后的权威数据源；不能清除未完成迁移的本机记录。
  */
 class DailyItemsStore(context: Context, ownerId: String?) {
 
@@ -78,7 +78,14 @@ class DailyItemsStore(context: Context, ownerId: String?) {
         prefs.edit().putString(KEY, json.encodeToString(ListSerializer(DailyItem.serializer()), items)).apply()
     }
 
+    val migrated: Boolean get() = prefs.getBoolean(MIGRATED_KEY, false)
+
+    fun markMigrated() {
+        prefs.edit().putBoolean(MIGRATED_KEY, true).apply()
+    }
+
     companion object {
         private const val KEY = "items"
+        private const val MIGRATED_KEY = "server_migration_complete"
     }
 }

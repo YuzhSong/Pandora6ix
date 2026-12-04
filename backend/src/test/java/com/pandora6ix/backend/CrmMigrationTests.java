@@ -16,7 +16,8 @@ class CrmMigrationTests {
     @Test
     void migratesAnExistingV17CopyWithoutChangingLegacyData() {
         var dataSource = new DriverManagerDataSource("jdbc:h2:file:" + temp.resolve("fixture"), "sa", "");
-        var baseline = Flyway.configure().dataSource(dataSource).load();
+        // Recreate the historical V17 file even when newer base migrations exist.
+        var baseline = Flyway.configure().dataSource(dataSource).target("17").load();
         assertEquals(17, baseline.migrate().migrationsExecuted);
         var jdbc = new JdbcTemplate(dataSource);
         assertEquals(0, jdbc.queryForObject("""
@@ -37,9 +38,10 @@ class CrmMigrationTests {
 
         var crm = Flyway.configure().dataSource(dataSource)
                 .locations("classpath:db/migration", "classpath:db/crm").load();
-        assertEquals(4, crm.migrate().migrationsExecuted);
+        assertEquals(5, crm.migrate().migrationsExecuted);
         assertEquals(0, crm.migrate().migrationsExecuted);
-        assertEquals("21", crm.info().current().getVersion().getVersion());
+        assertEquals("24", crm.info().current().getVersion().getVersion());
+        assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM personal_daily_item", Integer.class));
         assertEquals("Existing company", jdbc.queryForObject("SELECT name FROM enterprise", String.class));
         assertEquals("Existing employee", jdbc.queryForObject("SELECT display_name FROM app_user", String.class));
         assertEquals("Existing tag", jdbc.queryForObject("SELECT name FROM enterprise_tag", String.class));
