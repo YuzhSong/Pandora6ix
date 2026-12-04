@@ -242,6 +242,32 @@ class CrmIntegrationTests {
                     .header("Authorization", "Bearer " + denied.token())).andExpect(status().isNotFound());
         }
 
+        String siblingTeam = id();
+        db.update("INSERT INTO org_unit(id,enterprise_id,parent_id,name,kind) VALUES (?,?,?,?,'TEAM')",
+                siblingTeam, enterprise, department, "Sibling team");
+        // The existing login sessions and reporting links survive an organization change.
+        db.update("UPDATE app_user SET org_unit_id=? WHERE id=?", siblingTeam, employee.id());
+        var teamDirectory = request("GET", people, lead, null, 200);
+        assertEquals(1, teamDirectory.size());
+        assertEquals(lead.id(), teamDirectory.get(0).get("id").asString());
+        request("GET", people + "/" + employee.id(), lead, null, 404);
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(attachment)
+                .header("Authorization", "Bearer " + lead.token())).andExpect(status().isNotFound());
+        request("GET", people + "/" + employee.id(), manager, null, 200);
+        request("GET", people + "/" + employee.id(), employee, null, 200);
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(attachment)
+                .header("Authorization", "Bearer " + manager.token())).andExpect(status().isOk());
+
+        String otherDepartment = id();
+        db.update("INSERT INTO org_unit(id,enterprise_id,name,kind) VALUES (?,?,?,'DEPARTMENT')",
+                otherDepartment, enterprise, "Outside department");
+        db.update("UPDATE app_user SET org_unit_id=? WHERE id=?", otherDepartment, employee.id());
+        assertEquals(2, request("GET", people, manager, null, 200).size());
+        request("GET", people + "/" + employee.id(), manager, null, 404);
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(attachment)
+                .header("Authorization", "Bearer " + manager.token())).andExpect(status().isNotFound());
+
+        db.update("UPDATE app_user SET org_unit_id=? WHERE id=?", team, employee.id());
         db.update("UPDATE app_user SET supervisor_user_id=? WHERE id=?", peer.id(), employee.id());
         request("GET", people + "/" + employee.id(), manager, null, 404);
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(attachment)
