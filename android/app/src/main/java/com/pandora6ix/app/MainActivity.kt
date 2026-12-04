@@ -429,6 +429,7 @@ fun PandoraApp(
         var journalDetailId by remember { mutableStateOf<String?>(null) }
         var showSettings by rememberSaveable { mutableStateOf(false) }
         var showReviews by rememberSaveable { mutableStateOf(false) }
+        var showCustomerProfiles by rememberSaveable { mutableStateOf(false) }
         var approvalPrompt by remember { mutableStateOf<ApprovalPrompt?>(null) }
         // 从消息进入审批中心时定位到具体那条审批
         var reviewFocusId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -803,7 +804,7 @@ fun PandoraApp(
             // 未登录：登录页，禁止进入保护页
             signedInUser == null -> LoginScreen(auth) { user ->
                 currentUser = user
-                route = Route.HOME.name; detail = null; homeDetail = null; showSettings = false; showReviews = false
+                route = Route.HOME.name; detail = null; homeDetail = null; showSettings = false; showReviews = false; showCustomerProfiles = false
             }
             else -> PandoraTheme(theme) { CompositionLocalProvider(LocalDensity provides scaledDensity, LocalTaskRefreshRevision provides taskRefreshRevision) {
         val compactSummary = showTaskSummary && (taskSummaryLandscape || taskSummaryCompactWindow())
@@ -819,6 +820,7 @@ fun PandoraApp(
                         journalDetailId = null
                         showSettings = false
                         showReviews = false
+                        showCustomerProfiles = false
                         showTagManage = false
                         crmDirectory = null
                         showEmploymentContracts = false
@@ -998,7 +1000,8 @@ fun PandoraApp(
                                 },
                                 onOpenEmploymentContracts = { showEmploymentContracts = true },
                                 onOpenSettings = { showSettings = true },
-                                onOpenCrm = { crmDirectory = it }
+                                onOpenCrm = { crmDirectory = it },
+                                onOpenCustomerProfiles = { showCustomerProfiles = true }
                             )
                         }
                     )
@@ -1019,6 +1022,7 @@ fun PandoraApp(
                         onDismiss = { approvalPrompt = null }
                     )
                 }
+                if (showCustomerProfiles) CustomerProfilesScreen(onBack = { showCustomerProfiles = false })
             }
         }
         }
@@ -2354,7 +2358,7 @@ private fun JournalDetailScreen(repo: JournalRepository, journalId: String, busi
         }
     }
 }
-@Composable private fun ProfileScreen(user: UserDto, notificationsEnabled: Boolean, showReviewCenter: Boolean, pendingReviewCount: Int, canManageTags: Boolean, userRepo: UserRepository, scrollState: ScrollState, onOpenTagManage: () -> Unit, onOpenReviews: () -> Unit, onOpenEmploymentContracts: () -> Unit, onOpenSettings: () -> Unit, onOpenCrm: (CrmDirectory) -> Unit) {
+@Composable private fun ProfileScreen(user: UserDto, notificationsEnabled: Boolean, showReviewCenter: Boolean, pendingReviewCount: Int, canManageTags: Boolean, userRepo: UserRepository, scrollState: ScrollState, onOpenTagManage: () -> Unit, onOpenReviews: () -> Unit, onOpenEmploymentContracts: () -> Unit, onOpenSettings: () -> Unit, onOpenCrm: (CrmDirectory) -> Unit, onOpenCustomerProfiles: () -> Unit) {
     val context = LocalContext.current
     val avatarScope = rememberCoroutineScope()
     val prefs = remember(user.id) { context.getSharedPreferences("profile_avatar_" + user.id, Context.MODE_PRIVATE) }
@@ -2551,6 +2555,10 @@ private fun JournalDetailScreen(repo: JournalRepository, journalId: String, busi
             }
             SettingsCard {
                 // 仅 FOUNDER/DEPARTMENT_MANAGER 可见标签管理入口
+                SettingsRow(icon = Icons.Default.Badge, title = "用户档案", onClick = onOpenCustomerProfiles) {
+                    Icon(Icons.Default.ChevronRight, null, Modifier.size(20.dp), tint = PandoraTheme.colors.textTertiary)
+                }
+                DashedDivider(PandoraTheme.colors.border)
                 if (canManageTags) {
                     SettingsRow(icon = Icons.Default.Label, title = "标签管理", onClick = onOpenTagManage) {
                         Icon(Icons.Default.ChevronRight, null, Modifier.size(20.dp), tint = PandoraTheme.colors.textTertiary)
@@ -2574,6 +2582,80 @@ private fun JournalDetailScreen(repo: JournalRepository, journalId: String, busi
                 }
             }
             Spacer(Modifier.height(PandoraSpacing.space16))
+        }
+    }
+}
+
+@Composable
+private fun CustomerProfilesScreen(onBack: () -> Unit) {
+    androidx.activity.compose.BackHandler(onBack = onBack)
+    var selectedType by rememberSaveable { mutableStateOf("PERSONAL") }
+    val tabShape = PandoraShapes.small
+    Column(Modifier.fillMaxSize().background(PandoraTheme.colors.appBackground)) {
+        PandoraTopBar("用户档案", onBack = onBack)
+        Column(
+            Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(PandoraSpacing.space16),
+            verticalArrangement = Arrangement.spacedBy(PandoraSpacing.space16)
+        ) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(PandoraSpacing.space8)) {
+                listOf("PERSONAL" to "个人", "ENTERPRISE" to "企业").forEach { (type, label) ->
+                    val selected = selectedType == type
+                    Surface(
+                        modifier = Modifier.weight(1f).clip(tabShape).clickable { selectedType = type },
+                        shape = tabShape,
+                        color = if (selected) PandoraTheme.colors.primaryContainer else PandoraTheme.colors.elevatedSurface,
+                        border = BorderStroke(PandoraDimensions.borderWidth, if (selected) PandoraTheme.colors.primary else PandoraTheme.colors.border)
+                    ) {
+                        Text(
+                            label,
+                            Modifier.padding(vertical = PandoraSpacing.space12),
+                            textAlign = TextAlign.Center,
+                            style = PandoraTypography.labelLarge,
+                            color = if (selected) PandoraTheme.colors.textPrimary else PandoraTheme.colors.textSecondary
+                        )
+                    }
+                }
+            }
+            PandoraPanel(Modifier.fillMaxWidth(), contentPadding = PaddingValues(PandoraSpacing.panelPadding)) {
+                Column(verticalArrangement = Arrangement.spacedBy(PandoraSpacing.space12)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            if (selectedType == "PERSONAL") Icons.Default.PersonOutline else Icons.Default.Business,
+                            contentDescription = null,
+                            tint = PandoraTheme.colors.primary,
+                            modifier = Modifier.size(PandoraDimensions.iconSmall + 8.dp)
+                        )
+                        Spacer(Modifier.width(PandoraSpacing.space8))
+                        Text(if (selectedType == "PERSONAL") "个人客户" else "企业客户", style = PandoraTypography.titleSmall)
+                    }
+                    Text(
+                        "当前 Android 版本暂无可显示的客户档案。",
+                        style = PandoraTypography.bodyMedium,
+                        color = PandoraTheme.colors.textSecondary
+                    )
+                }
+            }
+            PandoraPanel(Modifier.fillMaxWidth(), contentPadding = PaddingValues(PandoraSpacing.panelPadding)) {
+                Column(verticalArrangement = Arrangement.spacedBy(PandoraSpacing.space12)) {
+                    Text("档案信息", style = PandoraTypography.titleSmall)
+                    val fields = listOf(
+                        "客户名称", "客户类型", "来源", "来源客户编号", "客户负责人", "归属部门",
+                        "联系人", "联系电话", "电子邮箱", "会员编号", "会员等级", "会员状态", "会员到期日", "创建时间"
+                    )
+                    fields.chunked(2).forEachIndexed { rowIndex, rowFields ->
+                        if (rowIndex > 0) DashedDivider(PandoraTheme.colors.border)
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(PandoraSpacing.space16)) {
+                            rowFields.forEach { field ->
+                                Column(Modifier.weight(1f)) {
+                                    Text(field, style = PandoraTypography.caption, color = PandoraTheme.colors.textSecondary)
+                                    Text("—", style = PandoraTypography.bodyMedium, color = PandoraTheme.colors.textPrimary, modifier = Modifier.padding(top = PandoraSpacing.space4))
+                                }
+                            }
+                            if (rowFields.size == 1) Spacer(Modifier.weight(1f))
+                        }
+                    }
+                }
+            }
         }
     }
 }
