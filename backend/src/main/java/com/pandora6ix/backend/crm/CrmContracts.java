@@ -26,7 +26,7 @@ class CrmContracts {
     record Download(String name, byte[] bytes) {}
 
     private static final String SELECT = """
-            SELECT c.*,u.display_name AS employee_name,d.id AS department_id,d.name AS department_name
+            SELECT c.*,u.display_name AS employee_name,o.id AS org_unit_id,d.id AS department_id,d.name AS department_name
             FROM crm_employment_contract c
             JOIN app_user u ON u.enterprise_id=c.enterprise_id AND u.id=c.employee_user_id
             LEFT JOIN org_unit o ON o.enterprise_id=u.enterprise_id AND o.id=u.org_unit_id
@@ -50,7 +50,7 @@ class CrmContracts {
         return actor.has("ADMIN") ? query : query.and("c.employee_user_id=?", actor.id());
     }
 
-    List<Map<String, Object>> list(Actor actor, String search, Expiry expiry, int offset, String departmentId) {
+    List<Map<String, Object>> list(Actor actor, String search, Expiry expiry, int offset, String departmentId, String orgUnitId) {
         var today = identities.today(actor);
         var deadline = today.plusDays(NOTICE_DAYS);
         var query = scope(actor).search("u.display_name", search);
@@ -58,6 +58,11 @@ class CrmContracts {
             if (departmentId.isBlank() || departmentId.length() > 36) throw BusinessException.invalid("部门编号无效。");
             if (departmentId.equals("unassigned")) query.and("d.id IS NULL");
             else query.and("d.id=?", departmentId);
+        }
+        if (orgUnitId != null) {
+            if (orgUnitId.isBlank() || orgUnitId.length() > 36) throw BusinessException.invalid("组织编号无效。");
+            if (orgUnitId.equals("unassigned")) query.and("o.id IS NULL");
+            else query.and("o.id=?", orgUnitId);
         }
         if (expiry != null) {
             switch (expiry) {

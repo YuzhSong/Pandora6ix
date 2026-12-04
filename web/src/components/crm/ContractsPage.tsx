@@ -4,7 +4,7 @@ import { apiClient } from '../../api/config.ts'
 import { ApiError } from '../../api/client.ts'
 import { errorMessage } from '../../api/feedback.ts'
 import { DatePicker } from '../DateRangePicker.tsx'
-import { DepartmentGroup } from '../DepartmentGroup.tsx'
+import { OrganizationGroups } from '../OrganizationGroups.tsx'
 import { Select } from '../Select.tsx'
 import type { OrgUnit, Person } from '../../data/types.ts'
 import { crmPath, useCrmQuery } from './api.ts'
@@ -16,6 +16,7 @@ const ContractPdfPreview = lazy(() => import('./ContractPdfPreview.tsx'))
 const maxPdfBytes = 10 * 1024 * 1024
 
 type Contract = Row & {
+  orgUnitId?: string | null;
   employeeUserId: string; employeeName: string; title: string; startDate: string; endDate: string;
   expiry: string; notes: string | null; attachmentName: string | null; departmentId?: string | null; departmentName?: string | null;
 }
@@ -73,7 +74,7 @@ async function saveContract(form: FormData, record?: Contract) {
 export function ContractsPage({ people, refresh, units }: { people: ContractEmployee[]; refresh: unknown; units: OrgUnit[] }) {
   const [search, setSearch] = useState('')
   const [expiry, setExpiry] = useState('')
-  const [view, setView] = useState<'list' | 'department'>('list')
+  const [view, setView] = useState<'list' | 'organization'>('list')
   const [revision, setRevision] = useState(0)
   const [selected, setSelected] = useState<string | null>(null)
   const [adding, setAdding] = useState(false)
@@ -83,7 +84,6 @@ export function ContractsPage({ people, refresh, units }: { people: ContractEmpl
   const key = useMemo(() => ({ refresh, revision }), [refresh, revision])
   const query = useDeferredValue(search)
   const filterKey = JSON.stringify([query, expiry])
-  const departments = units.filter(unit => unit.kind === 'DEPARTMENT').sort((a, b) => a.name.localeCompare(b.name, 'zh-CN'))
   const detail = useCrmQuery<Contract>(selected && crmPath('contracts/' + selected), key)
   const record = detail.data ?? (savedRecord?.id === selected ? savedRecord : undefined)
 
@@ -108,15 +108,14 @@ export function ContractsPage({ people, refresh, units }: { people: ContractEmpl
       ]} onChange={setExpiry} /></label>
       <div className="crm-view-switch" role="group" aria-label="劳动合同视图">
         <button type="button" className="button secondary" aria-pressed={view === 'list'} onClick={() => setView('list')}>列表</button>
-        <button type="button" className="button secondary" aria-pressed={view === 'department'} onClick={() => setView('department')}>按部门</button>
+        <button type="button" className="button secondary" aria-pressed={view === 'organization'} onClick={() => setView('organization')}>按组织</button>
       </div>
       <button className="button primary crm-new" onClick={() => setAdding(true)}>新增合同</button>
     </div>
     {view === 'list' ? <ContractList key={filterKey} query={query} expiry={expiry} refresh={key} onOpen={openContract} /> :
       <div className="contract-department-groups">
-        {[...departments, { id: 'unassigned', name: '未分配部门' }].map(unit => <DepartmentGroup key={unit.id} name={unit.name}>
-          <ContractList key={filterKey} query={query} expiry={expiry} refresh={key} departmentId={unit.id} onOpen={openContract} />
-        </DepartmentGroup>)}
+        <OrganizationGroups units={units} renderRecords={orgUnitId =>
+          <ContractList key={filterKey} query={query} expiry={expiry} refresh={key} orgUnitId={orgUnitId} onOpen={openContract} />} />
       </div>}
     {selected && <CrmDialog title="劳动合同详情" wide onClose={() => openContract(null)}
       headerAction={record && !editing && <button className="button secondary" type="button" onClick={() => { setNotice(''); setEditing(true) }}>编辑合同</button>}>
@@ -153,18 +152,18 @@ export function ContractsPage({ people, refresh, units }: { people: ContractEmpl
   </section>
 }
 
-function ContractList({ query, expiry, departmentId = '', refresh, onOpen }: {
-  query: string; expiry: string; departmentId?: string; refresh: unknown; onOpen: (id: string) => void
+function ContractList({ query, expiry, orgUnitId = '', refresh, onOpen }: {
+  query: string; expiry: string; orgUnitId?: string; refresh: unknown; onOpen: (id: string) => void
 }) {
   const [offset, setOffset] = useState(0)
-  const result = useCrmQuery<Contract[]>(crmPath('contracts', { q: query, expiry, offset, departmentId }), refresh)
-  const expectedDepartment = departmentId === 'unassigned' ? null : departmentId
-  if (departmentId && result.data?.some(row => row.departmentId !== expectedDepartment)) {
-    return <RequestState loading={false} error="未能核对合同的部门，请确认后端已更新后再试。" />
+  const result = useCrmQuery<Contract[]>(crmPath('contracts', { q: query, expiry, offset, orgUnitId }), refresh)
+  const expectedOrg = orgUnitId === 'unassigned' ? null : orgUnitId
+  if (orgUnitId && result.data?.some(row => row.orgUnitId !== expectedOrg)) {
+    return <RequestState loading={false} error="未能核对合同的组织，请确认后端已更新后再试。" />
   }
   return <div className="contract-list-results">
     <RequestState loading={!result.data} error={result.error} />
-    {result.data && <RecordTable columns={departmentId ? columns.filter(column => column.label !== '归属部门') : columns} rows={result.data} onOpen={onOpen} />}
+    {result.data && <RecordTable columns={orgUnitId ? columns.filter(column => column.label !== '归属部门') : columns} rows={result.data} onOpen={onOpen} />}
     <Pagination offset={offset} onChange={setOffset} count={result.data?.length} />
   </div>
 }

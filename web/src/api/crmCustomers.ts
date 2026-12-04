@@ -11,6 +11,7 @@ interface CrmCustomer {
   sourceCustomerId: string
   createdAt: string
   departmentId?: string | null
+  orgUnitId?: string | null
   ownerName?: string | null
 }
 
@@ -42,29 +43,35 @@ export function parseCrmCustomerPage(data: unknown): CrmCustomerPage {
     (data.nextCursor !== null && (typeof data.nextCursor !== 'string' || !data.nextCursor))) throw invalid()
   const items = data.items.map((row: unknown): CrmCustomer => {
     if (!record(row)) throw invalid()
-    const { id, name, customerType, source, sourceCustomerId, createdAt, departmentId, ownerName } = row
+    const { id, name, customerType, source, sourceCustomerId, createdAt, departmentId, orgUnitId, ownerName } = row
     if (typeof id !== 'string' || !id || typeof name !== 'string' ||
       typeof customerType !== 'string' || !Object.hasOwn(customerTypes, customerType) ||
       typeof source !== 'string' || !Object.hasOwn(customerSources, source) ||
       typeof sourceCustomerId !== 'string' || typeof createdAt !== 'string' || !Number.isFinite(Date.parse(createdAt)) ||
       (departmentId != null && (typeof departmentId !== 'string' || !departmentId)) ||
+      (orgUnitId != null && (typeof orgUnitId !== 'string' || !orgUnitId)) ||
       (ownerName != null && typeof ownerName !== 'string')) throw invalid()
     return { id, name, customerType: customerType as keyof typeof customerTypes, source: source as keyof typeof customerSources,
-      sourceCustomerId, createdAt, ...(departmentId !== undefined ? { departmentId } : {}), ...(ownerName !== undefined ? { ownerName } : {}) }
+      sourceCustomerId, createdAt, ...(departmentId !== undefined ? { departmentId } : {}),
+      ...(orgUnitId !== undefined ? { orgUnitId } : {}), ...(ownerName !== undefined ? { ownerName } : {}) }
   })
   if (new Set(items.map(item => item.id)).size !== items.length) throw invalid()
   return { items, nextCursor: data.nextCursor }
 }
 
-export async function readCrmCustomers(client: ReturnType<typeof createApiClient>, keyword: string, cursor: string | null, signal: AbortSignal, departmentId?: string) {
+export async function readCrmCustomers(client: ReturnType<typeof createApiClient>, keyword: string, cursor: string | null, signal: AbortSignal, group?: string | { orgUnitId: string }) {
   const params = new URLSearchParams({ limit: '20' })
   if (keyword) params.set('keyword', keyword)
   if (cursor) params.set('cursor', cursor)
-  if (departmentId) params.set('departmentId', departmentId)
+  if (typeof group === 'string' && group) params.set('departmentId', group)
+  if (typeof group === 'object') params.set('orgUnitId', group.orgUnitId)
   const page = parseCrmCustomerPage(await client.request<unknown>(`/crm/customers?${params}`, { signal }))
   if (page.nextCursor !== null && page.nextCursor === cursor) throw new ApiError('客户档案分页异常，请刷新后重试。', 200, 'INVALID_RESPONSE')
-  if (departmentId && page.items.some(item => (item.departmentId ?? unassignedCrmDepartment) !== departmentId)) {
+  if (typeof group === 'string' && group && page.items.some(item => (item.departmentId ?? unassignedCrmDepartment) !== group)) {
     throw new ApiError('客户档案的部门分组与请求不符。', 200, 'INVALID_RESPONSE')
+  }
+  if (typeof group === 'object' && page.items.some(item => item.orgUnitId !== (group.orgUnitId === 'unassigned' ? null : group.orgUnitId))) {
+    throw new ApiError('客户档案的组织分组与请求不符。', 200, 'INVALID_RESPONSE')
   }
   return page
 }

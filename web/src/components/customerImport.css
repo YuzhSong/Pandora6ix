@@ -71,6 +71,10 @@
   min-width: 7em;
 }
 
+.customer-import-owner .select-control {
+  min-width: 10rem;
+}
+
 .customer-import-invalid {
   color: var(--danger-text, #b44c37);
 }
@@ -137,6 +141,17 @@ dialog.editor-dialog.crm-customer-dialog {
   background: var(--surface-soft);
   font-weight: 600;
   cursor: pointer;
+}
+
+.crm-org-children {
+  display: grid;
+  gap: .65rem;
+  margin: .75rem;
+}
+
+.crm-org-direct {
+  margin: .75rem .75rem 0;
+  color: var(--muted);
 }
 
 .crm-department-group[open] > summary {

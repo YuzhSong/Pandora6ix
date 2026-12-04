@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
-import { changeCrmDepartment, changeCrmOwner, crmDetailFields, readCrmCustomers, readCrmDetails, unassignedCrmDepartment } from '../api/crmCustomers.ts'
+import { changeCrmDepartment, changeCrmOwner, crmDetailFields, readCrmCustomers, readCrmDetails } from '../api/crmCustomers.ts'
 import type { CrmDetails } from '../api/crmCustomers.ts'
 import { ApiError } from '../api/client.ts'
 import { apiClient } from '../api/config.ts'
@@ -8,7 +8,7 @@ import { customerSources, customerTypes, membershipStatuses } from '../data/cust
 import { logTime } from '../data/operationHistory.ts'
 import type { OrgUnit, Person } from '../data/types.ts'
 import { CrmCustomerDialog, CrmDepartmentSelect, CrmOwnerSelect } from './CrmCustomerDialog.tsx'
-import { DepartmentGroup } from './DepartmentGroup.tsx'
+import { OrganizationGroups } from './OrganizationGroups.tsx'
 import { Icon } from './Icon.tsx'
 import './customerImport.css'
 
@@ -83,10 +83,10 @@ interface ResultsProps {
   people: Person[]
   onChanged: (notice: string) => void
   initialSelected?: string | null
-  departmentId?: string
+  orgUnitId?: string
 }
 
-function CustomerResults({ keyword, refreshKey, departments, people, onChanged, initialSelected, departmentId }: ResultsProps) {
+function CustomerResults({ keyword, refreshKey, departments, people, onChanged, initialSelected, orgUnitId }: ResultsProps) {
   const [cursors, setCursors] = useState<(string | null)[]>([null])
   const [result, setResult] = useState<{ cursors: typeof cursors; refreshKey: object; page?: Awaited<ReturnType<typeof readCrmCustomers>>; error?: string } | null>(null)
   const [selected, setSelected] = useState(initialSelected ?? null)
@@ -94,13 +94,13 @@ function CustomerResults({ keyword, refreshKey, departments, people, onChanged, 
   const page = current?.page
   useEffect(() => {
     const controller = new AbortController()
-    void readCrmCustomers(apiClient, keyword, cursors.at(-1) ?? null, controller.signal, departmentId).then(page => {
+    void readCrmCustomers(apiClient, keyword, cursors.at(-1) ?? null, controller.signal, orgUnitId ? { orgUnitId } : undefined).then(page => {
       if (!controller.signal.aborted) setResult({ cursors, refreshKey, page })
     }).catch(reason => {
       if (!controller.signal.aborted) setResult({ cursors, refreshKey, error: errorMessage(reason) })
     })
     return () => controller.abort()
-  }, [cursors, departmentId, keyword, refreshKey])
+  }, [cursors, orgUnitId, keyword, refreshKey])
 
   function showPage(next: typeof cursors) {
     setSelected(null)
@@ -113,7 +113,7 @@ function CustomerResults({ keyword, refreshKey, departments, people, onChanged, 
     <button className="button secondary" type="button" onClick={() => showPage([null])}>重新加载第一页</button>
   </div>
   if (!page) return null
-  const showDepartment = departmentId === undefined
+  const showDepartment = orgUnitId === undefined
   return <>
     {page.items.length === 0 ? <div className="empty-state" role="status">
       <p>{keyword ? '没有找到匹配的客户。' : '暂无客户档案。'}</p>
@@ -144,7 +144,7 @@ function CustomerResults({ keyword, refreshKey, departments, people, onChanged, 
 export function CrmCustomersPage({ refreshKey, units, people }: { refreshKey: object; units: OrgUnit[]; people: Person[] }) {
   const [draft, setDraft] = useState('')
   const [keyword, setKeyword] = useState('')
-  const [view, setView] = useState<'list' | 'department'>('list')
+  const [view, setView] = useState<'list' | 'organization'>('list')
   const [revision, setRevision] = useState(0)
   const [createdId, setCreatedId] = useState<string | null>(null)
   const [adding, setAdding] = useState(false)
@@ -180,15 +180,13 @@ export function CrmCustomersPage({ refreshKey, units, people }: { refreshKey: ob
       </form>
       <div className="crm-view-switch" role="group" aria-label="客户档案视图">
         <button type="button" className="button secondary" aria-pressed={view === 'list'} onClick={() => setView('list')}>列表</button>
-        <button type="button" className="button secondary" aria-pressed={view === 'department'} onClick={() => setView('department')}>按部门</button>
+        <button type="button" className="button secondary" aria-pressed={view === 'organization'} onClick={() => setView('organization')}>按组织</button>
       </div>
     </div>
     {notice && <p className="panel-note" role="status">{notice}</p>}
     {view === 'list' ? <CustomerResults key={revision} {...results} initialSelected={createdId} /> : <div className="crm-department-groups">
-      {departments.map(unit => <DepartmentGroup key={unit.id} name={unit.name}>
-        <CustomerResults key={revision} {...results} departmentId={unit.id} />
-      </DepartmentGroup>)}
-      <DepartmentGroup name="未分配部门"><CustomerResults key={revision} {...results} departmentId={unassignedCrmDepartment} /></DepartmentGroup>
+      <OrganizationGroups units={units} renderRecords={orgUnitId =>
+        <CustomerResults key={revision} {...results} orgUnitId={orgUnitId} />} />
     </div>}
     {adding && <CrmCustomerDialog departments={departments} people={people} onClose={() => setAdding(false)} onCreated={id => {
       setAdding(false)

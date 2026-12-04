@@ -2,7 +2,7 @@
 
 ### Requirement: Save and preview employment contract PDFs in Web
 
-Web SHALL 允许管理员在新增合同时选择 PDF，并一次保存合同与附件。合同详情 SHALL 显示已保存的附件，允许授权用户连续滚动预览和下载。
+Web SHALL 允许管理员在新增合同时选择 PDF，并一次保存合同与附件。合同详情 SHALL 显示已保存的附件，允许授权用户连续滚动预览和下载。生产构建 SHALL 以可由浏览器加载为 JavaScript 的资源发布 PDF 预览 worker。
 
 #### Scenario: 新增时上传合同附件
 - **WHEN** 管理员填写合同并选择有效 PDF 后保存
