@@ -32,13 +32,20 @@ class CrmContractController {
     @GetMapping("/crm/contracts")
     public List<Map<String,Object>> list(@RequestParam(required = false) String q,
             @RequestParam(required = false) CrmContracts.Expiry expiry, @RequestParam(defaultValue = "0") int offset,
-            @RequestParam(required = false) String departmentId, @RequestParam(required = false) String orgUnitId) {
-        return contracts.list(identities.current(), q, expiry, offset, departmentId, orgUnitId);
+            @RequestParam(required = false) String departmentId, @RequestParam(required = false) String orgUnitId,
+            @RequestParam(required = false) String employeeUserId, @RequestParam(required = false) Boolean hasAttachment) {
+        return contracts.list(identities.current(), q, expiry, offset, departmentId, orgUnitId, employeeUserId, hasAttachment);
     }
 
     @GetMapping("/crm/contracts/{id}")
     public Map<String,Object> get(@PathVariable String id) {
         return contracts.get(identities.current(), id);
+    }
+
+    @PostMapping(value = "/crm/contracts/extract-word", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public Map<String,Object> extractWord(@RequestPart("file") MultipartFile file) {
+        identities.current().admin();
+        return Map.of("text", ContractDocuments.wordText(ContractDocuments.read(file)));
     }
 
     @PostMapping("/crm/contracts")
@@ -52,6 +59,13 @@ class CrmContractController {
     public Map<String,Object> createWithAttachment(@Valid @RequestPart("contract") Contracts.EmploymentContract input,
             @RequestPart("file") MultipartFile file) {
         return contracts.createWithAttachment(identities.current(), input, file);
+    }
+
+    @PostMapping(value = "/admin/users/with-contract", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @ResponseStatus(HttpStatus.CREATED)
+    public Map<String,Object> createUserWithContract(@Valid @RequestPart("user") Contracts.UserCreate user,
+            @Valid @RequestPart("contract") Contracts.EmploymentContract input, @RequestPart("file") MultipartFile file) {
+        return contracts.createUserWithContract(identities.current(), user, input, file);
     }
 
     @PutMapping("/crm/contracts/{id}")
@@ -87,7 +101,7 @@ class CrmContractController {
     private ResponseEntity<byte[]> pdf(CrmContracts.Download attachment) {
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore().cachePrivate())
-                .contentType(MediaType.APPLICATION_PDF)
+                .contentType(MediaType.parseMediaType(ContractDocuments.mediaType(attachment.bytes())))
                 .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
                         .filename(attachment.name(), StandardCharsets.UTF_8).build().toString())
                 .header("X-Content-Type-Options", "nosniff")

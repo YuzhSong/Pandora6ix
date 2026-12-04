@@ -14,7 +14,7 @@ import { validateLeadershipAssignment } from './personnelResponsibility.ts'
 
 export const bulkPersonnelHeaders = ['姓名', '登录账号', '性别', '身份证号', '电话号码', '业务角色', '所属组织', '直属上级账号']
 const matchesHeader = (header: string[]) => header.map((value, index) => index === 5 && value.trim() === '职位' ? '业务角色' : value.trim()).join(',') === bulkPersonnelHeaders.join(',')
-export interface BulkPersonnelRow { rowNumber: number; input: PersonInput; initialPassword: string }
+export interface BulkPersonnelRow { rowNumber: number; input: PersonInput; initialPassword: string; contract?: import('./types.ts').PersonnelContractImport }
 export interface BulkPersonnelPreview { rows: BulkPersonnelRow[]; errors: string[] }
 
 export function previewBulkPersonnel(text: string, data: AdminData): BulkPersonnelPreview {
@@ -116,8 +116,9 @@ export async function createBulkPersonnel(rows: BulkPersonnelRow[], repository: 
     if (callbacks.stopped()) break
     callbacks.onRow(index, 'creating')
     try {
-      const input = workspace ? { ...row.input, supervisorId: organizationSupervisor(workspace, row.input.orgUnitId, row.input.roles)?.id ?? null } : row.input
-      const data = await repository.savePerson(input, undefined, undefined, row.initialPassword)
+      const input = { ...row.input, ...(row.contract ? { jobTitle: row.contract.fields.jobTitle ?? '' } : {}),
+        ...(workspace ? { supervisorId: organizationSupervisor(workspace, row.input.orgUnitId, row.input.roles)?.id ?? null } : {}) }
+      const data = await repository.savePerson(input, undefined, undefined, row.initialPassword, row.contract)
       const created = data.people.find(person => person.loginName === row.input.loginName)
       if (!created || created.displayName !== row.input.displayName) throw new Error('服务器已处理请求，但返回账号无法确认。')
       workspace = data

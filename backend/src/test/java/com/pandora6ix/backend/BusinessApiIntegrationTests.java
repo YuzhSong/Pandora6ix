@@ -922,6 +922,126 @@ class BusinessApiIntegrationTests {
     }
 
     @Test
+    void wordContractExtractionUploadAndDownloadKeepAuthorizationAndBytes() throws Exception {
+        byte[] bytes;
+        try (var document = new org.apache.poi.xwpf.usermodel.XWPFDocument();
+             var out = new java.io.ByteArrayOutputStream()) {
+            document.createParagraph().createRun().setText("劳务合同\n乙方承担的劳务内容、要求为：编制报告。");
+            document.write(out);
+            bytes = out.toByteArray();
+        }
+        var word = new org.springframework.mock.web.MockMultipartFile("file", "signed.docx",
+                "application/vnd.openxmlformats-officedocument.wordprocessingml.document", bytes);
+        String extract = "/api/v1/crm/contracts/extract-word";
+        mvc.perform(MockMvcRequestBuilders.multipart(extract).file(word).header("Authorization", "Bearer " + employeeToken))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isForbidden());
+        var extracted = mvc.perform(MockMvcRequestBuilders.multipart(extract).file(word).header("Authorization", "Bearer " + adminToken))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk())
+                .andReturn().getResponse();
+        assertTrue(json.readTree(extracted.getContentAsString()).path("data").path("text").asString().contains("编制报告"));
+        var input = fields("employeeUserId", employee, "title", "Word合同", "startDate", today, "endDate", today.plusYears(1));
+        var part = new org.springframework.mock.web.MockMultipartFile("contract", "", "application/json", json.writeValueAsBytes(input));
+        var saved = mvc.perform(MockMvcRequestBuilders.multipart("/api/v1/crm/contracts/with-attachment")
+                .file(word).file(part).header("Authorization", "Bearer " + adminToken))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isCreated())
+                .andReturn().getResponse();
+        String id = json.readTree(saved.getContentAsString()).path("data").path("id").asString();
+        var missing = request("POST", "/crm/contracts", adminToken,
+                fields("title", "附件待补齐", "signerName", "待入职签约人", "startDate", today, "endDate", today.plusYears(1)), 201);
+        var filtered = json.readTree(raw("GET", "/crm/contracts?q=附件待补齐&hasAttachment=false", adminToken, null).body()).path("data");
+        assertEquals(1, filtered.size());
+        assertEquals(missing.get("id"), filtered.get(0).path("id").asString());
+        assertEquals(0, json.readTree(raw("GET", "/crm/contracts?q=附件待补齐&hasAttachment=true", adminToken, null).body()).path("data").size());
+        assertEquals(1, json.readTree(raw("GET", "/crm/contracts?q=Word合同&hasAttachment=true", adminToken, null).body()).path("data").size());
+        assertEquals(0, json.readTree(raw("GET", "/crm/contracts?q=Word合同&hasAttachment=false", adminToken, null).body()).path("data").size());
+        assertEquals(0, json.readTree(raw("GET", "/crm/contracts?q=附件待补齐", employeeToken, null).body()).path("data").size());
+        var downloaded = mvc.perform(MockMvcRequestBuilders.get("/api/v1/crm/contracts/" + id + "/attachment")
+                .header("Authorization", "Bearer " + employeeToken)).andReturn().getResponse();
+        assertEquals(200, downloaded.getStatus());
+        assertEquals("application/vnd.openxmlformats-officedocument.wordprocessingml.document", downloaded.getContentType());
+        assertArrayEquals(bytes, downloaded.getContentAsByteArray());
+        mvc.perform(MockMvcRequestBuilders.get("/api/v1/crm/contracts/" + id + "/attachment")
+                .header("Authorization", "Bearer " + peerToken))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isNotFound());
+    }
+
+    @Test
+    void personnelCreationWithContractRollsBackInvalidAttachmentAndFiltersByEmployee() throws Exception {
+        var user = fields("loginName", "contract-new-hire", "password", PASSWORD, "displayName", "合同测试员工",
+                "orgUnitId", team, "roles", List.of("EMPLOYEE"), "gender", "MALE",
+                "idNumber", "000000199901011234", "phoneNumber", "00000991234", "jobTitle", "运营顾问");
+        var terms = fields("title", "入职前已签劳务合同", "signerName", "合同测试员工",
+                "startDate", today, "endDate", today.plusYears(1), "duties", "整理客户资料");
+        var userPart = new org.springframework.mock.web.MockMultipartFile("user", "", "application/json", json.writeValueAsBytes(user));
+        var contractPart = new org.springframework.mock.web.MockMultipartFile("contract", "", "application/json", json.writeValueAsBytes(terms));
+        String route = "/api/v1/admin/users/with-contract";
+        var invalid = new org.springframework.mock.web.MockMultipartFile("file", "invalid.pdf", "application/pdf", new byte[]{1,2,3});
+        mvc.perform(MockMvcRequestBuilders.multipart(route).file(userPart).file(contractPart).file(invalid)
+                .header("Authorization", "Bearer " + adminToken))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isUnprocessableEntity());
+        assertTrue(db.rows("SELECT id FROM app_user WHERE enterprise_id=? AND login_name=?", enterprise, "contract-new-hire").isEmpty());
+        var pdf = new org.springframework.mock.web.MockMultipartFile("file", "signed.pdf", "application/pdf",
+                "%PDF-1.4\n%%EOF\n".getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+        var response = mvc.perform(MockMvcRequestBuilders.multipart(route).file(userPart).file(contractPart).file(pdf)
+                .header("Authorization", "Bearer " + adminToken))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isCreated())
+                .andReturn().getResponse();
+        String userId = json.readTree(response.getContentAsString()).path("data").path("id").asString();
+        var listed = json.readTree(raw("GET", "/crm/contracts?employeeUserId=" + userId, adminToken, null).body()).path("data");
+        assertEquals(1, listed.size());
+        assertEquals(userId, listed.get(0).path("employeeUserId").asString());
+        assertEquals("运营顾问", listed.get(0).path("jobTitle").asString());
+        assertEquals("运营顾问", json.readTree(response.getContentAsString()).path("data").path("jobTitle").asString());
+        assertEquals("整理客户资料", listed.get(0).path("duties").asString());
+        assertEquals("signed.pdf", listed.get(0).path("attachmentName").asString());
+        assertEquals(0, json.readTree(raw("GET", "/crm/contracts?employeeUserId=" + peer, adminToken, null).body()).path("data").size());
+    }
+
+    @Test
+    void contractCanBeArchivedBeforeAccountAndLinkedWithoutLosingSignerOrAttachment() throws Exception {
+        String route = "/crm/contracts";
+        var input = fields("title", "劳务协议", "startDate", today, "endDate", today.plusYears(1),
+                "signerName", "林青", "jobTitle", "运营顾问", "duties", "编制业务报告",
+                "workLocation", "杭州市", "compensation", "每月结算");
+        var pdf = "%PDF-1.4\n%%EOF\n".getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+        var file = new org.springframework.mock.web.MockMultipartFile("file", "signed.pdf", "application/pdf", pdf);
+        var contractPart = new org.springframework.mock.web.MockMultipartFile(
+                "contract", "", "application/json", json.writeValueAsBytes(input));
+        var archived = mvc.perform(MockMvcRequestBuilders.multipart("/api/v1" + route + "/with-attachment")
+                .file(file).file(contractPart).header("Authorization", "Bearer " + adminToken))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isCreated())
+                .andReturn().getResponse();
+        var data = json.readTree(archived.getContentAsString()).path("data");
+        String id = data.path("id").asString();
+        String detail = route + "/" + id;
+        assertTrue(data.path("employeeUserId").isNull());
+        assertEquals("编制业务报告", data.path("duties").asString());
+        assertEquals(id, json.readTree(raw("GET", route + "?orgUnitId=unassigned&q=林青", adminToken, null).body())
+                .path("data").get(0).path("id").asString());
+        assertEquals(0, json.readTree(raw("GET", route, employeeToken, null).body()).path("data").size());
+        request("GET", detail, employeeToken, null, 404);
+        String attachment = "/api/v1" + detail + "/attachment";
+        assertEquals(404, mvc.perform(MockMvcRequestBuilders.get(attachment)
+                .header("Authorization", "Bearer " + employeeToken)).andReturn().getResponse().getStatus());
+
+        input.keySet().removeAll(Set.of("signerName", "jobTitle", "duties", "workLocation", "compensation"));
+        input.put("employeeUserId", employee);
+        input.put("version", data.path("version").asLong());
+        var linked = request("PUT", detail, adminToken, input, 200);
+        assertEquals(employee, linked.get("employeeUserId"));
+        assertEquals("林青", linked.get("signerName"));
+        assertEquals("运营顾问", linked.get("jobTitle"));
+        assertEquals("编制业务报告", linked.get("duties"));
+        assertEquals("杭州市", linked.get("workLocation"));
+        assertEquals("每月结算", linked.get("compensation"));
+        assertEquals("signed.pdf", linked.get("attachmentName"));
+        assertEquals(linked, request("GET", detail, employeeToken, null, 200));
+        assertArrayEquals(pdf, mvc.perform(MockMvcRequestBuilders.get(attachment)
+                .header("Authorization", "Bearer " + employeeToken)).andReturn().getResponse().getContentAsByteArray());
+        request("GET", detail, peerToken, null, 404);
+    }
+
+    @Test
     void defaultWebEmploymentContractsKeepExpiryAndAttachmentsProtected() throws Exception {
         String route = "/crm/contracts";
         var input = fields("employeeUserId", employee, "title", "Fictional contract", "startDate", today.minusMonths(6),

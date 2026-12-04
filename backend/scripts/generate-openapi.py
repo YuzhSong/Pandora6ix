@@ -268,8 +268,10 @@ def read_schemas():
     schemas["CrmCustomer"] = obj(customer, customer)
     schemas["CrmCustomerDetail"] = obj({**customer, "details": ref("CrmProfileDetails")}, (*customer, "details"))
     schemas["CrmCustomerPage"] = obj({"items": array(ref("CrmCustomer")), "nextCursor": nullable(STRING)}, ("items", "nextCursor"))
-    contract = {"id": ID, "employeeUserId": ID, "employeeName": STRING, "title": STRING,
+    contract = {"id": ID, "employeeUserId": nullable(ID), "employeeName": STRING, "title": STRING,
         "startDate": DATE, "endDate": DATE, "notes": nullable(STRING), "attachmentName": nullable(STRING),
+        "signerName": nullable(STRING), "jobTitle": nullable(STRING), "duties": nullable(STRING),
+        "workLocation": nullable(STRING), "compensation": nullable(STRING),
         "version": INTEGER, "expiry": CONTRACT_EXPIRY, "departmentId": nullable(ID), "departmentName": nullable(STRING),
         "orgUnitId": nullable(ID)}
     schemas["EmploymentContractView"] = obj(contract, contract)
@@ -279,6 +281,7 @@ def read_schemas():
     mobile_contract = {key: contract[key] for key in ("id", "title", "startDate", "endDate", "expiry", "attachmentName")}
     schemas["EmploymentContractPeople"] = array(obj(contract_member, contract_member))
     schemas["MobileEmploymentContractList"] = array(obj(mobile_contract, mobile_contract))
+    schemas["WordContractText"] = obj({"text": STRING}, ("text",))
     schemas["CustomerImportResult"] = obj({"batchId": ID, "importedCount": INTEGER}, ("batchId", "importedCount"))
     activity = {"id": ID, "customerId": ID, "activityType": {"type": "string", "enum": ["VISIT", "SALON", "SERVICE", "OTHER"]},
         "title": STRING, "occurredOn": DATE, "note": nullable(STRING), "createdAt": INSTANT}
@@ -309,6 +312,8 @@ RESPONSES = {
     ("GET", "/employment-contracts/people/{id}"): "MobileEmploymentContractList",
     ("POST", "/crm/contracts"): "EmploymentContractView",
     ("POST", "/crm/contracts/with-attachment"): "EmploymentContractView",
+    ("POST", "/admin/users/with-contract"): "User",
+    ("POST", "/crm/contracts/extract-word"): "WordContractText",
     ("GET", "/crm/contracts/{id}"): "EmploymentContractView",
     ("PUT", "/crm/contracts/{id}"): "EmploymentContractView",
     ("PUT", "/crm/contracts/{id}/attachment"): "EmploymentContractView",
@@ -367,7 +372,7 @@ RESPONSES = {
 # 二进制响应（不套 {data, requestId} 信封）
 BINARY_RESPONSES = {
     ("GET", "/users/{id}/avatar"): ("image/jpeg", "image/png", "image/webp"),
-    ("GET", "/crm/contracts/{id}/attachment"): ("application/pdf",),
+    ("GET", "/crm/contracts/{id}/attachment"): ("application/pdf", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"),
     ("GET", "/employment-contracts/{id}/attachment"): ("application/pdf",),
 }
 
@@ -406,7 +411,7 @@ def generate():
                 if part:
                     part_name, part_type = part.groups()
                     multipart_parts[part_name] = {"type": "string", "format": "binary"} if part_type == "MultipartFile" else java_type(part_type)
-                    part_encodings[part_name] = {"contentType": "application/pdf" if part_type == "MultipartFile" else "application/json"}
+                    part_encodings[part_name] = {"contentType": "application/pdf, application/msword, application/vnd.openxmlformats-officedocument.wordprocessingml.document" if part_type == "MultipartFile" else "application/json"}
                     continue
                 if "@PathVariable" in parameter:
                     field_name = parameter.rsplit(" ", 1)[1]

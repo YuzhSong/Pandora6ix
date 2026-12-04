@@ -51,6 +51,18 @@ dialog.crm-dialog.crm-dialog-wide {
 .contract-detail-layout { display: grid; gap: 18px; align-items: start; }
 .contract-detail-layout > * { min-width: 0; }
 .contract-detail-metadata .crm-detail { margin-top: 0; }
+.contract-detail-metadata .crm-detail dd, .contract-extraction .crm-detail dd { white-space: pre-wrap; overflow-wrap: anywhere; }
+.contract-link-state { display: block; font-size: .8rem; }
+.contract-extraction { display: grid; gap: .6rem; justify-items: start; min-width: 0; }
+.contract-extraction > details, .contract-extraction > .crm-detail { width: 100%; }
+.contract-extraction summary { cursor: pointer; }
+.contract-extraction details > label { margin-block: .5rem; }
+.contract-extraction > p { margin: 0; }
+.personnel-contract-import { margin-bottom: 1.5rem; padding-bottom: 1.25rem; border-bottom: 1px solid var(--line); }
+.personnel-contract-import > h3 { margin-top: 0; }
+.bulk-contracts { margin-block: 1rem; }
+.bulk-contract-row { display: flex; gap: .75rem; align-items: center; flex-wrap: wrap; padding-block: .65rem; border-bottom: 1px solid var(--line); }
+.bulk-contract-row > span:nth-child(2) { flex: 1; overflow-wrap: anywhere; }
 .contract-detail-metadata .crm-fields { grid-template-columns: minmax(0, 1fr); }
 .contract-detail-attachment {
   max-height: 70dvh;
@@ -61,6 +73,17 @@ dialog.crm-dialog.crm-dialog-wide {
 .contract-detail-attachment > form { margin-top: .75rem; }
 .contract-attachment-actions > span { flex: 1 1 12rem; }
 .contract-department-groups { display: grid; gap: .65rem; }
+.contract-directory { min-width: 0; }
+.contract-directory-filters { flex-wrap: wrap; }
+.contract-directory-filters .search-box { flex: 1 1 260px; max-width: 360px; }
+.contract-directory .contract-list-results > .crm-actions { margin: 0; padding: 16px 24px; border-top: 1px solid var(--border); font-size: calc(13px * var(--font-scale)); }
+.contract-directory .contract-department-groups { margin: 0 24px 24px; }
+@media (max-width: 680px) {
+  .contract-directory > .panel-heading { flex-wrap: wrap; }
+  .contract-directory-filters .search-box { max-width: none; flex-basis: 100%; }
+  .contract-directory .personnel-view-switch { margin-inline: 17px; }
+  .contract-directory .contract-department-groups { margin-inline: 17px; }
+}
 .contract-department-groups .contract-list-results { padding: .75rem; }
 .contract-expiry-filter { width: 10rem; max-width: 100%; }
 

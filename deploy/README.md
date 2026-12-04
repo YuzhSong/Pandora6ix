@@ -26,6 +26,8 @@ python deploy/seed_crm_showcase.py --base-url http://127.0.0.1:8080 --domain sho
 
 ## 云端布局
 
+合同附件现支持 PDF、DOC 和 DOCX，业务层单文件上限为 10 MiB。`pandora.nginx.conf` 为附件归档、Word 正文提取和人员与合同一起创建三个入口配置了 11 MiB 请求上限，容纳 multipart 元数据。已有 HTTPS 站点不会被发布流程覆盖，升级此功能时需由运维同步这条 location 规则到实际站点配置，执行 `nginx -t` 后 reload；仅发布 Java/Web 成品不会更新既有 Nginx 配置。
+
 | 路径/服务 | 用途 |
 |---|---|
 | `/opt/Pandora/releases/<sha>-<run>-<attempt>` | 不可变 Java/Web 成品 |

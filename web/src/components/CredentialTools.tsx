@@ -15,6 +15,8 @@ import { searchDeliveryAccounts } from '../data/credentialDelivery.ts'
 import { CredentialDeliveryActions } from './CredentialDeliveryActions.tsx'
 import { BulkPersonnelGrid } from './BulkPersonnelGrid.tsx'
 import { Icon } from './Icon.tsx'
+import type { PersonnelContractImport } from '../data/types.ts'
+import { PersonnelContractDialog } from './PersonnelContractDialog.tsx'
 import { ValidatedForm } from './ValidatedForm.tsx'
 
 function Frame({ title, busy = false, wide = false, onClose, children }: { title: string; busy?: boolean; wide?: boolean; onClose: () => void; children: ReactNode }) {
@@ -71,11 +73,15 @@ export function ResetEmployeePasswordDialog({ person, onClose, onReset }: { pers
 
 export function BulkPersonnelDialog({ data, onClose, onCreated }: { data: AdminData; onClose: () => void; onCreated: (data: AdminData, account: CreatedAccountReceipt) => void }) {
   const [importing, setImporting] = useState(false)
+  const [contracts, setContracts] = useState<Record<number, PersonnelContractImport>>({})
+  const [contractRow, setContractRow] = useState<{ rowNumber: number; name: string } | null>(null)
+
   const [cells, setCells] = useState<string[][]>(() => Array.from({ length: 3 }, () => Array<string>(9).fill('')))
   const [preview, setPreview] = useState<BulkPersonnelPreview | null>(null), [busy, setBusy] = useState(false), [attempted, setAttempted] = useState(false), [stopping, setStopping] = useState(false), [fileError, setFileError] = useState('')
   const [statuses, setStatuses] = useState<Record<number, { status: string; message?: string }>>({})
   const [receipts, setReceipts] = useState<CreatedAccountReceipt[]>([])
   const [delivering, setDelivering] = useState(false)
+  const contractRows = previewPersonnelTable(cells, data).rows
   const stopped = useRef(false), submitted = useRef(false), mounted = useRef(true)
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; stopped.current = true } }, [])
   useEffect(() => { if (!busy) return; const protect = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = '' }; window.addEventListener('beforeunload', protect); return () => window.removeEventListener('beforeunload', protect) }, [busy])
@@ -84,8 +90,10 @@ export function BulkPersonnelDialog({ data, onClose, onCreated }: { data: AdminD
     const checked = previewPersonnelTable(cells, data)
     setPreview(checked); setFileError('')
     if (checked.errors.length || !checked.rows.length) return
+    const missing = checked.rows.filter(row => !contracts[row.rowNumber] || contracts[row.rowNumber].fields.signerName !== row.input.displayName.trim())
+    if (missing.length) { setFileError('请为每位人员导入并确认合同，待补充行号 ' + missing.map(row => row.rowNumber).join('、')); return }
     submitted.current = true; stopped.current = false; setAttempted(true); setBusy(true)
-    try { await createBulkPersonnel(checked.rows, adminRepository, { stopped: () => stopped.current, onRow: (index, status, message) => { if (mounted.current) setStatuses(current => ({ ...current, [index]: { status, message } })) }, onCreated: (next, account) => { if (mounted.current) { setReceipts(current => [...current, account]); onCreated(next, account) } } }) }
+    try { await createBulkPersonnel(checked.rows.map(row => ({ ...row, contract: contracts[row.rowNumber] })), adminRepository, { stopped: () => stopped.current, onRow: (index, status, message) => { if (mounted.current) setStatuses(current => ({ ...current, [index]: { status, message } })) }, onCreated: (next, account) => { if (mounted.current) { setReceipts(current => [...current, account]); onCreated(next, account) } } }) }
     finally { if (mounted.current) setBusy(false) }
   }
   return <Frame title="批量创建员工账号" wide busy={busy || delivering} onClose={onClose}>
@@ -95,7 +103,7 @@ export function BulkPersonnelDialog({ data, onClose, onCreated }: { data: AdminD
           <button className="button secondary" type="button" onClick={() => downloadText('员工批量创建模板.csv', bulkPersonnelTemplate(), 'text/csv;charset=utf-8')}>下载 CSV 模板</button>
           <label className="bulk-import-button button secondary">{importing ? '正在导入…' : '导入 CSV 文件'}<input type="file" aria-label="导入 CSV 文件" accept=".csv,text/csv" onChange={async event => {
             const file = event.target.files?.[0]; event.target.value = ''; if (!file) return
-            setFileError(''); setPreview(null)
+            setFileError(''); setPreview(null); setContracts({})
             if (file.size > 1_000_000) { setFileError('文件过大，请每批最多 100 人。'); return }
             setImporting(true)
             try { const text = await file.text(); if (mounted.current && !submitted.current) setCells(importPersonnelTable(text, data)) }
@@ -103,8 +111,20 @@ export function BulkPersonnelDialog({ data, onClose, onCreated }: { data: AdminD
             finally { if (mounted.current) setImporting(false) }
           }} /></label>
         </div>
-        <BulkPersonnelGrid rows={cells} data={data} onChange={rows => { setCells(rows); setPreview(null); setFileError('') }} />
+        <BulkPersonnelGrid rows={cells} data={data} onChange={rows => { setCells(rows); setContracts({}); setPreview(null); setFileError('') }} />
       </fieldset>
+      {contractRows.length > 0 && <section className="bulk-contracts">
+        <h3>逐人导入已签合同</h3>
+        {contractRows.map(row => <div className="bulk-contract-row" key={row.rowNumber}>
+          <span>第 {row.rowNumber} 行 · {row.input.displayName}</span>
+          <span>{contracts[row.rowNumber]?.file.name ?? '待导入'}</span>
+          <button className="button secondary" disabled={busy || attempted || importing} onClick={() => setContractRow({ rowNumber: row.rowNumber, name: row.input.displayName })}>
+            {contracts[row.rowNumber] ? '重新导入' : '导入合同'}
+          </button>
+        </div>)}
+      </section>}
+      {contractRow && <PersonnelContractDialog name={contractRow.name} onClose={() => setContractRow(null)}
+        onSave={contract => { setContracts(previous => ({ ...previous, [contractRow.rowNumber]: contract })); setContractRow(null) }} />}
       {fileError && <p className="error-message" role="alert">{fileError}</p>}
       {preview && <>
         {preview.errors.length > 0 && <div className="error-message" role="alert">{preview.errors.map(error => <p key={error}>{error}</p>)}</div>}

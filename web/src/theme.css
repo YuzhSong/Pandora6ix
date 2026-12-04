@@ -243,6 +243,77 @@ dialog, dialog .dialog-body, .bulk-entry-table { overscroll-behavior: contain; }
 /* Field names and required marks form one line, separate from the input. */
 .field-label { display: inline; line-height: 1.5; }
 .field-label .required { display: inline; margin-left: 3px; color: #c14c43; }
+
+dialog.editor-dialog.personnel-create-dialog {
+  width: min(1160px, calc(100vw - 48px));
+  max-width: calc(100vw - 48px);
+  overflow: hidden;
+}
+.personnel-create-dialog > form {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  max-height: calc(100dvh - 48px);
+}
+.personnel-create-dialog .dialog-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 28px;
+  overflow-y: auto;
+  min-height: 0;
+  align-items: start;
+}
+.personnel-create-dialog .personnel-contract-import {
+  margin: 0;
+  padding: 0 28px 0 0;
+  border-bottom: 0;
+  border-right: 1px solid var(--border);
+  min-width: 0;
+}
+.personnel-create-dialog .personnel-profile-fields { min-width: 0; }
+.personnel-create-dialog section > h3 {
+  margin: 0 0 16px;
+  font-size: calc(15px * var(--font-scale));
+  font-weight: 600;
+}
+.personnel-create-dialog .personnel-contract-import > p {
+  margin: 0 0 16px;
+  color: var(--muted);
+  font-size: calc(12px * var(--font-scale));
+  line-height: 1.6;
+}
+.personnel-create-dialog .crm-fields { gap: 16px 17px; }
+.personnel-create-dialog .crm-fields label,
+.personnel-profile-fields label,
+.editor-person-fields > label {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  font-size: calc(12px * var(--font-scale));
+  font-weight: 500;
+  line-height: 1.5;
+}
+.personnel-profile-fields > label, .editor-person-fields > label { margin-bottom: 21px; }
+.personnel-create-dialog .crm-fields :is(input, textarea) {
+  font-size: calc(12px * var(--font-scale));
+  border-radius: 8px;
+  padding: 10px 11px;
+}
+.personnel-create-dialog .crm-fields textarea { min-height: 78px; }
+.personnel-create-dialog .log-date-picker { flex: none; min-width: 0; width: 100%; }
+.personnel-create-dialog .contract-extraction { font-size: calc(12px * var(--font-scale)); line-height: 1.6; width: 100%; }
+.personnel-create-dialog .contract-extraction summary { color: var(--muted); }
+.personnel-create-dialog .contract-extraction > p { color: var(--muted); }
+.personnel-create-dialog .dialog-body > .error-message { grid-column: 1 / -1; }
+@media (max-width: 960px) {
+  .personnel-create-dialog .dialog-body { grid-template-columns: minmax(0, 1fr); }
+  .personnel-create-dialog .personnel-contract-import { padding: 0 0 24px; border-right: 0; border-bottom: 1px solid var(--border); }
+}
+@media (max-width: 600px) {
+  dialog.editor-dialog.personnel-create-dialog { width: calc(100vw - 16px); max-width: calc(100vw - 16px); }
+  .personnel-create-dialog > form { max-height: calc(100dvh - 24px); }
+  .personnel-create-dialog .dialog-body { padding: 18px; gap: 24px; }
+  .personnel-create-dialog .crm-fields, .personnel-create-dialog .field-grid { grid-template-columns: minmax(0, 1fr); }
+}
 .role-card { min-height: auto; }
 .role-card b { margin-top: 12px; }
 .confirm-dialog .dialog-body { padding-block: 26px; }

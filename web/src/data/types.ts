@@ -26,6 +26,7 @@ export interface CompanyImportantItem { id: string; title: string; content: stri
 export interface AdminData { schemaVersion: 2; currentUserId: string; enterprise: Enterprise; units: OrgUnit[]; people: Person[]; tags: Tag[]; companyItems: CompanyImportantItem[] }
 export type UnitInput = Omit<OrgUnit, 'id' | 'version'>
 export type PersonInput = Omit<Person, 'id' | 'version' | 'status'>
+export interface PersonnelContractImport { file: File; fields: Record<string, string> }
 export type TagInput = Omit<Tag, 'id' | 'version'>
 export type CompanyItemInput = Pick<CompanyImportantItem, 'title' | 'content' | 'displayOrder'>
 
@@ -44,7 +45,7 @@ export interface AdminRepository {
   saveUnit(input: UnitInput, id?: string, expectedVersion?: number): Promise<AdminData>
   deleteUnit(id: string, expectedVersion: number): Promise<AdminData>
   resetPersonPassword(personId: string, newPassword: string, expectedVersion: number): Promise<AdminData>
-  savePerson(input: PersonInput, id?: string, expectedVersion?: number, initialPassword?: string): Promise<AdminData>
+  savePerson(input: PersonInput, id?: string, expectedVersion?: number, initialPassword?: string, contract?: PersonnelContractImport): Promise<AdminData>
   saveRoles(personId: string, roles: Role[], expectedVersion: number): Promise<AdminData>
   saveTag(input: TagInput, id?: string, expectedVersion?: number): Promise<AdminData>
   saveCompanyItem(input: CompanyItemInput, id?: string, expectedVersion?: number, idempotencyKey?: string): Promise<AdminData>

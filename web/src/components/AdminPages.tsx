@@ -17,6 +17,8 @@ import { RoleBadge } from './RoleBadge.tsx'
 import { PersonnelTable } from './PersonnelTable.tsx'
 import { RestoreAccountDialog } from './RestoreAccountDialog.tsx'
 import { displayedPersonnelRoles, canRestoreAccount, organizationCounts } from '../data/personnelDisplay.ts'
+import { ContractsPage } from './crm/ContractsPage.tsx'
+import { CrmDialog } from './crm/shared.tsx'
 import { PersonStatusBadge } from './PersonStatusBadge.tsx'
 
 interface PageProps { data: AdminData; onEdit: (request: EditRequest) => void }
@@ -39,6 +41,7 @@ export function PeoplePage({ data, onEdit, onCredentialTool, onResetPassword, on
   const [collapsedMatches, setCollapsedMatches] = useState<string[]>([])
   const [limits, setLimits] = useState<Record<string, number>>({})
   const [detail, setDetail] = useState<Person | null>(null)
+  const [contractPerson, setContractPerson] = useState<Person | null>(null)
   const matches = data.people.filter(person => {
     const term = query.trim().toLowerCase()
     return (employment === '' || (person.employmentStatus ?? 'IN_SERVICE') === employment) && (!term || (person.displayName + ' ' + person.loginName + ' ' + displayedPersonnelRoles(person).map(role => roleLabels[role]).join(' ')).toLowerCase().includes(term)) && belongsToOrganization(data, person, unitFilter) && (!roleFilter || displayedPersonnelRoles(person).includes(roleFilter as Role))
@@ -51,7 +54,7 @@ export function PeoplePage({ data, onEdit, onCredentialTool, onResetPassword, on
     const handover = managerRole(person) && (action === 'job' || !!departureBlocker(data, person))
     setLifecycle(handover ? { person, action: 'replacement', continuation: action } : { person, action })
   }
-  function renderActions(person: Person) { return <><button className="text-button" aria-label={'查看账号：' + person.displayName} onClick={() => setDetail(person)}>账号与初始密码</button><button className="text-button" aria-label={'编辑人员：' + person.displayName} disabled={person.employmentStatus === 'DEPARTED'} onClick={() => onEdit({ kind: 'person', item: person })}>编辑资料</button>{!person.roles.includes('ADMIN') && <button className="text-button" aria-label={'岗位调整：' + person.displayName} disabled={person.employmentStatus === 'DEPARTED' || person.id === data.currentUserId} onClick={() => startAction(person, 'job')}>岗位调整</button>}{person.employmentStatus !== 'DEPARTED' && !person.roles.includes('ADMIN') && <button className="text-button" aria-label={'重置密码：' + person.displayName} onClick={() => onResetPassword(person)}>重置密码</button>}{person.employmentStatus !== 'DEPARTED' && person.id !== data.currentUserId && <button className="text-button" onClick={() => startAction(person, 'departure')}>办理离职</button>}{person.employmentStatus !== 'DEPARTED' && person.status !== 'DISABLED' && person.id !== data.currentUserId && managerRole(person) && <button className="text-button" aria-label={'更换负责人：' + person.displayName} onClick={() => setLifecycle({ person, action: 'replacement' })}>更换负责人</button>}<button className="text-button" onClick={() => setLifecycle({ person, action: 'history' })}>变动记录</button>{person.employmentStatus === 'DEPARTED' && <button className="text-button" onClick={() => setRestore(person)}>撤销离职</button>}{canRestoreAccount(person) && <button className="text-button" onClick={() => setRestore(person)}>恢复账号</button>}</> }
+  function renderActions(person: Person) { return <><button className="text-button" aria-label={'查看合同：' + person.displayName} onClick={() => setContractPerson(person)}>合同</button><button className="text-button" aria-label={'查看账号：' + person.displayName} onClick={() => setDetail(person)}>账号与初始密码</button><button className="text-button" aria-label={'编辑人员：' + person.displayName} disabled={person.employmentStatus === 'DEPARTED'} onClick={() => onEdit({ kind: 'person', item: person })}>编辑资料</button>{!person.roles.includes('ADMIN') && <button className="text-button" aria-label={'岗位调整：' + person.displayName} disabled={person.employmentStatus === 'DEPARTED' || person.id === data.currentUserId} onClick={() => startAction(person, 'job')}>岗位调整</button>}{person.employmentStatus !== 'DEPARTED' && !person.roles.includes('ADMIN') && <button className="text-button" aria-label={'重置密码：' + person.displayName} onClick={() => onResetPassword(person)}>重置密码</button>}{person.employmentStatus !== 'DEPARTED' && person.id !== data.currentUserId && <button className="text-button" onClick={() => startAction(person, 'departure')}>办理离职</button>}{person.employmentStatus !== 'DEPARTED' && person.status !== 'DISABLED' && person.id !== data.currentUserId && managerRole(person) && <button className="text-button" aria-label={'更换负责人：' + person.displayName} onClick={() => setLifecycle({ person, action: 'replacement' })}>更换负责人</button>}<button className="text-button" onClick={() => setLifecycle({ person, action: 'history' })}>变动记录</button>{person.employmentStatus === 'DEPARTED' && <button className="text-button" onClick={() => setRestore(person)}>撤销离职</button>}{canRestoreAccount(person) && <button className="text-button" onClick={() => setRestore(person)}>恢复账号</button>}</> }
   function renderGroup(group: PersonnelGroup, depth = 0) {
       const open = filtered ? !collapsedMatches.includes(group.id) : expanded.includes(group.id)
       const limit = limits[group.id] ?? 12
@@ -70,6 +73,9 @@ export function PeoplePage({ data, onEdit, onCredentialTool, onResetPassword, on
       if (restore.employmentStatus === 'DEPARTED') setRestoredName(restore.displayName)
       setRestore(null)
     }} />}
+    {contractPerson && <CrmDialog title={contractPerson.displayName + '的合同'} wide onClose={() => setContractPerson(null)}>
+      <ContractsPage employeeId={contractPerson.id} people={[contractPerson]} units={data.units} refresh={data} />
+    </CrmDialog>}
     {detail && <PersonDetails onResetPassword={detail.employmentStatus !== 'DEPARTED' && !detail.roles.includes('ADMIN') ? () => { setDetail(null); onResetPassword(data.people.find(person => person.id === detail.id) ?? detail) } : undefined} person={data.people.find(person => person.id === detail.id) ?? detail} data={data} onClose={() => setDetail(null)} onEdit={() => { setDetail(null); onEdit({ kind: 'person', item: data.people.find(person => person.id === detail.id) ?? detail }) }} />}
   </section>
 }
