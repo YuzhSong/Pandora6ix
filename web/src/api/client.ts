@@ -74,7 +74,12 @@ export function createApiClient({ baseUrl, fetcher = fetch, timeoutMs = 15000, o
         if (!response.ok) {
           const nested = payload?.error
           const error = nested && typeof nested === 'object' ? nested as Record<string, unknown> : payload
-          if (response.status === 401 && options.authenticated !== false) onUnauthorized?.()
+          if (response.status === 401 && options.authenticated !== false) {
+            if (getAccessToken && getAccessToken() !== token) {
+              throw new ApiError('请求已取消。', 0, 'REQUEST_CANCELLED', requestId)
+            }
+            onUnauthorized?.()
+          }
           throw new ApiError(
             typeof error?.message === 'string' ? error.message : messages[response.status] ?? '服务器暂时无法完成请求，请稍后重试。',
             response.status,
