@@ -1032,6 +1032,14 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "orgUnitId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -11099,6 +11107,14 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "orgUnitId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -17728,6 +17744,17 @@
               }
             ]
           },
+          "orgUnitId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "ownerUserId": {
             "anyOf": [
               {
@@ -17759,6 +17786,7 @@
           "createdAt",
           "version",
           "departmentId",
+          "orgUnitId",
           "ownerUserId",
           "ownerName"
         ]
@@ -17811,6 +17839,17 @@
               }
             ]
           },
+          "orgUnitId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "ownerUserId": {
             "anyOf": [
               {
@@ -17845,6 +17884,7 @@
           "createdAt",
           "version",
           "departmentId",
+          "orgUnitId",
           "ownerUserId",
           "ownerName",
           "details"
@@ -17953,6 +17993,17 @@
                 "type": "null"
               }
             ]
+          },
+          "orgUnitId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -17967,7 +18018,8 @@
           "version",
           "expiry",
           "departmentId",
-          "departmentName"
+          "departmentName",
+          "orgUnitId"
         ]
       },
       "EmploymentContractList": {

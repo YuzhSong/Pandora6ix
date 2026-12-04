@@ -32,8 +32,8 @@ class CrmContractController {
     @GetMapping("/crm/contracts")
     public List<Map<String,Object>> list(@RequestParam(required = false) String q,
             @RequestParam(required = false) CrmContracts.Expiry expiry, @RequestParam(defaultValue = "0") int offset,
-            @RequestParam(required = false) String departmentId) {
-        return contracts.list(identities.current(), q, expiry, offset, departmentId);
+            @RequestParam(required = false) String departmentId, @RequestParam(required = false) String orgUnitId) {
+        return contracts.list(identities.current(), q, expiry, offset, departmentId, orgUnitId);
     }
 
     @GetMapping("/crm/contracts/{id}")

@@ -263,14 +263,15 @@ def read_schemas():
     schemas["Dashboard"] = obj({"companyImportantItems": ref("CompanyItemPage"), "companyTasks": ref("TaskPage"), "personalImportantEntries": ref("ImportantSelection"), "workEntries": ref("WorkEntryPage"), "statistics": ref("Statistics")})
     customer = {"id": ID, "name": STRING, "customerType": {"type": "string", "enum": ["PERSONAL", "ENTERPRISE"]},
         "source": {"type": "string", "enum": ["MALL", "TICKETING", "OFFLINE", "OTHER"]},
-        "sourceCustomerId": STRING, "createdAt": INSTANT, "version": INTEGER, "departmentId": nullable(ID),
+        "sourceCustomerId": STRING, "createdAt": INSTANT, "version": INTEGER, "departmentId": nullable(ID), "orgUnitId": nullable(ID),
         "ownerUserId": nullable(ID), "ownerName": nullable(STRING)}
     schemas["CrmCustomer"] = obj(customer, customer)
     schemas["CrmCustomerDetail"] = obj({**customer, "details": ref("CrmProfileDetails")}, (*customer, "details"))
     schemas["CrmCustomerPage"] = obj({"items": array(ref("CrmCustomer")), "nextCursor": nullable(STRING)}, ("items", "nextCursor"))
     contract = {"id": ID, "employeeUserId": ID, "employeeName": STRING, "title": STRING,
         "startDate": DATE, "endDate": DATE, "notes": nullable(STRING), "attachmentName": nullable(STRING),
-        "version": INTEGER, "expiry": CONTRACT_EXPIRY, "departmentId": nullable(ID), "departmentName": nullable(STRING)}
+        "version": INTEGER, "expiry": CONTRACT_EXPIRY, "departmentId": nullable(ID), "departmentName": nullable(STRING),
+        "orgUnitId": nullable(ID)}
     schemas["EmploymentContractView"] = obj(contract, contract)
     schemas["EmploymentContractList"] = array(ref("EmploymentContractView"))
     schemas["CustomerImportResult"] = obj({"batchId": ID, "importedCount": INTEGER}, ("batchId", "importedCount"))

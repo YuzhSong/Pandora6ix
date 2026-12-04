@@ -23,9 +23,14 @@ public class CrmCustomerService {
     private static final Set<String> TYPES = Set.of("PERSONAL", "ENTERPRISE");
     private static final Set<String> SOURCES = Set.of("MALL", "TICKETING", "OFFLINE", "OTHER");
     private static final Pattern SOURCE_ID = Pattern.compile("[A-Za-z0-9._-]{1,128}");
-    private static final String CUSTOMER_QUERY = "SELECT c.*, d.id AS effective_department_id, u.display_name AS owner_name FROM crm_customer c "
+    private static final String GROUP_ORG = """
+            CASE WHEN d.id IS NULL OR (o.kind='TEAM' AND o.parent_id=d.id) THEN o.id ELSE d.id END
+            """.strip();
+    private static final String CUSTOMER_QUERY = "SELECT c.*, d.id AS effective_department_id, u.display_name AS owner_name, "
+            + GROUP_ORG + " AS org_unit_id FROM crm_customer c "
             + "LEFT JOIN org_unit d ON d.id=c.department_id AND d.enterprise_id=c.enterprise_id AND d.kind='DEPARTMENT' "
             + "LEFT JOIN app_user u ON u.id=c.owner_user_id AND u.enterprise_id=c.enterprise_id "
+            + "LEFT JOIN org_unit o ON o.id=u.org_unit_id AND o.enterprise_id=c.enterprise_id "
             + "WHERE c.enterprise_id=?";
     private final BusinessDb db;
     private final OperationLogService logs;
@@ -249,7 +254,8 @@ public class CrmCustomerService {
         return new BusinessException(status, code, message, fields("fieldErrors", errors));
     }
 
-    public Map<String, Object> list(IdentityService.Actor actor, String cursor, int limit, String keyword, String departmentId) {
+    public Map<String, Object> list(IdentityService.Actor actor, String cursor, int limit, String keyword, String departmentId,
+            String orgUnitId) {
         requireAccess(actor);
         String term = clean(keyword).toLowerCase(Locale.ROOT);
         if (term.length() > 128) throw BusinessException.invalid("客户搜索关键词最多 128 个字符。");
@@ -264,6 +270,15 @@ public class CrmCustomerService {
                 arguments.add(departmentId);
             }
             scope += "-department:" + departmentId;
+        }
+        if (orgUnitId != null) {
+            if (orgUnitId.isBlank() || orgUnitId.length() > 36) throw BusinessException.invalid("组织编号无效。");
+            if (orgUnitId.equals("unassigned")) query += " AND (" + GROUP_ORG + ") IS NULL";
+            else {
+                query += " AND (" + GROUP_ORG + ")=?";
+                arguments.add(orgUnitId);
+            }
+            scope += "-org:" + orgUnitId;
         }
         if (!term.isEmpty()) {
             query += " AND (LOWER(c.name) LIKE ? ESCAPE '!' OR LOWER(c.source_customer_id) LIKE ? ESCAPE '!')";
@@ -296,6 +311,7 @@ public class CrmCustomerService {
         return fields("id", str(row, "id"), "name", str(row, "name"), "customerType", str(row, "customer_type"),
                 "source", str(row, "source"), "sourceCustomerId", str(row, "source_customer_id"),
                 "departmentId", str(row, "effective_department_id"),
+                "orgUnitId", str(row, "org_unit_id"),
                 "ownerUserId", str(row, "owner_user_id"), "ownerName", str(row, "owner_name"),
                 "createdAt", ((OffsetDateTime) row.get("created_at")).toInstant().toString(), "version", number(row, "version"));
     }

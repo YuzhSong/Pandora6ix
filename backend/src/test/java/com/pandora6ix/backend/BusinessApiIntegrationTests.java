@@ -820,6 +820,13 @@ class BusinessApiIntegrationTests {
         var group = raw("GET", route + "?departmentId=" + department, adminToken, null);
         assertEquals(200, group.status());
         assertEquals(2, json.readTree(group.body()).path("data").size());
+        var teamGroup = json.readTree(raw("GET", route + "?orgUnitId=" + team, adminToken, null).body()).path("data");
+        assertEquals(1, teamGroup.size());
+        assertEquals(team, teamGroup.get(0).path("orgUnitId").asString());
+        assertEquals(teamContract.get("id"), teamGroup.get(0).path("id").asString());
+        var directGroup = json.readTree(raw("GET", route + "?orgUnitId=" + department, adminToken, null).body()).path("data");
+        assertEquals(1, directGroup.size());
+        assertEquals("Direct department contract", directGroup.get(0).path("title").asString());
         var matching = raw("GET", route + "?departmentId=" + department + "&expiry=EXPIRING", adminToken, null);
         var matches = json.readTree(matching.body()).path("data");
         assertEquals(1, matches.size());
@@ -842,6 +849,14 @@ class BusinessApiIntegrationTests {
         assertEquals(2, updatedUnassigned.size());
         assertEquals(Set.of(movedId, str(initiallyUnassigned, "id")),
                 Set.of(updatedUnassigned.get(0).path("id").asString(), updatedUnassigned.get(1).path("id").asString()));
+        input.remove("version");
+        input.put("employeeUserId", founder);
+        input.put("title", "Company contract");
+        var companyContract = request("POST", route, adminToken, input, 201);
+        assertEquals(root, companyContract.get("orgUnitId"));
+        var companyGroup = json.readTree(raw("GET", route + "?orgUnitId=" + root + "&q=founder", adminToken, null).body()).path("data");
+        assertEquals(1, companyGroup.size());
+        assertEquals(companyContract.get("id"), companyGroup.get(0).path("id").asString());
     }
 
     @Test
@@ -987,6 +1002,17 @@ class BusinessApiIntegrationTests {
         assertNull(cleared.get("departmentId"));
         assertEquals(id, items(request("GET", customers + "?departmentId=unassigned", adminToken, null, 200)).getFirst().get("id"));
         assertEquals(2, items(request("GET", "/admin/operation-logs?module=CRM&action=UPDATE", adminToken, null, 200)).size());
+
+        assertEquals(id, items(request("GET", customers + "?orgUnitId=unassigned", adminToken, null, 200)).getFirst().get("id"));
+        assertEquals(team, request("PATCH", customers + "/" + id + "/owner", adminToken,
+                fields("expectedVersion", 2, "ownerUserId", employee), 200).get("orgUnitId"));
+        assertEquals(id, items(request("GET", customers + "?orgUnitId=" + team, adminToken, null, 200)).getFirst().get("id"));
+        assertEquals(str(second, "id"), items(request("GET", customers + "?orgUnitId=" + department, adminToken, null, 200)).getFirst().get("id"));
+        assertEquals(team, request("PATCH", update, adminToken, fields("expectedVersion", 3, "departmentId", department), 200).get("orgUnitId"));
+        String separateDepartment = createOrg("Another internal department", "DEPARTMENT", root);
+        assertEquals(separateDepartment, request("PATCH", update, adminToken,
+                fields("expectedVersion", 4, "departmentId", separateDepartment), 200).get("orgUnitId"));
+        assertTrue(items(request("GET", customers + "?orgUnitId=" + team, adminToken, null, 200)).isEmpty());
     }
 
     @SuppressWarnings("unchecked")

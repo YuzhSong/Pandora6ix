@@ -20,13 +20,13 @@ export function CrmDepartmentSelect({ departments, value, onChange, disabled }: 
     options={[{ value: '', label: '未分配部门' }, ...departments.map(unit => ({ value: unit.id, label: unit.name }))]} />
 }
 
-export function CrmOwnerSelect({ people, value, onChange, disabled, current }: {
-  people: Person[]; value: string; onChange: (value: string) => void; disabled?: boolean; current?: { id: string; name: string }
+export function CrmOwnerSelect({ people, value, onChange, disabled, current, label = '客户负责人' }: {
+  people: Person[]; value: string; onChange: (value: string) => void; disabled?: boolean; current?: { id: string; name: string }; label?: string
 }) {
   const options = people.filter(person => person.status !== 'DISABLED' && person.employmentStatus !== 'DEPARTED')
     .map(person => ({ value: person.id, label: `${person.displayName}（${person.loginName}）` }))
   if (current && !options.some(option => option.value === current.id)) options.unshift({ value: current.id, label: current.name })
-  return <Select label="客户负责人" value={value} onChange={onChange} disabled={disabled}
+  return <Select label={label} value={value} onChange={onChange} disabled={disabled}
     options={[{ value: '', label: '请选择员工' }, ...options]} />
 }
 
