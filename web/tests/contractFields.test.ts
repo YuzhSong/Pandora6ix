@@ -2,6 +2,20 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { extractContractFields } from '../src/components/crm/contractFields.ts'
 
+test('extracts a role inside the duties clause without merging it into the standalone responsibilities', () => {
+  const fields = extractContractFields(`劳务合同
+乙方（劳务人员）：
+姓名：林青 性别：女
+第一条 本协议期限为10个月，自2026年12月4日起至2027年10月3日止。
+第二条 乙方承担的劳务内容、要求为：岗位为Web前端开发工程师。
+职责：完成网页功能开发、接口联调和缺陷修复。
+第三条 乙方承诺按约定提供劳务。`)
+  assert.equal(fields.jobTitle, 'Web前端开发工程师')
+  assert.equal(fields.duties, '完成网页功能开发、接口联调和缺陷修复。')
+  assert.equal(fields.startDate, '2026-12-04')
+  assert.equal(fields.endDate, '2027-10-03')
+})
+
 test('extracts the signer, term, role, duties and compensation from Chinese contract text', () => {
   const fields = extractContractFields(`劳务协议书
 甲方（用工单位）：示例公司

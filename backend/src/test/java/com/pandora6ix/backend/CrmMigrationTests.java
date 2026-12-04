@@ -38,10 +38,28 @@ class CrmMigrationTests {
 
         var crm = Flyway.configure().dataSource(dataSource)
                 .locations("classpath:db/migration", "classpath:db/crm").load();
-        assertEquals(5, crm.migrate().migrationsExecuted);
+        var previous = Flyway.configure().dataSource(dataSource)
+                .locations("classpath:db/migration", "classpath:db/crm").target("21").load();
+        assertEquals(4, previous.migrate().migrationsExecuted);
+        jdbc.update("""
+                INSERT INTO crm_employment_contract(id,enterprise_id,employee_user_id,title,start_date,end_date)
+                VALUES ('fixture-contract','fixture-company','fixture-user','Existing contract','2026-01-01','2026-12-31')
+                """);
+        assertEquals(2, crm.migrate().migrationsExecuted);
         assertEquals(0, crm.migrate().migrationsExecuted);
         assertEquals("24", crm.info().current().getVersion().getVersion());
         assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM personal_daily_item", Integer.class));
+        assertEquals("fixture-user", jdbc.queryForObject(
+                "SELECT employee_user_id FROM crm_employment_contract WHERE id='fixture-contract'", String.class));
+        assertEquals("Existing contract", jdbc.queryForObject(
+                "SELECT title FROM crm_employment_contract WHERE id='fixture-contract'", String.class));
+        jdbc.update("""
+                INSERT INTO crm_employment_contract(id,enterprise_id,signer_name,title,start_date,end_date,duties)
+                VALUES ('unlinked-contract','fixture-company','Fixture signer','Signed before account',
+                    '2026-01-01','2026-12-31','Prepare reports')
+                """);
+        assertNull(jdbc.queryForObject(
+                "SELECT employee_user_id FROM crm_employment_contract WHERE id='unlinked-contract'", String.class));
         assertEquals("Existing company", jdbc.queryForObject("SELECT name FROM enterprise", String.class));
         assertEquals("Existing employee", jdbc.queryForObject("SELECT display_name FROM app_user", String.class));
         assertEquals("Existing tag", jdbc.queryForObject("SELECT name FROM enterprise_tag", String.class));

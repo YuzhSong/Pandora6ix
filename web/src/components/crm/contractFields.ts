@@ -81,8 +81,10 @@ export function extractContractFields(text: string): ContractCandidates {
     }
   }
   values.jobTitle = inlineValue(lines, /^(?:岗位(?:名称)?|职务|(?:工作|服务|劳务)岗位)\s*:\s*([^;,。]+)/u, 128)
+    ?? inlineValue(lines, /^(?:乙方(?:应)?承担的)?(?:劳务|工作|服务)内容(?:\s*[,、和]\s*要求)?(?:\s*为)?\s*[:。.]?\s*岗位(?:名称)?\s*(?:为|:)\s*([^;,。]+)/u, 128)
   values.workLocation = inlineValue(lines, /^(?:工作|服务|劳务)地点\s*:\s*([^;,。]+)/u, 256)
-  values.duties = clauseValue(lines, /^(?:乙方(?:应)?承担的)?(?:(?:岗位|员工|工作)职责|(?:劳务|工作|服务)内容(?:\s*[,、和]\s*要求)?)(?:\s*为)?\s*[:。.]?/u, 2000)
+  values.duties = clauseValue(lines, /^职责\s*:/u, 2000)
+    ?? clauseValue(lines, /^(?:乙方(?:应)?承担的)?(?:(?:岗位|员工|工作)职责|(?:劳务|工作|服务)内容(?:\s*[,、和]\s*要求)?)(?:\s*为)?\s*[:。.]?/u, 2000)
   values.compensation = clauseValue(lines, /^(?:甲方(?:向|支付)乙方)?(?:劳务|劳动|服务)报酬(?:的?标准(?:\s*[,、和]\s*(?:支付)?方式)?(?:\s*[,、和]\s*(?:支付)?时间)?|支付标准)?\s*[:。.]?/u, 1000)
   const termIndex = lines.findIndex(line => /(?:合同|协议|服务|用工|劳务)期限|(?:合同|协议|服务)有效期|开始日期/u.test(line))
   if (termIndex !== -1) {
