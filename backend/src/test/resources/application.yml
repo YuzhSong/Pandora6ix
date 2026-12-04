@@ -9,6 +9,7 @@ spring:
     deserialization:
       fail-on-unknown-properties: true
 pandora:
+  password-hash-cost: 4
   contracts:
     attachment-directory: ./target/test-contract-attachments
   bootstrap-token: integration-tests-only-bootstrap

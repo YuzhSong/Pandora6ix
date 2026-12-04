@@ -26,10 +26,10 @@ public class IdentityService
     private final CredentialHandoffService handoffs;
     private final String bootstrap;
     private final tools.jackson.databind.json.JsonMapper json;
-    private final BCryptPasswordEncoder passwords = new BCryptPasswordEncoder(12);
+    private final BCryptPasswordEncoder passwords;
     private final SecureRandom random = new SecureRandom();
     // Equal-cost verification for unknown usernames prevents the cheap account-existence branch.
-    private final String dummyHash = passwords.encode(UUID.randomUUID().toString());
+    private final String dummyHash;
 
     public record Actor(
             String id, String enterpriseId, String orgUnitId, Set<String> roles, String tokenHash) {
@@ -63,11 +63,14 @@ public class IdentityService
             BusinessDb db,
             CredentialHandoffService handoffs,
             tools.jackson.databind.json.JsonMapper json,
-            @Value("${pandora.bootstrap-token:${PANDORA_BOOTSTRAP_TOKEN:}}") String bootstrap) {
+            @Value("${pandora.bootstrap-token:${PANDORA_BOOTSTRAP_TOKEN:}}") String bootstrap,
+            @Value("${pandora.password-hash-cost:12}") int passwordHashCost) {
         this.db = db;
         this.handoffs = handoffs;
         this.bootstrap = bootstrap;
         this.json = json;
+        this.passwords = new BCryptPasswordEncoder(passwordHashCost);
+        this.dummyHash = passwords.encode(UUID.randomUUID().toString());
     }
 
     public static String hash(String value) {
