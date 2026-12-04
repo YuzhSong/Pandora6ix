@@ -909,7 +909,7 @@ fun PandoraApp(
                             onOpenTask = { taskId -> showReviews = false; reviewFocusId = null; focusedReview = null; detail = taskId }) { showReviews = false; reviewFocusId = null; focusedReview = null }
                     }
                     showEmploymentContracts -> key(signedInUser.id) {
-                        EmploymentContractsScreen(api, signedInUser.id) { showEmploymentContracts = false }
+                        EmploymentContractsScreen(api, signedInUser.id, userRepo) { showEmploymentContracts = false }
                     }
                     BuildConfig.BUILD_TYPE == "dev2" && crmDirectory != null ->
                         CrmScreen(api, crmDirectory!!, onBack = { crmDirectory = null })
