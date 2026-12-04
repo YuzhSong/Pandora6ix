@@ -179,6 +179,76 @@ class CrmIntegrationTests {
 
 
     @Test
+    void mobileContractsFollowCurrentReportingRelationshipsIncludingIndirectReports() throws Exception {
+        var manager = account(enterprise, "DEPARTMENT_MANAGER");
+        var lead = account(enterprise, "TEAM_LEAD");
+        String department = id();
+        String team = id();
+        db.update("INSERT INTO org_unit(id,enterprise_id,name,kind) VALUES (?,?,?,'DEPARTMENT')",
+                department, enterprise, "Contract department");
+        db.update("INSERT INTO org_unit(id,enterprise_id,parent_id,name,kind) VALUES (?,?,?,?,'TEAM')",
+                team, enterprise, department, "Contract team");
+        db.update("UPDATE app_user SET org_unit_id=? WHERE id=?", department, manager.id());
+        db.update("UPDATE app_user SET org_unit_id=?,supervisor_user_id=? WHERE id=?", team, manager.id(), lead.id());
+        db.update("UPDATE app_user SET org_unit_id=?,supervisor_user_id=? WHERE id=?", team, lead.id(), employee.id());
+        db.update("UPDATE app_user SET org_unit_id=? WHERE id=?", team, peer.id());
+
+        String mobile = "/employment-contracts";
+        String people = mobile + "/people";
+        var directory = request("GET", people, manager, null, 200);
+        var visible = new java.util.HashSet<String>();
+        for (var person : directory) {
+            visible.add(person.get("id").asString());
+            assertEquals(department, person.get("departmentId").asString());
+        }
+        assertEquals(java.util.Set.of(manager.id(), lead.id(), employee.id()), visible);
+        assertEquals(1, request("GET", people, employee, null, 200).size());
+        request("GET", people + "/" + manager.id(), manager, null, 200);
+        assertEquals(0, request("GET", people + "/" + lead.id(), manager, null, 200).size());
+        request("GET", people + "/" + peer.id(), manager, null, 404);
+        request("GET", people + "/" + employee.id(), admin, null, 404);
+        request("GET", people + "/" + employee.id(), outsider, null, 404);
+        request("GET", people, null, null, 401);
+
+        String contractId = request("POST", "/crm/contracts", admin, fields(
+                "employeeUserId", employee.id(), "title", "Mobile fixture",
+                "startDate", "2020-01-01", "endDate", "2021-01-01", "notes", "Administrative notes"), 201)
+                .get("id").asString();
+        byte[] pdf = "%PDF-1.4\n%%EOF\n".getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+        var file = new org.springframework.mock.web.MockMultipartFile("file", "mobile.pdf", "application/pdf", pdf);
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                .multipart(HttpMethod.PUT, "/api/v1/crm/contracts/" + contractId + "/attachment")
+                .file(file).param("version", "0").header("Authorization", "Bearer " + admin.token()))
+                .andExpect(status().isOk());
+
+        String attachment = "/api/v1" + mobile + "/" + contractId + "/attachment";
+        for (var reader : java.util.List.of(manager, lead, employee)) {
+            var list = request("GET", people + "/" + employee.id(), reader, null, 200);
+            assertEquals(1, list.size());
+            var contract = list.get(0);
+            assertEquals("Mobile fixture", contract.get("title").asString());
+            assertEquals("2020-01-01", contract.get("startDate").asString());
+            assertEquals("2021-01-01", contract.get("endDate").asString());
+            assertEquals("EXPIRED", contract.get("expiry").asString());
+            assertEquals("mobile.pdf", contract.get("attachmentName").asString());
+            assertFalse(contract.has("notes"));
+            mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(attachment)
+                    .header("Authorization", "Bearer " + reader.token())).andExpect(status().isOk())
+                    .andExpect(content().contentType(MediaType.APPLICATION_PDF)).andExpect(content().bytes(pdf))
+                    .andExpect(header().string("Cache-Control", org.hamcrest.Matchers.containsString("no-store")));
+        }
+        for (var denied : java.util.List.of(peer, outsider, admin)) {
+            mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(attachment)
+                    .header("Authorization", "Bearer " + denied.token())).andExpect(status().isNotFound());
+        }
+
+        db.update("UPDATE app_user SET supervisor_user_id=? WHERE id=?", peer.id(), employee.id());
+        request("GET", people + "/" + employee.id(), manager, null, 404);
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(attachment)
+                .header("Authorization", "Bearer " + manager.token())).andExpect(status().isNotFound());
+    }
+
+    @Test
     void managerCanReadOnlyCustomerOwnersInExistingOrganizationScope() throws Exception {
         User manager = account(enterprise, "DEPARTMENT_MANAGER");
         String department = id();

@@ -2,6 +2,7 @@ package com.pandora6ix.app
 
 import com.pandora6ix.app.ui.crm.CrmDirectory
 import com.pandora6ix.app.ui.crm.CrmScreen
+import com.pandora6ix.app.ui.contracts.EmploymentContractsScreen
 
 import com.pandora6ix.app.ui.components.*
 import androidx.compose.ui.semantics.heading
@@ -446,6 +447,7 @@ fun PandoraApp(
         // 标签管理覆盖层（我的页进入，入口仅对有权限角色显示）
         var showTagManage by rememberSaveable { mutableStateOf(false) }
         var crmDirectory by rememberSaveable(currentUser?.id) { mutableStateOf<CrmDirectory?>(null) }
+        var showEmploymentContracts by rememberSaveable(currentUser?.id) { mutableStateOf(false) }
         // 进度记录浮层：从任务详情进入，显示当前任务的执行关系
         var progressTaskId by remember { mutableStateOf<String?>(null) }
         var fontScale by rememberSaveable { mutableStateOf(1f) }
@@ -819,6 +821,7 @@ fun PandoraApp(
                         showReviews = false
                         showTagManage = false
                         crmDirectory = null
+                        showEmploymentContracts = false
                         progressTaskId = null
                         showTaskSummary = false
                         showContacts = false
@@ -905,6 +908,9 @@ fun PandoraApp(
                             },
                             onOpenTask = { taskId -> showReviews = false; reviewFocusId = null; focusedReview = null; detail = taskId }) { showReviews = false; reviewFocusId = null; focusedReview = null }
                     }
+                    showEmploymentContracts -> key(signedInUser.id) {
+                        EmploymentContractsScreen(api, signedInUser.id) { showEmploymentContracts = false }
+                    }
                     BuildConfig.BUILD_TYPE == "dev2" && crmDirectory != null ->
                         CrmScreen(api, crmDirectory!!, onBack = { crmDirectory = null })
                     showTagManage -> TagManageScreen(
@@ -990,6 +996,7 @@ fun PandoraApp(
                                     focusedReview = null
                                     showReviews = true
                                 },
+                                onOpenEmploymentContracts = { showEmploymentContracts = true },
                                 onOpenSettings = { showSettings = true },
                                 onOpenCrm = { crmDirectory = it }
                             )
@@ -2347,7 +2354,7 @@ private fun JournalDetailScreen(repo: JournalRepository, journalId: String, busi
         }
     }
 }
-@Composable private fun ProfileScreen(user: UserDto, notificationsEnabled: Boolean, showReviewCenter: Boolean, pendingReviewCount: Int, canManageTags: Boolean, userRepo: UserRepository, scrollState: ScrollState, onOpenTagManage: () -> Unit, onOpenReviews: () -> Unit, onOpenSettings: () -> Unit, onOpenCrm: (CrmDirectory) -> Unit) {
+@Composable private fun ProfileScreen(user: UserDto, notificationsEnabled: Boolean, showReviewCenter: Boolean, pendingReviewCount: Int, canManageTags: Boolean, userRepo: UserRepository, scrollState: ScrollState, onOpenTagManage: () -> Unit, onOpenReviews: () -> Unit, onOpenEmploymentContracts: () -> Unit, onOpenSettings: () -> Unit, onOpenCrm: (CrmDirectory) -> Unit) {
     val context = LocalContext.current
     val avatarScope = rememberCoroutineScope()
     val prefs = remember(user.id) { context.getSharedPreferences("profile_avatar_" + user.id, Context.MODE_PRIVATE) }
@@ -2514,8 +2521,8 @@ private fun JournalDetailScreen(repo: JournalRepository, journalId: String, busi
                 },
                 confirmButton = { PandoraDialogConfirm("关闭", { showGallery = false }) }
             )
-            if (showReviewCenter) {
-                SettingsCard {
+            SettingsCard {
+                if (showReviewCenter) {
                     SettingsRow(icon = Icons.Default.FactCheck, title = "审批中心", onClick = onOpenReviews) {
                         if (pendingReviewCount > 0) {
                             Text(
@@ -2526,6 +2533,10 @@ private fun JournalDetailScreen(repo: JournalRepository, journalId: String, busi
                         }
                         Icon(Icons.Default.ChevronRight, null, Modifier.size(20.dp), tint = PandoraTheme.colors.textTertiary)
                     }
+                    DashedDivider(PandoraTheme.colors.border)
+                }
+                SettingsRow(icon = Icons.Default.Description, title = "劳动合同", onClick = onOpenEmploymentContracts) {
+                    Icon(Icons.Default.ChevronRight, null, Modifier.size(20.dp), tint = PandoraTheme.colors.textTertiary)
                 }
             }
             if (BuildConfig.BUILD_TYPE == "dev2") {

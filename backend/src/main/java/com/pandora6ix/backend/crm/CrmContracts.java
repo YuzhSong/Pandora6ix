@@ -14,6 +14,10 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDate;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 
@@ -24,6 +28,12 @@ class CrmContracts {
     enum Expiry { UPCOMING, ACTIVE, EXPIRING, EXPIRED }
 
     record Download(String name, byte[] bytes) {}
+
+    record DirectoryMember(String id, String displayName, String orgUnitId, String organizationName,
+            String departmentId, String departmentName) {}
+
+    record MobileContract(String id, String title, LocalDate startDate, LocalDate endDate,
+            Expiry expiry, String attachmentName) {}
 
     private static final String SELECT = """
             SELECT c.*,u.display_name AS employee_name,d.id AS department_id,d.name AS department_name
@@ -75,18 +85,73 @@ class CrmContracts {
         return contractView(scope(actor).and("c.id=?", id).one(db, SELECT), identities.today(actor));
     }
 
+    List<DirectoryMember> mobileDirectory(Actor actor) {
+        var people = db.rows("""
+                SELECT u.id,u.display_name,u.supervisor_user_id,u.org_unit_id,o.name AS organization_name,
+                       d.id AS department_id,d.name AS department_name
+                FROM app_user u
+                LEFT JOIN org_unit o ON o.enterprise_id=u.enterprise_id AND o.id=u.org_unit_id
+                LEFT JOIN org_unit d ON d.enterprise_id=u.enterprise_id AND d.kind='DEPARTMENT'
+                    AND d.id=CASE WHEN o.kind='DEPARTMENT' THEN o.id WHEN o.kind='TEAM' THEN o.parent_id ELSE NULL END
+                WHERE u.enterprise_id=? AND (u.id=? OR u.employment_status='IN_SERVICE')
+                ORDER BY COALESCE(d.name,o.name),o.name,u.display_name,u.id
+                """, actor.enterpriseId(), actor.id());
+        var reports = new HashMap<String, List<String>>();
+        for (var person : people) {
+            reports.computeIfAbsent(str(person, "supervisor_user_id"), ignored -> new ArrayList<>())
+                    .add(str(person, "id"));
+        }
+        var visible = new HashSet<String>();
+        var pending = new ArrayDeque<String>();
+        visible.add(actor.id());
+        pending.add(actor.id());
+        while (!pending.isEmpty()) {
+            for (var id : reports.getOrDefault(pending.removeFirst(), List.of())) {
+                if (visible.add(id)) pending.addLast(id);
+            }
+        }
+        return people.stream().filter(person -> visible.contains(str(person, "id")))
+                .map(person -> new DirectoryMember(str(person, "id"), str(person, "display_name"),
+                        str(person, "org_unit_id"), str(person, "organization_name"),
+                        str(person, "department_id"), str(person, "department_name")))
+                .toList();
+    }
+
+    private void requireMobileAccess(Actor actor, String employeeId) {
+        if (!actor.id().equals(employeeId)
+                && mobileDirectory(actor).stream().noneMatch(person -> person.id().equals(employeeId))) {
+            throw BusinessException.missing();
+        }
+    }
+
+    List<MobileContract> mobileContracts(Actor actor, String employeeId) {
+        requireMobileAccess(actor, employeeId);
+        var today = identities.today(actor);
+        return db.rows("""
+                SELECT id,title,start_date,end_date,attachment_name
+                FROM crm_employment_contract WHERE enterprise_id=? AND employee_user_id=?
+                ORDER BY start_date DESC,end_date DESC,id
+                """, actor.enterpriseId(), employeeId).stream().map(row -> {
+                    var start = LocalDate.parse(str(row, "start_date"));
+                    var end = LocalDate.parse(str(row, "end_date"));
+                    return new MobileContract(str(row, "id"), str(row, "title"), start, end,
+                            expiry(start, end, today), str(row, "attachment_name"));
+                }).toList();
+    }
+
     private Map<String, Object> contractView(Map<String, Object> row, LocalDate today) {
         var contract = view(row);
         contract.remove("attachmentId");
         var end = LocalDate.parse(str(row, "end_date"));
         var start = LocalDate.parse(str(row, "start_date"));
-        Expiry expiry;
-        if (end.isBefore(today)) expiry = Expiry.EXPIRED;
-        else if (!end.isAfter(today.plusDays(NOTICE_DAYS))) expiry = Expiry.EXPIRING;
-        else if (start.isAfter(today)) expiry = Expiry.UPCOMING;
-        else expiry = Expiry.ACTIVE;
-        contract.put("expiry", expiry.name());
+        contract.put("expiry", expiry(start, end, today).name());
         return contract;
+    }
+
+    private Expiry expiry(LocalDate start, LocalDate end, LocalDate today) {
+        if (end.isBefore(today)) return Expiry.EXPIRED;
+        if (!end.isAfter(today.plusDays(NOTICE_DAYS))) return Expiry.EXPIRING;
+        return start.isAfter(today) ? Expiry.UPCOMING : Expiry.ACTIVE;
     }
 
     @Transactional
@@ -146,6 +211,13 @@ class CrmContracts {
         if (!actor.has("ADMIN") && !actor.id().equals(str(row, "employee_user_id"))) {
             throw BusinessException.missing();
         }
+        return new Download(str(row, "attachment_name"), files.read(str(row, "attachment_id")));
+    }
+
+    @Transactional
+    public Download mobileDownload(Actor actor, String id) {
+        var row = db.lock("crm_employment_contract", actor.enterpriseId(), id);
+        requireMobileAccess(actor, str(row, "employee_user_id"));
         return new Download(str(row, "attachment_name"), files.read(str(row, "attachment_id")));
     }
 
