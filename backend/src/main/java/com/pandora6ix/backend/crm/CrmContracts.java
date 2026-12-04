@@ -87,7 +87,7 @@ class CrmContracts {
 
     List<DirectoryMember> mobileDirectory(Actor actor) {
         var people = db.rows("""
-                SELECT u.id,u.display_name,u.supervisor_user_id,u.org_unit_id,o.name AS organization_name,
+                SELECT u.id,u.display_name,u.supervisor_user_id,u.org_unit_id,o.kind AS organization_kind,o.name AS organization_name,
                        d.id AS department_id,d.name AS department_name
                 FROM app_user u
                 LEFT JOIN org_unit o ON o.enterprise_id=u.enterprise_id AND o.id=u.org_unit_id
@@ -96,8 +96,16 @@ class CrmContracts {
                 WHERE u.enterprise_id=? AND (u.id=? OR u.employment_status='IN_SERVICE')
                 ORDER BY COALESCE(d.name,o.name),o.name,u.display_name,u.id
                 """, actor.enterpriseId(), actor.id());
+        String scopeKind = actor.has("TEAM_LEAD") ? "TEAM" : actor.has("DEPARTMENT_MANAGER") ? "DEPARTMENT" : null;
+        String scopeColumn = "TEAM".equals(scopeKind) ? "org_unit_id" : "department_id";
+        String scopeId = scopeKind == null ? null : people.stream()
+                .filter(person -> actor.id().equals(str(person, "id"))
+                        && scopeKind.equals(str(person, "organization_kind")))
+                .map(person -> str(person, "org_unit_id"))
+                .findFirst().orElse(null);
         var reports = new HashMap<String, List<String>>();
         for (var person : people) {
+            if (scopeKind != null && (scopeId == null || !scopeId.equals(str(person, scopeColumn)))) continue;
             reports.computeIfAbsent(str(person, "supervisor_user_id"), ignored -> new ArrayList<>())
                     .add(str(person, "id"));
         }
