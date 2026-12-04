@@ -1,25 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist'
 import type { PDFDocumentLoadingTask, PDFDocumentProxy, PDFPageProxy, RenderTask } from 'pdfjs-dist'
-import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?worker&url'
+import { loadContractPdf } from './contractPdf.ts'
 import { apiClient } from '../../api/config.ts'
-
-GlobalWorkerOptions.workerSrc = workerUrl
-
-const pdfResources = import.meta.glob<string>('/node_modules/pdfjs-dist/{cmaps,iccs,standard_fonts,wasm}/*.{bcmap,icc,pfb,ttf,wasm}', {
-  eager: true, import: 'default', query: '?url&no-inline',
-})
-const resourceDirectory = { cMapUrl: 'cmaps', iccUrl: 'iccs', standardFontDataUrl: 'standard_fonts', wasmUrl: 'wasm' } as const
-
-class ContractPdfResources {
-  async fetch({ kind, filename }: { kind: keyof typeof resourceDirectory; filename: string }) {
-    const url = pdfResources[`/node_modules/pdfjs-dist/${resourceDirectory[kind]}/${filename}`]
-    if (!url) throw new Error('PDF resource unavailable')
-    const response = await fetch(url)
-    if (!response.ok) throw new Error('PDF resource unavailable')
-    return new Uint8Array(await response.arrayBuffer())
-  }
-}
 
 export default function ContractPdfPreview({ path }: { path: string }) {
   const [preview, setPreview] = useState<{ pdf: PDFDocumentProxy; ratio: number } | null>(null)
@@ -33,7 +15,7 @@ export default function ContractPdfPreview({ path }: { path: string }) {
       const data = await blob.arrayBuffer()
       if (controller.signal.aborted) return
       if (blob.type !== 'application/pdf') throw new Error('Unexpected contract file type')
-      loading = getDocument({ data, enableXfa: false, useSystemFonts: true, useWorkerFetch: false, BinaryDataFactory: ContractPdfResources })
+      loading = loadContractPdf(data)
       const pdf = await loading.promise
       if (controller.signal.aborted) return
       const sheet = await pdf.getPage(1)

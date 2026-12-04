@@ -34,7 +34,7 @@ const navigation: { id: string; label: string; icon: IconName }[] = [
   { id: 'people', label: '人员与角色', icon: 'people' },
   { id: 'company-items', label: '公司重要事项', icon: 'layers' },
   { id: 'crm-customers', label: '客户档案', icon: 'people' },
-  { id: 'employment-contracts', label: '劳动合同', icon: 'journal' },
+  { id: 'employment-contracts', label: '合同管理', icon: 'journal' },
   { id: 'system-logs', label: '系统日志', icon: 'journal' },
   ...(import.meta.env.MODE === 'dev2' ? [{ id: 'crm', label: 'CRM 管理', icon: 'people' as const }] : []),
 ]
@@ -169,8 +169,7 @@ export default function App() {
         {active === 'system-logs' && <SystemLogsPage key={`${data.enterprise.id}:${data.currentUserId}`} refreshKey={data} data={data} />}
         {active === 'customer-import' && <CustomerImportPage key={`${data.enterprise.id}:${data.currentUserId}`} onPendingChange={setCrmPending} people={data.people} />}
         {active === 'crm-customers' && <CrmCustomersPage key={`${data.enterprise.id}:${data.currentUserId}`} refreshKey={data} units={data.units} people={data.people} />}
-        {active === 'employment-contracts' && <ContractsPage key={`${data.enterprise.id}:${data.currentUserId}`} refresh={data} units={data.units}
-          people={data.people.filter(person => person.status !== 'DISABLED' && person.employmentStatus !== 'DEPARTED')} />}
+        {active === 'employment-contracts' && <ContractsPage key={`${data.enterprise.id}:${data.currentUserId}`} refresh={data} units={data.units} people={data.people} />}
         {active === 'people' && <PeoplePage key={data.enterprise.id} onUpdated={setData} data={data} onEdit={setEditor} onCredentialTool={setCredentialTool} onResetPassword={setResetPerson} />}{active === 'organizations' && <OrganizationPage key={data.enterprise.id} data={data} onEdit={setEditor} selectedId={selectedOrganizationId} onSelect={setSelectedOrganizationId} onDelete={setDeleteTarget} />}{active === 'company-items' && <CompanyItemsPage key={data.enterprise.id} data={data} onEdit={setEditor} onUpdated={setData} onPendingChange={setItemsPending} />}{active === 'account' && <AccountPage data={data} avatarRevision={avatarRevision} onChangePassword={() => setPasswordDialog(true)} onChangeAvatar={() => setAvatarDialog(true)} />}{active === 'settings' && <SettingsPage preferences={preferences} error={preferenceError} onChange={changePreferences} />}
       </fieldset><footer className="page-footer"><span>Pandora 管理端</span></footer></main></div>
     {editor && <AdminEditor request={editor} data={data} onClose={() => setEditor(null)} onSaved={saved} />}

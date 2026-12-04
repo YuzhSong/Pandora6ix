@@ -14,7 +14,7 @@ const actions: Record<string, string[]> = {
   CRM: ['CREATE', 'UPDATE', 'UPLOAD_ATTACHMENT', 'IMPORT'],
   CUSTOMER_MANAGEMENT: ['CREATE', 'UPDATE', 'IMPORT'], CONTRACT_MANAGEMENT: ['CREATE', 'UPDATE', 'UPLOAD_ATTACHMENT'],
 }
-const objects: Record<string, string> = { TASK: '任务', WORK_LOG: '工作日报', ORGANIZATION: '部门或团队', PERSONNEL: '人员资料', ACCOUNT: '账号', CUSTOMER_MANAGEMENT: '客户资料', CONTRACT_MANAGEMENT: '劳动合同' }
+const objects: Record<string, string> = { TASK: '任务', WORK_LOG: '工作日报', ORGANIZATION: '部门或团队', PERSONNEL: '人员资料', ACCOUNT: '账号', CUSTOMER_MANAGEMENT: '客户资料', CONTRACT_MANAGEMENT: '合同档案' }
 export function operationChoices(module: string): { value: string; label: string }[] {
   const choices = actions[module] ?? Object.keys(labels)
   return [{ value: '', label: '全部操作' }, ...choices.map(value => ({ value, label: objects[module] && ['CREATE', 'UPDATE', 'DELETE'].includes(value) ? `${value === 'CREATE' ? '新增' : value === 'UPDATE' ? '修改' : '删除'}${objects[module]}` : labels[value] ?? value }))]

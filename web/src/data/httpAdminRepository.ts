@@ -203,7 +203,7 @@ export function createHttpAdminRepository(client: ReturnType<typeof createApiCli
       current().units = current().units.filter(unit => unit.id !== id)
       return copy()
     },
-    async savePerson(input, id, expectedVersion, initialPassword) {
+    async savePerson(input, id, expectedVersion, initialPassword, contract) {
       checkPersonnelWrite()
       if (!input.loginName.trim() || input.loginName.length > 128 || input.loginName !== input.loginName.trim()) throw new Error('登录名须为 1–128 个字符，且前后不能有空白。')
       const supported = supportsPersonnelProfile(current().people)
@@ -238,6 +238,13 @@ export function createHttpAdminRepository(client: ReturnType<typeof createApiCli
       validatePassword(initialPassword ?? '')
       const body = { loginName: input.loginName, password: initialPassword, displayName: input.displayName, jobTitle: input.jobTitle, orgUnitId: input.orgUnitId || null, supervisorUserId: input.supervisorId, roles: input.roles, ...profile }
       const verifyCreated = verifyPerson({ ...profile, loginName: input.loginName, orgUnitId: input.orgUnitId, supervisorId: input.supervisorId, roles: input.roles })
+      if (contract) {
+        const multipart = new FormData()
+        multipart.append('user', new Blob([JSON.stringify(body)], { type: 'application/json' }))
+        multipart.append('contract', new Blob([JSON.stringify(contract.fields)], { type: 'application/json' }))
+        multipart.append('file', contract.file)
+        return write('/admin/users/with-contract', multipart, verifyCreated, (data, value) => { data.people = replace(data.people, value) }, false)
+      }
       return write('/admin/users', body, verifyCreated, (data, value) => { data.people = replace(data.people, value) }, false)
     },
     async resetPersonPassword(personId, newPassword, expectedVersion) {

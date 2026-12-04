@@ -99,15 +99,16 @@ export function RecordForm<T extends Row>({ path, current, title, children, onCl
   return inline ? form : <CrmDialog title={title} onClose={onClose} busy={busy} className={dialogClassName}>{form}</CrmDialog>
 }
 
-export function RecordTable<T extends Row>({ columns, rows, onOpen }: {
-  columns: { label: string; value: (row: T) => ReactNode }[]; rows: T[]; onOpen?: (id: string) => void
+export function RecordTable<T extends Row>({ columns, rows, onOpen, directory = false }: {
+  columns: { label: string; value: (row: T) => ReactNode }[]; rows: T[]; onOpen?: (id: string) => void; directory?: boolean
 }) {
+  if (directory && !rows.length) return <div className="empty-state" role="status"><p>没有符合条件的合同。</p></div>
   if (!rows.length) return <p className="crm-empty">没有符合条件的记录。</p>
-  return <div className="crm-table"><table>
+  return <div className={directory ? 'personnel-table-scroll' : 'crm-table'}><table className={directory ? 'personnel-table' : undefined}>
     <thead><tr>{columns.map(column => <th key={column.label} scope="col">{column.label}</th>)}{onOpen && <th scope="col">操作</th>}</tr></thead>
     <tbody>{rows.map(row => <tr key={row.id}>
       {columns.map(column => <td key={column.label}>{column.value(row) ?? '—'}</td>)}
-      {onOpen && <td><button className="button secondary" onClick={() => onOpen(row.id)}>查看</button></td>}
+      {onOpen && <td><button className={directory ? 'text-button' : 'button secondary'} onClick={() => onOpen(row.id)}>查看</button></td>}
     </tr>)}</tbody>
   </table></div>
 }

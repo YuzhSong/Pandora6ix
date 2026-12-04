@@ -40,9 +40,12 @@ public final class Contracts {
 
     public record CrmCustomerOwner(@NotNull @Min(0) Long expectedVersion, @NotBlank @Size(max = 36) String ownerUserId) {}
 
-    public record EmploymentContract(@NotBlank @Size(max = 36) String employeeUserId,
+    public record EmploymentContract(@Size(max = 36) String employeeUserId,
             @NotBlank @Size(max = 128) String title, @NotNull LocalDate startDate, @NotNull LocalDate endDate,
-            @Size(max = 2000) String notes, @Min(0) Long version) {}
+            @Size(max = 2000) String notes, @Min(0) Long version,
+            @Size(max = 128) String signerName, @Size(max = 128) String jobTitle,
+            @Size(max = 2000) String duties, @Size(max = 256) String workLocation,
+            @Size(max = 1000) String compensation) {}
 
     public record CrmCustomerEdit(
             @NotNull @Min(0) Long expectedVersion,

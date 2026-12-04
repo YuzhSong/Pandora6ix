@@ -1,0 +1,56 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { extractContractFields } from '../src/components/crm/contractFields.ts'
+
+test('extracts the signer, term, role, duties and compensation from Chinese contract text', () => {
+  const fields = extractContractFields(`劳务协议书
+甲方（用工单位）：示例公司
+乙方（劳务人员）：
+姓名 林青 性别 女
+第一条 本协议期限为一年，自 2026 年 12 月 4 日至 2027 年 12 月 3 日止。
+第二条 岗位：运营顾问
+工作地点：杭州市
+乙方承担的劳务内容、要求为：编制运营报告。
+负责每月业务回顾。
+第三条 甲方支付乙方劳务报酬的标准、方式、时间：
+（一）每月 5000 元。
+（二）次月 10 日通过银行转账。
+第四条 乙方依法缴纳个人所得税。`)
+  assert.deepEqual(fields, {
+    title: '劳务协议书', signerName: '林青', gender: 'FEMALE', startDate: '2026-12-04', endDate: '2027-12-03',
+    jobTitle: '运营顾问', workLocation: '杭州市', duties: '编制运营报告。\n负责每月业务回顾。',
+    compensation: '(一)每月 5000 元。\n(二)次月 10 日通过银行转账。',
+  })
+})
+
+test('leaves template blanks and incidental signing or birth dates out of the extracted fields', () => {
+  const fields = extractContractFields(`劳务合同
+乙方（提供劳务人员）：姓名　　　　性别
+出生日期 1985年5月7日
+本协议期限为　　年，自　　 年　 月　 日至　　 年　 月　 日止。
+乙方承担的劳务内容、要求为：________
+乙方承诺遵守协议。
+甲方支付乙方劳务报酬的标准、方式、时间：____
+乙方依法缴纳个人所得税。
+签署日期：2026年12月4日`)
+  assert.equal(fields.signerName, undefined)
+  assert.equal(fields.duties, undefined)
+  assert.equal(fields.compensation, undefined)
+  assert.equal(fields.startDate, undefined)
+  assert.equal(fields.endDate, undefined)
+})
+
+test('extracts personnel identity only from the employee header', () => {
+  const fields = extractContractFields(`劳务合同
+甲方：示例公司 联系电话：010-88888888
+乙方：姓名 林青 性别 女
+身份证号：000000199901011234
+联系电话：13800000000
+本协议期限为一年。
+岗位：客户专员`)
+  assert.equal(fields.signerName, '林青')
+  assert.equal(fields.idNumber, '000000199901011234')
+  assert.equal(fields.phoneNumber, '13800000000')
+  assert.equal(fields.gender, 'FEMALE')
+  assert.equal(fields.jobTitle, '客户专员')
+})

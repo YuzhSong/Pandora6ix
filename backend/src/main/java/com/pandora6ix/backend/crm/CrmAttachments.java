@@ -13,19 +13,16 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
-import java.util.Arrays;
 import java.util.UUID;
 
 @Component
 class CrmAttachments {
     private static final Logger LOG = LoggerFactory.getLogger(CrmAttachments.class);
-    private static final byte[] PDF_HEADER = "%PDF-".getBytes(StandardCharsets.US_ASCII);
     private static final long MAX_BYTES = 10 * 1024 * 1024;
     private final Path root;
     private final boolean isolated;
@@ -43,20 +40,17 @@ class CrmAttachments {
     }
 
     Attachment replace(MultipartFile file, String previous) {
-        if (file.getSize() < PDF_HEADER.length || file.getSize() > MAX_BYTES) {
-            throw BusinessException.invalid("请选择 10 MiB 以内的 PDF 文件。");
-        }
+        byte[] bytes = ContractDocuments.read(file);
+        String name = file.getOriginalFilename();
+        name = name == null ? "contract.pdf" : name.replace('\\', '/');
+        name = name.substring(name.lastIndexOf('/') + 1).replaceAll("[\\p{Cntrl}]", "").trim();
+        if (name.isEmpty() || name.length() > 180) throw BusinessException.invalid("合同文件名须为 1–180 个字符。");
+        ContractDocuments.validate(bytes, name);
         String id = UUID.randomUUID().toString();
         Path target = target(id);
-        try (var input = file.getInputStream()) {
-            if (!Arrays.equals(input.readNBytes(PDF_HEADER.length), PDF_HEADER)) {
-                throw BusinessException.invalid("请选择有效的 PDF 文件。");
-            }
+        try {
             Files.createDirectories(root);
-            try (var output = Files.newOutputStream(target, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE)) {
-                output.write(PDF_HEADER);
-                input.transferTo(output);
-            }
+            Files.write(target, bytes, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE);
         } catch (IOException ex) {
             discard(id);
             throw storageError(ex);
@@ -70,10 +64,7 @@ class CrmAttachments {
                 }
             }
         });
-        String name = file.getOriginalFilename();
-        name = name == null ? "" : name.replace('\\', '/');
-        name = name.substring(name.lastIndexOf('/') + 1).replaceAll("[\\p{Cntrl}]", "").trim();
-        return new Attachment(id, name.isEmpty() || name.length() > 180 ? "contract.pdf" : name);
+        return new Attachment(id, name);
     }
 
     byte[] read(String id) {
