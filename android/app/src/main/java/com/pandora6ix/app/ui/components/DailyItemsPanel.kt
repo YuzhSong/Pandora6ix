@@ -102,7 +102,7 @@ private fun dateAt(
 fun DailyItemsPanel(
     modifier: Modifier = Modifier,
     items: List<DailyItem>,
-    onSave: (DailyItem) -> Unit,
+    onSave: suspend (DailyItem) -> Boolean,
     onToggle: (DailyItem) -> Unit,
     onDelete: (DailyItem) -> Unit
 ) {
@@ -116,6 +116,7 @@ fun DailyItemsPanel(
     var openItemId by rememberSaveable { mutableStateOf<String?>(null) }
     var creating by rememberSaveable { mutableStateOf(false) }
     var editing by rememberSaveable { mutableStateOf(false) }
+    var saving by remember { mutableStateOf(false) }
     var showMonthWheel by remember { mutableStateOf(false) }
     val months = remember { DailyItemYears.flatMap { y -> (1..12).map { YearMonth.of(y, it) } } }
     var monthKey by rememberSaveable { mutableStateOf(YearMonth.from(today).toString()) }
@@ -243,8 +244,9 @@ fun DailyItemsPanel(
                                     val latest = scheduledById[entry.item.id]
                                     if (target != null && latest != null) {
                                         latest.schedule.moved(anchor, target)?.let { moved ->
-                                            save(latest.item.withSchedule(moved))
-                                            selectedKey = target.toString()
+                                            scope.launch {
+                                                if (save(latest.item.withSchedule(moved))) selectedKey = target.toString()
+                                            }
                                         }
                                     }
                                     break
@@ -287,6 +289,7 @@ fun DailyItemsPanel(
         )
     }
     val openItem = scheduledById[openItemId]?.item
+    val draftItemId = remember(creating, openItemId) { UUID.randomUUID().toString() }
     when {
         creating || (editing && openItem != null) -> {
             val existing = openItem.takeUnless { creating }
@@ -295,12 +298,19 @@ fun DailyItemsPanel(
                 initialDate = selected,
                 onDismiss = { creating = false; editing = false },
                 onSave = { content, schedule ->
+                    if (saving) return@DailyItemEditor
                     val item = existing?.copy(content = content)
-                        ?: DailyItem(UUID.randomUUID().toString(), schedule.start.toString(), content)
-                    onSave(item.withSchedule(schedule))
-                    if (creating) scrollToDate(schedule.start)
-                    creating = false
-                    editing = false
+                        ?: DailyItem(draftItemId, schedule.start.toString(), content)
+                    saving = true
+                    scope.launch {
+                        try {
+                            if (onSave(item.withSchedule(schedule))) {
+                                if (creating) scrollToDate(schedule.start)
+                                creating = false
+                                editing = false
+                            }
+                        } finally { saving = false }
+                    }
                 }
             )
         }

@@ -47,6 +47,39 @@ class BusinessApiIntegrationTests {
     private LocalDate today;
     private int personnelFixtureNumber;
 
+    @Test void personalDailyItemsPersistAndStayPrivateAcrossAccounts() throws Exception {
+        String path = "/personal-daily-items";
+        String id = UUID.randomUUID().toString();
+        var item = fields("id", id, "date", "2026-12-04", "endDate", "2026-12-05",
+                "startMinute", 1320, "endMinute", 60, "content", "Write report", "done", false);
+        request("GET", path, null, null, 401);
+        assertEquals("Write report", request("POST", path, employeeToken, item, 201).get("content"));
+        assertEquals(1, items(request("GET", path, employeeToken, null, 200)).size());
+        assertEquals(0, items(request("GET", path, peerToken, null, 200)).size());
+        request("GET", path + "/" + id, peerToken, null, 404);
+        request("PUT", path + "/" + id, peerToken, item, 404);
+        request("DELETE", path + "/" + id, peerToken, null, 404);
+        // Migration retry is idempotent and cannot overwrite a later edit.
+        var changed = new LinkedHashMap<>(item);
+        changed.put("content", "Updated report");
+        changed.put("done", true);
+        request("PUT", path + "/" + id, employeeToken, changed, 200);
+        assertEquals("Updated report", request("POST", path, employeeToken, item, 201).get("content"));
+        assertEquals("Updated report", request("GET", path + "/" + id, session(employee), null, 200).get("content"));
+        assertEquals(true, request("GET", path + "/" + id, employeeToken, null, 200).get("done"));
+        String second = UUID.randomUUID().toString();
+        var other = new LinkedHashMap<>(item);
+        other.put("id", second);
+        request("POST", path, employeeToken, other, 201);
+        var firstPage = request("GET", path + "?limit=1", employeeToken, null, 200);
+        assertNotNull(firstPage.get("nextCursor"));
+        assertEquals(1, items(request("GET", path + "?limit=1&cursor=" + firstPage.get("nextCursor"), employeeToken, null, 200)).size());
+        request("DELETE", path + "/" + id, employeeToken, null, 200);
+        request("GET", path + "/" + id, employeeToken, null, 404);
+        assertEquals(1, db.rows("SELECT id FROM personal_daily_item WHERE enterprise_id=? AND owner_user_id=?",
+                enterprise, employee).size());
+    }
+
     @Test void sharedCompletionNotifiesEveryoneAndAcceptsOrRejectsAsOneTask() throws Exception {
         var task=createTask(managerToken,"DELEGATED",List.of(employee,peer));
         reviewDecision(founderToken,task,"APPROVE");

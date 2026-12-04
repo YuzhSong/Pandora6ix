@@ -13,6 +13,12 @@ import java.util.List;
 public final class Contracts {
     private Contracts() {}
 
+    /** The owner is always taken from the bearer session, never from this command. */
+    public record PersonalDailyItemInput(
+            @NotBlank @Size(max = 36) String id, @NotNull LocalDate date,
+            @NotBlank @Size(max = 20000) String content, @NotNull Boolean done, LocalDate endDate,
+            Integer startMinute, Integer endMinute) {}
+
     public record CustomerImport(@NotNull @Size(min = 1, max = 100) List<CustomerImportRow> rows) {}
 
     public record CustomerImportRow(

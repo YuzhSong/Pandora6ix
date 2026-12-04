@@ -494,8 +494,9 @@ fun PandoraApp(
         val notifyPrefs = remember(currentUser?.id) { NotificationPrefs(appContext, currentUser?.id) }
         val pushDeviceRepo = remember { PushDeviceRepository(appContext, api) }
         val notificationRepo = remember { NotificationRepository(api) }
-        // 每日事项：本地按账号隔离存储（服务端接口后续接入时替换）
+        // 每日事项：云端按账号持久化，本地仅作旧数据迁移和已同步缓存。
         val dailyStore = remember(currentUser?.id) { DailyItemsStore(appContext, currentUser?.id) }
+        val dailyRepo = remember { PersonalDailyItemsRepository(api) }
         var notifyMaster by remember(currentUser?.id) { mutableStateOf(notifyPrefs.master) }
         var notifyNewTask by remember(currentUser?.id) { mutableStateOf(notifyPrefs.newTask) }
         var notifyDeadline by remember(currentUser?.id) { mutableStateOf(notifyPrefs.deadline) }
@@ -929,7 +930,7 @@ fun PandoraApp(
                         pageState = calendarUiState,
                         home = {
                             HomeScreen(
-                                dashboardRepo, calendarRepo, notificationRepo, dailyStore,
+                                dashboardRepo, calendarRepo, notificationRepo, dailyStore, dailyRepo,
                                 openedNotificationId, notificationOpenSequence, notificationReadRevision,
                                 currentUserId = signedInUser.id,
                                 notifications = notificationListOpen,
@@ -983,7 +984,7 @@ fun PandoraApp(
                             )
                         },
                         logs = {
-                            LogsScreen(journalRepo, serverTags.toList(), signedInUser.businessTimezone, signedInUser, userRepo, dailyStore) {
+                            LogsScreen(journalRepo, serverTags.toList(), signedInUser.businessTimezone, signedInUser, userRepo, dailyStore, dailyRepo) {
                                 journalDetailId = it
                             }
                         },
@@ -1090,7 +1091,7 @@ private fun ApprovalPromptDialog(prompt: ApprovalPrompt, onReview: () -> Unit, o
     }
 }
 
-@Composable private fun HomeScreen(dashboardRepo: DashboardRepository, calendarRepo: CalendarRepository, notificationRepo: NotificationRepository, dailyStore: DailyItemsStore, openedNotificationId: String?, notificationOpenSequence: Int, notificationReadRevision: Int, currentUserId: String, notifications: Boolean, onNotificationsChange: (Boolean) -> Unit, businessTimezone: String? = null, onDrawerClosed: () -> Unit, onOpenHome: (HomeDetail) -> Unit, onOpenNotification: (NotificationDto) -> Unit) {
+@Composable private fun HomeScreen(dashboardRepo: DashboardRepository, calendarRepo: CalendarRepository, notificationRepo: NotificationRepository, dailyStore: DailyItemsStore, dailyRepo: PersonalDailyItemsRepository, openedNotificationId: String?, notificationOpenSequence: Int, notificationReadRevision: Int, currentUserId: String, notifications: Boolean, onNotificationsChange: (Boolean) -> Unit, businessTimezone: String? = null, onDrawerClosed: () -> Unit, onOpenHome: (HomeDetail) -> Unit, onOpenNotification: (NotificationDto) -> Unit) {
     var expandedPanel by rememberSaveable { mutableStateOf<String?>(null) }
     // 信封角标：未读消息数（99+ 封顶）；打开抽屉、关闭抽屉、收到推送打开、以及任何地方把消息置为已读时刷新
     var unreadCount by remember { mutableStateOf(0) }
@@ -1103,11 +1104,62 @@ private fun ApprovalPromptDialog(prompt: ApprovalPrompt, onReview: () -> Unit, o
     var dashError by remember { mutableStateOf<String?>(null) }
     val companyPager = remember { HomePanelPager<CompanyItemDto>() }
     val taskPager = remember(currentUserId) { HomePanelPager<TaskDto>() }
-    // 每日事项：会话内列表 + 本地持久化（按账号隔离）
-    val dailyItems = remember(dailyStore) { mutableStateListOf<DailyItem>().apply { addAll(dailyStore.load()) } }
-    fun mutateDaily(change: MutableList<DailyItem>.() -> Unit) {
-        dailyItems.change()
-        dailyStore.save(dailyItems)
+    val dailyItems = remember(dailyStore) { mutableStateListOf<DailyItem>() }
+    var dailyReady by remember(dailyStore) { mutableStateOf(false) }
+    var dailyLoadError by remember(dailyStore) { mutableStateOf<String?>(null) }
+    var dailyRetry by remember(dailyStore) { mutableIntStateOf(0) }
+    val dailyContext = LocalContext.current
+    LaunchedEffect(dailyStore, dailyRetry) {
+        dailyReady = false
+        dailyLoadError = null
+        try {
+            val remote = dailyRepo.refresh(dailyStore)
+            dailyItems.clear()
+            dailyItems.addAll(remote)
+            dailyReady = true
+        } catch (_: SessionExpiredException) {
+            // Session callback returns to login.
+        } catch (error: Exception) {
+            dailyLoadError = (error as? ApiException)?.friendlyMessage() ?: "待办同步失败，点击重试"
+        }
+    }
+    fun showDailyError(error: Exception) {
+        if (error !is SessionExpiredException) {
+            val message = (error as? ApiException)?.friendlyMessage() ?: "待办未保存，请重试"
+            Toast.makeText(dailyContext, message, Toast.LENGTH_SHORT).show()
+        }
+    }
+    suspend fun saveDaily(item: DailyItem): Boolean {
+        return try {
+            val index = dailyItems.indexOfFirst { it.id == item.id }
+            val saved = dailyRepo.save(item, exists = index >= 0)
+            if (index < 0) dailyItems.add(saved) else dailyItems[index] = saved
+            dailyStore.save(dailyItems)
+            true
+        } catch (error: Exception) {
+            showDailyError(error)
+            false
+        }
+    }
+    fun toggleDaily(item: DailyItem) {
+        scope.launch {
+            try {
+                val index = dailyItems.indexOfFirst { it.id == item.id }
+                if (index < 0) return@launch
+                val saved = dailyRepo.save(dailyItems[index].copy(done = !dailyItems[index].done), exists = true)
+                dailyItems[index] = saved
+                dailyStore.save(dailyItems)
+            } catch (error: Exception) { showDailyError(error) }
+        }
+    }
+    fun deleteDaily(item: DailyItem) {
+        scope.launch {
+            try {
+                dailyRepo.delete(item.id)
+                dailyItems.removeAll { it.id == item.id }
+                dailyStore.save(dailyItems)
+            } catch (error: Exception) { showDailyError(error) }
+        }
     }
     fun loadDashboard() {
         dashLoading = true; dashError = null
@@ -1245,17 +1297,14 @@ private fun ApprovalPromptDialog(prompt: ApprovalPrompt, onReview: () -> Unit, o
                 HomePanel(panels[1], Modifier.weight(1f).fillMaxHeight(), loading = taskBoardLoading, error = taskBoardError, onRetry = { loadTaskBoard() }, onExpand = { expandedPanel = panels[1].title }, onItemClick = { i, t -> openItem(1, i, t) })
             }
             key(currentUserId) {
-                DailyItemsPanel(
+                if (!dailyReady) Box(Modifier.fillMaxWidth().weight(1f).clickable { dailyRetry++ }) {
+                    Text(dailyLoadError ?: "正在同步待办…", style = PandoraTypography.bodyMedium, color = colors.textSecondary)
+                } else DailyItemsPanel(
                     Modifier.fillMaxWidth().weight(1f),
                     items = dailyItems,
-                    onSave = { item ->
-                        mutateDaily {
-                            val index = indexOfFirst { it.id == item.id }
-                            if (index < 0) add(item) else this[index] = item
-                        }
-                    },
-                    onToggle = { item -> mutateDaily { val i = indexOfFirst { it.id == item.id }; if (i >= 0) this[i] = this[i].copy(done = !this[i].done) } },
-                    onDelete = { item -> mutateDaily { removeAll { it.id == item.id } } }
+                    onSave = ::saveDaily,
+                    onToggle = ::toggleDaily,
+                    onDelete = ::deleteDaily
                 )
             }
                 }
@@ -1727,7 +1776,7 @@ private fun ApprovalPromptDialog(prompt: ApprovalPrompt, onReview: () -> Unit, o
 private typealias EntryDraft = JournalDraftEntryDto
 
 @OptIn(ExperimentalLayoutApi::class)
-@Composable private fun LogsScreen(repo: JournalRepository, availableTags: List<TagDto>, businessTimezone: String?, currentUser: UserDto?, userRepo: UserRepository, dailyStore: DailyItemsStore, onOpen: (String) -> Unit) {
+@Composable private fun LogsScreen(repo: JournalRepository, availableTags: List<TagDto>, businessTimezone: String?, currentUser: UserDto?, userRepo: UserRepository, dailyStore: DailyItemsStore, dailyRepo: PersonalDailyItemsRepository, onOpen: (String) -> Unit) {
     var expandedLogs by rememberSaveable { mutableStateOf(false) }
     var filterOpen by rememberSaveable { mutableStateOf(false) }
     // null = 全部日期；否则为具体业务日期（iso），避免用展示文案做筛选键
@@ -1839,8 +1888,16 @@ private typealias EntryDraft = JournalDraftEntryDto
     }
     fun openEditor(dateKey: String) {
         if (businessTimezone.isNullOrBlank()) { publishError = "请管理员先配置公司业务时区"; return }
-        sessionDrafts.clear()
-        if (loadEditorDate(dateKey)) writing = true
+        scope.launch {
+            try {
+                dailyRepo.refresh(dailyStore)
+                sessionDrafts.clear()
+                if (loadEditorDate(dateKey)) writing = true
+            } catch (error: Exception) {
+                if (error !is SessionExpiredException)
+                    showEditNotice((error as? ApiException)?.friendlyMessage() ?: "待办同步失败，请重试")
+            }
+        }
     }
     fun switchEditorDate(dateKey: String) {
         if (dateKey == editorDateKey) { editNotice = null; return }
