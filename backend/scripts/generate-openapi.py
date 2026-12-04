@@ -274,6 +274,11 @@ def read_schemas():
         "orgUnitId": nullable(ID)}
     schemas["EmploymentContractView"] = obj(contract, contract)
     schemas["EmploymentContractList"] = array(ref("EmploymentContractView"))
+    contract_member = {"id": ID, "displayName": STRING, "orgUnitId": nullable(ID),
+        "organizationName": nullable(STRING), "departmentId": nullable(ID), "departmentName": nullable(STRING)}
+    mobile_contract = {key: contract[key] for key in ("id", "title", "startDate", "endDate", "expiry", "attachmentName")}
+    schemas["EmploymentContractPeople"] = array(obj(contract_member, contract_member))
+    schemas["MobileEmploymentContractList"] = array(obj(mobile_contract, mobile_contract))
     schemas["CustomerImportResult"] = obj({"batchId": ID, "importedCount": INTEGER}, ("batchId", "importedCount"))
     activity = {"id": ID, "customerId": ID, "activityType": {"type": "string", "enum": ["VISIT", "SALON", "SERVICE", "OTHER"]},
         "title": STRING, "occurredOn": DATE, "note": nullable(STRING), "createdAt": INSTANT}
@@ -289,6 +294,8 @@ def read_schemas():
 
 RESPONSES = {
     ("GET", "/crm/contracts"): "EmploymentContractList",
+    ("GET", "/employment-contracts/people"): "EmploymentContractPeople",
+    ("GET", "/employment-contracts/people/{id}"): "MobileEmploymentContractList",
     ("POST", "/crm/contracts"): "EmploymentContractView",
     ("POST", "/crm/contracts/with-attachment"): "EmploymentContractView",
     ("GET", "/crm/contracts/{id}"): "EmploymentContractView",
@@ -350,6 +357,7 @@ RESPONSES = {
 BINARY_RESPONSES = {
     ("GET", "/users/{id}/avatar"): ("image/jpeg", "image/png", "image/webp"),
     ("GET", "/crm/contracts/{id}/attachment"): ("application/pdf",),
+    ("GET", "/employment-contracts/{id}/attachment"): ("application/pdf",),
 }
 
 

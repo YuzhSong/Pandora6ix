@@ -66,7 +66,25 @@ class CrmContractController {
 
     @GetMapping("/crm/contracts/{id}/attachment")
     public ResponseEntity<byte[]> download(@PathVariable String id) {
-        var attachment = contracts.download(identities.current(), id);
+        return pdf(contracts.download(identities.current(), id));
+    }
+
+    @GetMapping("/employment-contracts/people")
+    public List<CrmContracts.DirectoryMember> mobileDirectory() {
+        return contracts.mobileDirectory(identities.current());
+    }
+
+    @GetMapping("/employment-contracts/people/{id}")
+    public List<CrmContracts.MobileContract> mobileContracts(@PathVariable String id) {
+        return contracts.mobileContracts(identities.current(), id);
+    }
+
+    @GetMapping("/employment-contracts/{id}/attachment")
+    public ResponseEntity<byte[]> mobileDownload(@PathVariable String id) {
+        return pdf(contracts.mobileDownload(identities.current(), id));
+    }
+
+    private ResponseEntity<byte[]> pdf(CrmContracts.Download attachment) {
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore().cachePrivate())
                 .contentType(MediaType.APPLICATION_PDF)
