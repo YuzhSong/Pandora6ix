@@ -684,7 +684,11 @@ fun PandoraApp(
                 while (true) {
                     val fresh = runCatching { notificationRepo.recent() }.getOrElse {
                         if (it is kotlinx.coroutines.CancellationException) throw it
-                        emptyList()
+                        null
+                    }
+                    if (fresh == null) {
+                        kotlinx.coroutines.delay(REMINDER_POLL_MILLIS)
+                        continue
                     }
                     coroutineContext.ensureActive()
                     if (fresh.any { it.id !in announcedNotifications && it.taskId.isNotBlank() && it.kind == ReminderKind.STATUS }) taskRefreshRevision++
