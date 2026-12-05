@@ -61,6 +61,8 @@ def java_type(name):
     name = name.removeprefix("Contracts.")
     if name.startswith("List<"):
         return array(java_type(name[5:-1]))
+    if name in ("java.util.Map<String,String>", "Map<String,String>"):
+        return {"type": "object", "additionalProperties": dict(STRING)}
     if name in ("boolean", "Boolean"):
         return dict(BOOLEAN)
     if name == "String":
@@ -264,10 +266,13 @@ def read_schemas():
     customer = {"id": ID, "name": STRING, "customerType": {"type": "string", "enum": ["PERSONAL", "ENTERPRISE"]},
         "source": {"type": "string", "enum": ["MALL", "TICKETING", "OFFLINE", "OTHER"]},
         "sourceCustomerId": STRING, "createdAt": INSTANT, "version": INTEGER, "departmentId": nullable(ID), "orgUnitId": nullable(ID),
-        "ownerUserId": nullable(ID), "ownerName": nullable(STRING)}
+        "ownerUserId": nullable(ID), "ownerName": nullable(STRING), "membershipTier": nullable(STRING), "membershipExpiresOn": nullable(DATE)}
     schemas["CrmCustomer"] = obj(customer, customer)
-    schemas["CrmCustomerDetail"] = obj({**customer, "details": ref("CrmProfileDetails")}, (*customer, "details"))
-    schemas["CrmCustomerPage"] = obj({"items": array(ref("CrmCustomer")), "nextCursor": nullable(STRING)}, ("items", "nextCursor"))
+    full_customer = obj({**customer, "details": ref("CrmProfileDetails"), "visibleFields": array(STRING), "serviceInstruction": nullable(STRING)}, (*customer, "details"))
+    assigned_customer = obj({"id": ID, "name": STRING, "serviceInstruction": nullable(STRING), "details": ref("CrmProfileDetails")}, ("id", "name", "details"))
+    schemas["CrmCustomerDetail"] = {"anyOf": [full_customer, assigned_customer]}
+    assigned_summary = obj({"id": ID, "name": STRING, "serviceInstruction": nullable(STRING)}, ("id", "name"))
+    schemas["CrmCustomerPage"] = obj({"items": array({"anyOf": [ref("CrmCustomer"), assigned_summary]}), "nextCursor": nullable(STRING)}, ("items", "nextCursor"))
     contract = {"id": ID, "employeeUserId": nullable(ID), "employeeName": STRING, "title": STRING,
         "startDate": DATE, "endDate": DATE, "notes": nullable(STRING), "attachmentName": nullable(STRING),
         "signerName": nullable(STRING), "jobTitle": nullable(STRING), "duties": nullable(STRING),

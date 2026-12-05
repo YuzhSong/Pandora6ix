@@ -87,6 +87,16 @@ dialog.crm-dialog.crm-dialog-wide {
 .contract-directory-filters .search-box { flex: 1 1 260px; max-width: 360px; }
 .contract-directory .contract-list-results > .crm-actions { margin: 0; padding: 16px 24px; border-top: 1px solid var(--border); font-size: calc(13px * var(--font-scale)); }
 .contract-directory .contract-department-groups { margin: 0 24px 24px; }
+.contract-directory .contract-department-groups { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; gap: 0; background: var(--surface); }
+.contract-directory .crm-department-group { border: 0; border-radius: 0; background: transparent; }
+.contract-directory .crm-department-group + .crm-department-group { border-top: 1px solid var(--border); }
+.contract-directory .crm-department-group > summary { padding: 12px 16px; font-size: calc(14px * var(--font-scale)); line-height: 1.5; font-weight: 500; background: transparent; }
+.contract-directory .crm-department-group[open] > summary { background: var(--surface-soft); border-bottom: 1px solid var(--border); }
+.contract-directory .crm-org-children { margin: 0 16px 0 24px; gap: 0; border-inline-start: 1px solid var(--border); }
+.contract-directory .crm-org-direct { margin: 10px 16px; font-size: calc(12px * var(--font-scale)); }
+.contract-directory .contract-department-groups .contract-list-results { padding: 0; }
+.contract-directory .contract-department-groups .empty-state { min-height: 0; padding: 12px 16px; text-align: start; font-size: calc(13px * var(--font-scale)); }
+.contract-directory .contract-department-groups .empty-state p { margin: 0; }
 @media (max-width: 680px) {
   .contract-directory > .panel-heading { flex-wrap: wrap; }
   .contract-directory-filters .search-box { max-width: none; flex-basis: 100%; }

@@ -20,6 +20,7 @@ export interface CustomerImportRow {
 }
 
 export interface CustomerProfileDetails {
+  mallRecords?: Record<string, string>[]
   contactName?: string
   phone?: string
   email?: string
@@ -30,6 +31,7 @@ export interface CustomerProfileDetails {
 }
 
 export interface CustomerImportRecord extends CsvRecord {
+  mallRecords?: Record<string, string>[]
   columnMismatch?: boolean
   generatedSourceId?: string
 }
@@ -89,8 +91,8 @@ export function isCustomerMembershipDate(value: string) {
 
 export function validateCustomerImportRows(records: CustomerImportRecord[]): CustomerImportPreviewRow[] {
   const seen = new Set<string>()
-  return records.map(({ rowNumber, cells, columnMismatch, generatedSourceId }) => {
-    const preview = { rowNumber, cells, columnMismatch, generatedSourceId }
+  return records.map(({ rowNumber, cells, columnMismatch, generatedSourceId, mallRecords }) => {
+    const preview = { rowNumber, cells, columnMismatch, generatedSourceId, mallRecords }
     const trimmed = cells.map(cell => cell.trim())
     const [name, type, sourceLabel, suppliedId, contactName, phone, email, membershipNumber, membershipTier, status, membershipExpiresOn] = trimmed
     if (columnMismatch || (cells.length !== requiredHeaders.length && cells.length !== customerImportHeaders.length)) return { ...preview, error: '列数与模板表头不匹配。' }
@@ -114,7 +116,7 @@ export function validateCustomerImportRows(records: CustomerImportRecord[]): Cus
     const key = source + ':' + sourceCustomerId
     if (seen.has(key)) return { ...preview, error: '该来源的客户编号在本批次中重复。' }
     seen.add(key)
-    const details = { contactName: contactName || undefined, phone: phone || undefined, email: email || undefined,
+    const details = { ...(mallRecords ? { mallRecords } : {}), contactName: contactName || undefined, phone: phone || undefined, email: email || undefined,
       membershipNumber: membershipNumber || undefined, membershipTier: membershipTier || undefined, membershipStatus,
       membershipExpiresOn: membershipExpiresOn || undefined }
     const command = { rowNumber, name, customerType, source, sourceCustomerId }

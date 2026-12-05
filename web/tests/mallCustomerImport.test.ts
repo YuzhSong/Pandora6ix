@@ -1,0 +1,60 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { groupMallRows, mallHeaders, readMallWorkbook, readMallCsv, retainedCustomerHeaders } from '../src/data/mallCustomerImport.ts'
+import { canonicalCustomerGrants, customerGrantGroups } from '../src/data/customerVisibleFields.ts'
+import { validateCustomerImportRows } from '../src/data/customerImport.ts'
+import ExcelJS from 'exceljs'
+
+function row(number: number, order: string, phone = '13800000000') {
+  return { rowNumber: number, values: mallHeaders.map(header => ({ '用户名称': '会员甲', '订单编号': order, '手机号': phone, '会员到期日': '2027-12-31', '收货人': '收货甲', '收货地址': '示例地址', '实付金额': '19.90' })[header] ?? '') }
+}
+
+test('mall import retains all columns and groups only equal user and phone without assigning an employee', async () => {
+  const records = await groupMallRows([row(2, '000001'), row(3, '000002'), row(4, '000003', '13900000000')])
+  assert.equal(records.length, 2)
+  assert.equal(records[0].mallRecords?.length, 2)
+  assert.equal(records[0].mallRecords?.[0]['实付金额'], '19.90')
+  const preview = validateCustomerImportRows(records)
+  assert.ok(preview.every(value => value.command && !value.error))
+  assert.equal(preview[0].command?.ownerUserId, undefined)
+  assert.equal(preview[0].command?.details?.mallRecords?.[0]['订单编号'], '000001')
+  assert.equal((await groupMallRows([row(20, '000001')]))[0].cells[3], records[0].cells[3])
+})
+
+test('empty templates and conflicting duplicate orders fail instead of silently merging', async () => {
+  await assert.rejects(groupMallRows([{rowNumber: 2, values: mallHeaders.map(() => '')}]), /没有可导入/)
+  await assert.rejects(groupMallRows([row(2, 'A'), row(3, 'A', '13900000000')]), /内容冲突/)
+  await assert.rejects(groupMallRows([row(2, 'A', ''), row(3, 'B', '')]), /无法安全合并/)
+  assert.equal((await groupMallRows([row(2, 'A'), row(3, 'A')]))[0].mallRecords?.length, 1)
+})
+
+test('XLSX reader preserves text identifiers and ignores formatted empty rows', async () => {
+  const book = new ExcelJS.Workbook()
+  const sheet = book.addWorksheet('会员订单')
+  sheet.addRow([...mallHeaders])
+  sheet.addRow(row(2, '000001').values)
+  sheet.getCell('A338').font = {bold:true}
+  const records = await readMallWorkbook(await book.xlsx.writeBuffer() as ArrayBuffer)
+  assert.equal(records.length, 1)
+  assert.equal(records[0].mallRecords?.[0]['订单编号'], '000001')
+})
+
+test('teacher CSV supports the five retained fields without requiring technical source identifiers', async () => {
+  const headers = [...mallHeaders,...retainedCustomerHeaders]
+  const values = [...row(2,'000009').values,'个人','线上商城','000123','金卡','member@example.test']
+  const records = await readMallCsv(headers.join(',')+'\r\n'+values.join(','))
+  const [preview] = validateCustomerImportRows(records)
+  assert.equal(preview.error,undefined)
+  assert.equal(preview.command?.details?.membershipNumber,'000123')
+  assert.equal(preview.command?.details?.membershipTier,'金卡')
+  assert.equal(preview.command?.details?.email,'member@example.test')
+  assert.equal(preview.command?.customerType,'PERSONAL')
+  assert.equal(preview.command?.source,'MALL')
+})
+
+test('legacy duplicate grants become a single visible choice while retained fields remain assignable', () => {
+  assert.deepEqual(canonicalCustomerGrants(['phone','mall:手机号','mall:会员到期日','membershipExpiresOn','membershipNumber','email','mall:序号']),
+    ['phone','membershipExpiresOn','membershipNumber','email'])
+  const fields = customerGrantGroups.flatMap(group => group.fields.map(([key])=>key))
+  assert.equal(new Set(fields).size,fields.length)
+})

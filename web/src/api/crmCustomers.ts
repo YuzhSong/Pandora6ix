@@ -13,12 +13,18 @@ interface CrmCustomer {
   departmentId?: string | null
   orgUnitId?: string | null
   ownerName?: string | null
+  membershipTier?: string | null
+  membershipExpiresOn?: string | null
 }
 
 interface CrmCustomerPage {
   items: CrmCustomer[]
   nextCursor: string | null
+  membershipTiers?: string[]
 }
+
+export interface CustomerFilters { customerType: string; source: string; membershipTier: string; membershipExpiry: string; assignment: string }
+export const emptyCustomerFilters: CustomerFilters = {customerType:'',source:'',membershipTier:'',membershipExpiry:'',assignment:''}
 
 export const crmDetailFields = {
   contactName: '联系人',
@@ -43,7 +49,8 @@ export function parseCrmCustomerPage(data: unknown): CrmCustomerPage {
     (data.nextCursor !== null && (typeof data.nextCursor !== 'string' || !data.nextCursor))) throw invalid()
   const items = data.items.map((row: unknown): CrmCustomer => {
     if (!record(row)) throw invalid()
-    const { id, name, customerType, source, sourceCustomerId, createdAt, departmentId, orgUnitId, ownerName } = row
+    const { id, name, customerType, source, sourceCustomerId, createdAt, departmentId, orgUnitId, ownerName, membershipTier, membershipExpiresOn } = row
+    if ((membershipTier != null && typeof membershipTier !== 'string') || (membershipExpiresOn != null && typeof membershipExpiresOn !== 'string')) throw invalid()
     if (typeof id !== 'string' || !id || typeof name !== 'string' ||
       typeof customerType !== 'string' || !Object.hasOwn(customerTypes, customerType) ||
       typeof source !== 'string' || !Object.hasOwn(customerSources, source) ||
@@ -53,16 +60,19 @@ export function parseCrmCustomerPage(data: unknown): CrmCustomerPage {
       (ownerName != null && typeof ownerName !== 'string')) throw invalid()
     return { id, name, customerType: customerType as keyof typeof customerTypes, source: source as keyof typeof customerSources,
       sourceCustomerId, createdAt, ...(departmentId !== undefined ? { departmentId } : {}),
-      ...(orgUnitId !== undefined ? { orgUnitId } : {}), ...(ownerName !== undefined ? { ownerName } : {}) }
+      ...(orgUnitId !== undefined ? { orgUnitId } : {}), ...(ownerName !== undefined ? { ownerName } : {}),
+      ...(membershipTier !== undefined ? {membershipTier} : {}), ...(membershipExpiresOn !== undefined ? {membershipExpiresOn} : {}) }
   })
   if (new Set(items.map(item => item.id)).size !== items.length) throw invalid()
-  return { items, nextCursor: data.nextCursor }
+  if (data.membershipTiers !== undefined && (!Array.isArray(data.membershipTiers) || data.membershipTiers.some(value=>typeof value !== 'string'))) throw invalid()
+  return { items, nextCursor: data.nextCursor, ...(data.membershipTiers !== undefined ? {membershipTiers: data.membershipTiers as string[]} : {}) }
 }
 
-export async function readCrmCustomers(client: ReturnType<typeof createApiClient>, keyword: string, cursor: string | null, signal: AbortSignal, group?: string | { orgUnitId: string }) {
+export async function readCrmCustomers(client: ReturnType<typeof createApiClient>, keyword: string, cursor: string | null, signal: AbortSignal, group?: string | { orgUnitId: string }, filters?: CustomerFilters) {
   const params = new URLSearchParams({ limit: '20' })
   if (keyword) params.set('keyword', keyword)
   if (cursor) params.set('cursor', cursor)
+  if (filters) Object.entries(filters).forEach(([key,value])=>{if(value)params.set(key,value)})
   if (typeof group === 'string' && group) params.set('departmentId', group)
   if (typeof group === 'object') params.set('orgUnitId', group.orgUnitId)
   const page = parseCrmCustomerPage(await client.request<unknown>(`/crm/customers?${params}`, { signal }))
@@ -100,12 +110,15 @@ export async function readCrmDetails(client: ReturnType<typeof createApiClient>,
     throw new ApiError('客户详情格式不符合接口约定。', 200, 'INVALID_RESPONSE')
   }
   return { version, departmentId: departmentId ?? null, ownerUserId: ownerUserId ?? null, ownerName: ownerName ?? null,
+    visibleFields: Array.isArray(result.visibleFields) && result.visibleFields.every(item => typeof item === 'string') ? result.visibleFields as string[] : [],
+    serviceInstruction: typeof result.serviceInstruction === 'string' ? result.serviceInstruction : '',
+    mallRecords: Array.isArray(details.mallRecords) ? details.mallRecords as Record<string, string>[] : [],
     details: Object.fromEntries(keys.map(key => [key, details[key] ?? null])) as CrmDetails }
 }
 
-export async function changeCrmOwner(client: ReturnType<typeof createApiClient>, id: string, ownerUserId: string, expectedVersion: number) {
+export async function changeCrmOwner(client: ReturnType<typeof createApiClient>, id: string, ownerUserId: string | null, expectedVersion: number, visibleFields: string[] = [], serviceInstruction = '') {
   const result = await client.request<unknown>(`/crm/customers/${encodeURIComponent(id)}/owner`, {
-    method: 'PATCH', body: { ownerUserId, expectedVersion },
+    method: 'PATCH', body: { ownerUserId, expectedVersion, visibleFields, serviceInstruction },
   })
   if (!record(result) || result.id !== id || result.ownerUserId !== ownerUserId || result.version !== expectedVersion + 1) {
     throw new ApiError('负责人保存结果无法确认，请刷新客户档案核对。', 200, 'INVALID_RESPONSE')

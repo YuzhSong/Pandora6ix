@@ -662,6 +662,64 @@ class BusinessApiIntegrationTests {
     }
 
     @Test
+    void mallCustomerGrantsAreScopedRevocableAndSeparateFromRecording() throws Exception {
+        var profile = fields("rowNumber", 2, "name", "Member", "customerType", "PERSONAL", "source", "MALL", "sourceCustomerId", "mall-grants",
+                "details", fields("phone", "13800000000", "email", "secret@example.test", "mallRecords", List.of(fields("用户名称", "Member", "手机号", "13800000000", "收货地址", "private", "订单金额", "99.00"))));
+        profile.put("ownerUserId", employee);
+        request("POST", "/admin/crm/customer-imports", founderToken, fields("rows", List.of(profile)), 422);
+        profile.remove("ownerUserId");
+        request("POST", "/admin/crm/customer-imports", founderToken, fields("rows", List.of(profile)), 201);
+        var customer = items(request("GET", "/crm/customers", adminToken, null, 200)).getFirst();
+        String path = "/crm/customers/" + customer.get("id");
+        assertNull(customer.get("ownerUserId"));
+        request("GET", path, employeeToken, null, 404);
+        request("PATCH", path + "/owner", employeeToken, fields("expectedVersion", 0,"ownerUserId", employee), 403);
+        request("PATCH", path + "/owner", founderToken, fields("expectedVersion", 0,"ownerUserId", employee,"visibleFields", List.of("mallRecords")), 422);
+        request("PATCH", path + "/owner", founderToken, fields("expectedVersion", 0,"ownerUserId", employee,"visibleFields", List.of("phone","mall:收货地址"),"serviceInstruction","Deliver service"), 200);
+        var partial = request("GET", path, employeeToken, null, 200);
+        assertEquals(Set.of("id","name","serviceInstruction","details"), partial.keySet());
+        var details = (Map<?,?>) partial.get("details");
+        assertEquals(Set.of("phone","mallRecords"), details.keySet());
+        assertEquals(List.of(Map.of("收货地址","private")), details.get("mallRecords"));
+        assertFalse(items(request("GET", "/crm/customers", employeeToken, null, 200)).getFirst().containsKey("sourceCustomerId"));
+        request("GET", path, peerToken, null, 404);
+        request("GET", path + "/activities", employeeToken, null, 403);
+        request("GET", path + "/entitlements", employeeToken, null, 403);
+        request("PATCH", path + "/owner", adminToken, fields("expectedVersion", 0,"ownerUserId", peer), 409);
+        request("PATCH", path + "/owner", adminToken, fields("expectedVersion", 1,"ownerUserId", null), 200);
+        request("GET", path, employeeToken, null, 404);
+        assertTrue(items(request("GET", "/crm/customers", employeeToken, null, 200)).isEmpty());
+        assertTrue(((Map<?,?>) request("GET", path, founderToken, null, 200).get("details")).containsKey("email"));
+    }
+
+    @Test
+    void customerFiltersAreCombinedAcrossPagesAndCannotProbeHiddenEmployeeFields() throws Exception {
+        LocalDate today = LocalDate.now(java.time.ZoneId.of("Asia/Shanghai"));
+        String route = "/crm/customers";
+        var a = request("POST", route, adminToken, fields("name","Filter A","customerType","PERSONAL","source","MALL","sourceCustomerId","filter-a",
+                "details",fields("membershipTier","Gold","membershipExpiresOn",today.plusDays(5).toString())),201);
+        var b = request("POST", route, adminToken, fields("name","Filter B","customerType","ENTERPRISE","source","OFFLINE","sourceCustomerId","filter-b",
+                "details",fields("membershipTier","Silver","membershipExpiresOn",today.minusDays(1).toString())),201);
+        var c = request("POST", route, adminToken, fields("name","Filter C","customerType","PERSONAL","source","MALL","sourceCustomerId","filter-c",
+                "details",fields("membershipTier","Gold")),201);
+        request("PATCH",route+"/"+a.get("id")+"/owner",adminToken,fields("expectedVersion",0,"ownerUserId",employee),200);
+        var combined = request("GET",route+"?customerType=PERSONAL&source=MALL&membershipTier=Gold&membershipExpiry=EXPIRING&assignment=ASSIGNED",adminToken,null,200);
+        assertEquals(a.get("id"),items(combined).getFirst().get("id"));
+        assertEquals(1,items(combined).size());
+        assertEquals(List.of("Gold","Silver"),combined.get("membershipTiers"));
+        assertEquals(b.get("id"),items(request("GET",route+"?membershipExpiry=EXPIRED&assignment=UNASSIGNED",founderToken,null,200)).getFirst().get("id"));
+        assertEquals(c.get("id"),items(request("GET",route+"?membershipExpiry=NONE",adminToken,null,200)).getFirst().get("id"));
+        assertEquals(1,items(request("GET",route+"?membershipExpiry=ACTIVE",adminToken,null,200)).size());
+        var first = request("GET",route+"?membershipTier=Gold&limit=1",adminToken,null,200);
+        String cursor = str(first,"nextCursor");assertNotNull(cursor);
+        assertEquals(1,items(request("GET",route+"?membershipTier=Gold&limit=1&cursor="+cursor,adminToken,null,200)).size());
+        request("GET",route+"?membershipTier=Silver&cursor="+cursor,adminToken,null,422);
+        request("GET",route+"?source=UNKNOWN",adminToken,null,422);
+        request("GET",route+"?membershipExpiry=UNKNOWN",adminToken,null,422);
+        request("GET",route+"?membershipTier=Gold",employeeToken,null,403);
+    }
+
+    @Test
     void crmImportIsAtomicReadableAcrossClientsAndEnterpriseScoped() throws Exception {
         String imports = "/admin/crm/customer-imports";
         String customers = "/crm/customers";
@@ -672,8 +730,8 @@ class BusinessApiIntegrationTests {
                         "phone", "+86 13800000001", "email", "example@example.test", "membershipNumber", "00025",
                         "membershipTier", "Annual", "membershipStatus", "ACTIVE", "membershipExpiresOn", "2028-02-29"));
         var initial = fields("rows", List.of(first, second));
-        request("POST", imports, founderToken, initial, 403);
-        request("GET", customers, employeeToken, null, 403);
+        request("POST", imports, employeeToken, initial, 403);
+        assertTrue(items(request("GET", customers, employeeToken, null, 200)).isEmpty());
         request("GET", customers, null, null, 401);
         var receipt = request("POST", imports, adminToken, initial, 201);
         assertEquals(2, receipt.get("importedCount"));
@@ -688,7 +746,10 @@ class BusinessApiIntegrationTests {
         assertEquals("M-1023", member.get("sourceCustomerId"));
         String id = str(member, "id");
         var legacyDetail = new LinkedHashMap<>(request("GET", customers + "/" + id, adminToken, null, 200));
-        assertTrue(((Map<?, ?>) legacyDetail.remove("details")).values().stream().allMatch(Objects::isNull));
+        var legacyFields = (Map<?, ?>) legacyDetail.remove("details");
+        assertTrue(legacyFields.entrySet().stream().filter(entry -> !"mallRecords".equals(entry.getKey())).allMatch(entry -> entry.getValue() == null));
+        legacyDetail.remove("visibleFields");
+        legacyDetail.remove("serviceInstruction");
         assertEquals(member, legacyDetail);
         var enterpriseCustomer = items(request("GET", customers + "?keyword=B_0205", founderToken, null, 200)).getFirst();
         assertFalse(enterpriseCustomer.containsKey("details"));
@@ -697,10 +758,10 @@ class BusinessApiIntegrationTests {
         assertEquals("00025", importedDetails.get("membershipNumber"));
         assertEquals("2028-02-29", importedDetails.get("membershipExpiresOn"));
         assertEquals("example@example.test", importedDetails.get("email"));
-        request("GET", enterpriseCustomerPath, employeeToken, null, 403);
+        request("GET", enterpriseCustomerPath, employeeToken, null, 404);
         var rename = fields("expectedVersion", 0, "name", "Example updated enterprise", "customerType", "ENTERPRISE");
         assertEquals(importedDetails, request("PATCH", enterpriseCustomerPath, founderToken, rename, 200).get("details"));
-        request("GET", customers + "/" + id, managerToken, null, 403);
+        request("GET", customers + "/" + id, managerToken, null, 404);
         var search = request("GET", customers + "?limit=1&keyword=EXAMPLE", founderToken, null, 200);
         String searchCursor = str(search, "nextCursor");
         assertNotNull(searchCursor);
