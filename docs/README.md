@@ -1,5 +1,14 @@
 # Pandora 文档索引
 
+## 非功能需求与测试资料
+
+- [非功能需求与测试记录](NON_FUNCTIONAL_REQUIREMENTS.md)：全部非功能需求、测试结果与待测边界。
+- [性能基线与汇报提纲](testing/performance-2026-12-05/report.md)：不同任务规模的实测数据。
+- [高优先级测试证据](testing/nfr-2026-12-05/README.md)：权限、并发、弱网、恢复与稳定性结果。
+- [历史中期测试记录](midterm-testing/baseline.md)：尚未完成的历史测试，不代表当前验收通过。
+- [测试资料整理说明](testing/TEST_MATERIALS.md)：文件位置、历史修改恢复及基线说明。
+
+
 2026-10-09：每个主题目录仅保留下表指定的最新主文档，文件名沿用组长确认命名。本次在 backend-syz 同步 dev 后整理，提交 PR 到 dev。
 
 | 文件夹 | 最新主文档 |
