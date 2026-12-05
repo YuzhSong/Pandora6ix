@@ -1040,6 +1040,46 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "customerType",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "membershipTier",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "membershipExpiry",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "assignment",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -11812,28 +11852,6 @@
         ],
         "parameters": [],
         "responses": {
-          "201": {
-            "description": "Successful command/read; 201 task submission remains PENDING.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/EmploymentContractView"
-                    },
-                    "requestId": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "data",
-                    "requestId"
-                  ]
-                }
-              }
-            }
-          },
           "400": {
             "description": "Structured error; unavailable private objects use uniform 404.",
             "content": {
@@ -11914,7 +11932,9 @@
               }
             }
           }
-        }
+        },
+        "deprecated": true,
+        "description": "Disabled. First contracts must be created atomically through /admin/users/with-contract; these legacy routes return 422."
       }
     },
     "/crm/contracts/{id}": {
@@ -12146,7 +12166,8 @@
               }
             }
           }
-        }
+        },
+        "description": "Maintain an existing contract. employeeUserId must equal its saved owner and cannot be cleared or reassigned."
       }
     },
     "/crm/contracts/extract-word": {
@@ -12284,28 +12305,6 @@
         ],
         "parameters": [],
         "responses": {
-          "201": {
-            "description": "Successful command/read; 201 task submission remains PENDING.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/EmploymentContractView"
-                    },
-                    "requestId": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "data",
-                    "requestId"
-                  ]
-                }
-              }
-            }
-          },
           "400": {
             "description": "Structured error; unavailable private objects use uniform 404.",
             "content": {
@@ -12407,7 +12406,9 @@
               }
             }
           }
-        }
+        },
+        "deprecated": true,
+        "description": "Disabled. First contracts must be created atomically through /admin/users/with-contract; these legacy routes return 422."
       }
     },
     "/admin/users/with-contract": {
@@ -13376,15 +13377,45 @@
             "minimum": 0
           },
           "ownerUserId": {
-            "type": "string",
-            "minLength": 1,
-            "pattern": "\\S",
-            "maxLength": 36
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 36
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "visibleFields": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 40
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "serviceInstruction": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
-          "expectedVersion",
-          "ownerUserId"
+          "expectedVersion"
         ],
         "additionalProperties": false
       },
@@ -13613,6 +13644,23 @@
               {
                 "type": "string",
                 "maxLength": 10
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "mallRecords": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  }
+                },
+                "maxItems": 100
               },
               {
                 "type": "null"
@@ -19087,93 +19135,8 @@
                 "type": "null"
               }
             ]
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "customerType",
-          "source",
-          "sourceCustomerId",
-          "createdAt",
-          "version",
-          "departmentId",
-          "orgUnitId",
-          "ownerUserId",
-          "ownerName"
-        ]
-      },
-      "CrmCustomerDetail": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
           },
-          "name": {
-            "type": "string"
-          },
-          "customerType": {
-            "type": "string",
-            "enum": [
-              "PERSONAL",
-              "ENTERPRISE"
-            ]
-          },
-          "source": {
-            "type": "string",
-            "enum": [
-              "MALL",
-              "TICKETING",
-              "OFFLINE",
-              "OTHER"
-            ]
-          },
-          "sourceCustomerId": {
-            "type": "string"
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "version": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "departmentId": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "orgUnitId": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "ownerUserId": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "ownerName": {
+          "membershipTier": {
             "anyOf": [
               {
                 "type": "string"
@@ -19183,8 +19146,16 @@
               }
             ]
           },
-          "details": {
-            "$ref": "#/components/schemas/CrmProfileDetails"
+          "membershipExpiresOn": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -19199,7 +19170,180 @@
           "orgUnitId",
           "ownerUserId",
           "ownerName",
-          "details"
+          "membershipTier",
+          "membershipExpiresOn"
+        ]
+      },
+      "CrmCustomerDetail": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string"
+              },
+              "customerType": {
+                "type": "string",
+                "enum": [
+                  "PERSONAL",
+                  "ENTERPRISE"
+                ]
+              },
+              "source": {
+                "type": "string",
+                "enum": [
+                  "MALL",
+                  "TICKETING",
+                  "OFFLINE",
+                  "OTHER"
+                ]
+              },
+              "sourceCustomerId": {
+                "type": "string"
+              },
+              "createdAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "version": {
+                "type": "integer",
+                "format": "int64"
+              },
+              "departmentId": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "orgUnitId": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "ownerUserId": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "ownerName": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "membershipTier": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "membershipExpiresOn": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "details": {
+                "$ref": "#/components/schemas/CrmProfileDetails"
+              },
+              "visibleFields": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "serviceInstruction": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "customerType",
+              "source",
+              "sourceCustomerId",
+              "createdAt",
+              "version",
+              "departmentId",
+              "orgUnitId",
+              "ownerUserId",
+              "ownerName",
+              "membershipTier",
+              "membershipExpiresOn",
+              "details"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string"
+              },
+              "serviceInstruction": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "details": {
+                "$ref": "#/components/schemas/CrmProfileDetails"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "details"
+            ]
+          }
         ]
       },
       "CrmCustomerPage": {
@@ -19208,7 +19352,37 @@
           "items": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/CrmCustomer"
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/CrmCustomer"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "serviceInstruction": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name"
+                  ]
+                }
+              ]
             }
           },
           "nextCursor": {

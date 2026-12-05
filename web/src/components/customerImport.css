@@ -97,7 +97,6 @@ dialog.editor-dialog.crm-customer-dialog {
 }
 
 .crm-directory-toolbar,
-.crm-view-switch,
 .crm-department-editor {
   display: flex;
   flex-wrap: wrap;
@@ -114,19 +113,6 @@ dialog.editor-dialog.crm-customer-dialog {
   padding: 0;
   background: transparent;
   border: 0;
-}
-
-.crm-view-switch button[aria-pressed='true'] {
-  color: var(--text);
-  background: var(--surface-soft);
-  border-color: currentColor;
-  font-weight: 600;
-}
-
-.crm-department-groups {
-  display: grid;
-  gap: 10px;
-  padding: 0 24px 24px;
 }
 
 .crm-department-group {
@@ -168,11 +154,22 @@ dialog.editor-dialog.crm-customer-dialog {
   gap: 8px;
 }
 
-.crm-customer-pagination button {
+.crm-customer-pagination > button.button {
+  flex: 0 0 auto;
   width: auto;
-  padding-inline: 10px;
+  min-width: 0;
+  min-height: 38px;
+  height: auto;
+  padding: 8px 15px;
+  font-family: inherit;
+  font-size: calc(12px * var(--font-scale));
+  font-weight: 500;
+  line-height: normal;
   white-space: nowrap;
 }
+.crm-customer-pagination { display: flex; align-items: center; flex: 0 0 auto; gap: 14px; width: auto; min-width: 0; }
+.crm-customer-pagination > span { white-space: nowrap; font-size: calc(13px * var(--font-scale)); font-variant-numeric: tabular-nums; }
+.crm-customer-table + .table-footer, .personnel-table-scroll + .table-footer { flex-wrap: wrap; gap: 12px; }
 
 @media (max-width: 680px) {
   .customer-import-body {
@@ -180,6 +177,53 @@ dialog.editor-dialog.crm-customer-dialog {
   }
 }
 
+.customer-detail-heading, .customer-service-status, .allocation-presets { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.crm-customer-table .customer-header-filter { width: auto; min-width: 0; }
+.crm-customer-table .customer-header-filter .select-trigger { width: auto; max-width: 100%; min-height: 32px; height: auto; padding: 4px 0; border: 0; border-radius: 4px; background: transparent; box-shadow: none; color: inherit; font: inherit; gap: 6px; text-align: left; }
+.crm-customer-table .select-trigger > span { white-space: nowrap; }
+.crm-customer-table .select-trigger > svg { flex-shrink: 0; }
+.crm-customer-table .select-trigger:focus-visible { outline: 2px solid var(--action-text); outline-offset: 3px; }
+.crm-customer-table th[data-filtered='true'] { color: var(--action-text); font-weight: 600; }
+.crm-customer-table { min-width: 850px; }
+.crm-customer-table td[colspan] { white-space: normal; }
+.crm-customer-table .customer-tag { display: inline-flex; align-items: center; border: 1px solid transparent; }
+.customer-tag-blue { color: #385ca2; background: #eaf0ff; }
+.customer-tag-purple { color: #7653a2; background: #f2eafb; }
+.customer-tag-teal { color: #236879; background: #e7f4f7; }
+.customer-tag-amber { color: #95601c; background: #fff0dc; }
+.customer-tag-slate { color: #566579; background: #edf0f4; }
+.customer-tag-neutral { color: #78786b; background: #efeee7; }
+.customer-tag-green { color: #246b52; background: #e4f3ea; }
+html[data-theme='dark'] .customer-tag-blue { color: #b7ccff; background: #2a3a59; }
+html[data-theme='dark'] .customer-tag-purple { color: #d1baf0; background: #42334f; }
+html[data-theme='dark'] .customer-tag-teal { color: #aedbe5; background: #2d454b; }
+html[data-theme='dark'] .customer-tag-amber { color: #eec787; background: #4a3b26; }
+html[data-theme='dark'] .customer-tag-slate { color: #c1ccda; background: #343d49; }
+html[data-theme='dark'] .customer-tag-neutral { color: #cccbbf; background: #3c3c35; }
+html[data-theme='dark'] .customer-tag-green { color: #9bd7b7; background: #243e30; }
+.customer-detail-heading { justify-content: space-between; }
+.customer-profile-content { padding: 16px 8px; }
+.customer-profile-content h3 { margin: 0; font-size: 1rem; }
+.customer-service-status { margin-block: 16px; padding: 14px; border: 1px solid var(--border); border-radius: 10px; }
+.customer-service-status p { flex-basis: 100%; margin: 0; white-space: pre-wrap; }
+.customer-order, .customer-import-preview { margin-block: 12px; padding: 14px; border: 1px solid var(--border); border-radius: 10px; }
+.customer-order summary, .customer-import-preview summary, .customer-order-entry summary { cursor: pointer; font-weight: 500; }
+.customer-order summary > span { display: inline-block; margin-inline-end: 18px; }
+.customer-order dd { white-space: pre-wrap; overflow-wrap: anywhere; }
+dialog.editor-dialog.customer-allocation-dialog { width: min(780px, calc(100vw - 32px)); max-width: calc(100vw - 32px); padding: 0; }
+.customer-allocation-dialog .dialog-body { max-height: 65dvh; overflow-y: auto; }
+.customer-allocation-dialog h3 { margin: 20px 0 8px; }
+.allocation-recipient, .allocation-instruction { display: grid; gap: 8px; margin-bottom: 16px; }
+.allocation-instruction textarea { width: 100%; min-height: 90px; padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); font: inherit; resize: vertical; }
+.customer-allocation-dialog fieldset.allocation-grant-group { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-top: 16px; padding: 16px; border: 1px solid var(--border); border-radius: 10px; }
+.allocation-grant-group legend { padding-inline: 6px; font-weight: 600; }
+.customer-allocation-dialog .allocation-grant-group label { display: flex; flex-direction: row; gap: 10px; align-items: center; justify-content: flex-start; margin: 0; font-size: calc(14px * var(--font-scale)); line-height: 1.5; }
+.allocation-grant-group input[type="checkbox"] { width: 18px; height: 18px; min-height: 0; flex-shrink: 0; accent-color: var(--primary); }
+.allocation-summary { margin-bottom: 0; color: var(--muted); }
+.mall-import-table { width: max-content; min-width: 100%; border-collapse: collapse; }
+.mall-import-table th, .mall-import-table td { min-width: 120px; padding: 12px; border-bottom: 1px solid var(--border); white-space: pre-wrap; max-width: 320px; overflow-wrap: anywhere; }
+.customer-order-entry { margin-top: 16px; }
+.customer-order-entry .field-grid { margin-top: 16px; }
 @media (max-width: 440px) {
   .crm-customer-dialog .field-grid {
     grid-template-columns: minmax(0, 1fr);

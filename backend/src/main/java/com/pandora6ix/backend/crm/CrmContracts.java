@@ -203,7 +203,9 @@ class CrmContracts {
         } else {
             var row = db.entity("crm_employment_contract", actor.enterpriseId(), id);
             String previousEmployee = str(row, "employee_user_id");
-            boolean employeeChanged = !Objects.equals(employeeId, previousEmployee);
+            if (previousEmployee == null || !Objects.equals(employeeId, previousEmployee)) {
+                throw BusinessException.invalid("合同所属员工不可更换，请从该员工档案维护合同。");
+            }
             String signer = submittedField(input.signerName(), row, "signer_name");
             validateSigner(actor, employeeId, signer, previousEmployee);
             long version = expectedVersion(input.version());
@@ -215,7 +217,7 @@ class CrmContracts {
                     signer, submittedField(input.jobTitle(), row, "job_title"), submittedField(input.duties(), row, "duties"),
                     submittedField(input.workLocation(), row, "work_location"), submittedField(input.compensation(), row, "compensation"),
                     actor.enterpriseId(), id, version));
-            record(actor, id, "UPDATE", employeeChanged ? "变更合同关联账号" : "编辑合同", version, version + 1);
+            record(actor, id, "UPDATE", "编辑合同", version, version + 1);
         }
         return get(actor, id);
     }
@@ -259,6 +261,9 @@ class CrmContracts {
     public Map<String, Object> upload(Actor actor, String id, long requestedVersion, MultipartFile file) {
         actor.admin();
         var row = db.lock("crm_employment_contract", actor.enterpriseId(), id);
+        if (str(row, "employee_user_id") == null) {
+            throw BusinessException.invalid("该历史合同没有所属员工，暂不能维护附件。");
+        }
         BusinessException.checkVersion(requestedVersion == number(row, "version") ? 1 : 0);
         var saved = files.replace(file, str(row, "attachment_id"));
         BusinessException.checkVersion(db.update("""

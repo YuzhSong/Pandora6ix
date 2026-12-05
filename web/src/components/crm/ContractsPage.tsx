@@ -17,6 +17,7 @@ import { CrmDialog, Detail, Pagination, RecordForm, RecordTable, RequestState } 
 import './crm.css'
 
 const ContractPdfPreview = lazy(() => import('./ContractPdfPreview.tsx'))
+const ContractWordPreview = lazy(() => import('./ContractWordPreview.tsx'))
 const maxContractBytes = 10 * 1024 * 1024
 
 type Contract = Row & {
@@ -39,7 +40,7 @@ export function personnelContractImport(form: FormData): PersonnelContractImport
 }
 const columns = [
   { label: '合同', value: (row: Contract) => row.title },
-  { label: '签约人', value: (row: Contract) => <>{row.signerName || row.employeeName}{!row.employeeUserId && <small className="contract-link-state">待关联</small>}</> },
+  { label: '签约人', value: (row: Contract) => row.signerName || row.employeeName },
   { label: '岗位', value: (row: Contract) => row.jobTitle },
   { label: '归属部门', value: (row: Contract) => row.departmentName || '未分配部门' },
   { label: '开始日期', value: (row: Contract) => row.startDate },
@@ -63,28 +64,14 @@ function contractError(cause: unknown) {
   return errorMessage(cause)
 }
 
-async function saveContract(form: FormData, record?: Contract) {
-  const file = record ? null : selectedContract(form)
-  form.delete('file')
+async function saveContract(form: FormData, record: Contract) {
   const fields = Object.fromEntries(form)
-  if (!fields.employeeUserId && !String(fields.signerName ?? '').trim()) throw new Error('请填写签约人姓名或选择员工账号。')
+  if (!record.employeeUserId) throw new Error('该历史档案没有所属员工，暂不能编辑。')
   if (!fields.startDate || !fields.endDate) throw new Error('请选择合同开始日期和到期日期。')
   if (String(fields.endDate) < String(fields.startDate)) throw new Error('到期日期不能早于开始日期。')
-  try {
-    if (record) return await apiClient.request<Contract>(crmPath('contracts/' + record.id), { method: 'PUT', body: { ...fields, version: record.version } })
-    if (!file) return await apiClient.request<Contract>(crmPath('contracts'), { method: 'POST', body: fields })
-    const body = new FormData()
-    body.append('contract', new Blob([JSON.stringify(fields)], { type: 'application/json' }))
-    body.append('file', file)
-    const saved = await apiClient.request<Contract>(crmPath('contracts/with-attachment'), { method: 'POST', body })
-    if (!saved?.attachmentName) throw new ApiError('附件保存结果无法确认。', 201, 'INVALID_RESPONSE')
-    return saved
-  } catch (cause) {
-    if (cause instanceof ApiError && (cause.status === 0 || cause.status >= 500 || cause.code === 'INVALID_RESPONSE')) {
-      throw new Error('无法确认保存结果，请先在合同列表核对后再提交。')
-    }
-    throw new Error(contractError(cause))
-  }
+  return apiClient.request<Contract>(crmPath('contracts/' + record.id), {
+    method: 'PUT', body: { ...fields, employeeUserId: record.employeeUserId, version: record.version },
+  })
 }
 
 export function ContractsPage({ people, refresh, units, employeeId }: { people: ContractEmployee[]; refresh: unknown; units: OrgUnit[]; employeeId?: string }) {
@@ -94,7 +81,6 @@ export function ContractsPage({ people, refresh, units, employeeId }: { people: 
   const [view, setView] = useState<'list' | 'organization'>('list')
   const [revision, setRevision] = useState(0)
   const [selected, setSelected] = useState<string | null>(null)
-  const [adding, setAdding] = useState(false)
   const [editing, setEditing] = useState(false)
   const [savedRecord, setSavedRecord] = useState<Contract | null>(null)
   const [notice, setNotice] = useState('')
@@ -120,7 +106,6 @@ export function ContractsPage({ people, refresh, units, employeeId }: { people: 
   return <section className="panel contract-directory" aria-label="合同档案">
     {!employeeId && <div className="panel-heading">
       <h2>合同档案</h2>
-      <button className="button primary" onClick={() => setAdding(true)}><Icon name="plus" size={18} />新增合同</button>
     </div>}
     <div className="filters contract-directory-filters">
       {!employeeId && <label className="search-box"><Icon name="search" size={18} />
@@ -133,7 +118,6 @@ export function ContractsPage({ people, refresh, units, employeeId }: { people: 
         options={[{ value: '', label: '全部附件状态' }, { value: 'true', label: '已归档' }, { value: 'false', label: '未上传' }]}
         onChange={setAttachment} />
       {(search || expiry || attachment) && <button type="button" className="text-button" onClick={() => { setSearch(''); setExpiry(''); setAttachment('') }}>重置筛选</button>}
-      {employeeId && <button className="button primary" onClick={() => setAdding(true)}><Icon name="plus" size={16} />新增合同</button>}
     </div>
     {!employeeId && <div className="personnel-view-switch" role="group" aria-label="合同视图">
       <button type="button" className="button secondary" aria-pressed={view === 'list'} onClick={() => setView('list')}>列表</button>
@@ -145,7 +129,7 @@ export function ContractsPage({ people, refresh, units, employeeId }: { people: 
           <ContractList key={filterKey} query={query} expiry={expiry} attachment={attachment} refresh={key} orgUnitId={orgUnitId} onOpen={openContract} />} />
       </div>}
     {selected && <CrmDialog title="合同详情" wide onClose={() => openContract(null)}
-      headerAction={record && !editing && <button className="button secondary" type="button" onClick={() => { setNotice(''); setEditing(true) }}>{record.employeeUserId ? '编辑合同' : '编辑／关联账号'}</button>}>
+      headerAction={record?.employeeUserId && !editing && <button className="button secondary" type="button" onClick={() => { setNotice(''); setEditing(true) }}>编辑合同</button>}>
       <RequestState loading={!record} error={detail.error} />
       {record && <div className="contract-detail-layout">
         <div className="contract-detail-metadata">
@@ -154,9 +138,9 @@ export function ContractsPage({ people, refresh, units, employeeId }: { people: 
               setEditing(false)
               updateContract(saved, '合同信息已保存。')
             }}>
-            <ContractFields people={people} record={record} lockedEmployeeId={employeeId} />
+            <ContractFields people={people} record={record} lockedEmployeeId={record.employeeUserId ?? undefined} />
           </RecordForm> : <Detail values={[[ '合同', record.title ], [ '签约人', record.signerName || record.employeeName ],
-            [ '员工账号', record.employeeUserId ? (people.find(person => person.id === record.employeeUserId)?.loginName ?? record.employeeName) : '待关联' ],
+            [ '员工账号', record.employeeUserId ? (people.find(person => person.id === record.employeeUserId)?.loginName ?? record.employeeName) : '未记录' ],
             [ '归属部门', record.departmentName || '未分配部门' ],
             [ '开始日期', record.startDate ], [ '到期日期', record.endDate ],
             [ '到期状态', expiries[record.expiry] ], [ '岗位', record.jobTitle ], [ '工作地点', record.workLocation ],
@@ -170,15 +154,7 @@ export function ContractsPage({ people, refresh, units, employeeId }: { people: 
         }} />
       </div>}
     </CrmDialog>}
-    {adding && <RecordForm<Contract> path="contracts" title="新增合同" dialogClassName="contract-create-dialog"
-      onClose={() => setAdding(false)} onSaved={saved => {
-        setAdding(false)
-        setSelected(saved.id)
-        updateContract(saved, saved.attachmentName ? '合同已保存，合同附件已归档。' : '合同已保存。')
-      }}
-      save={form => { if (employeeId) personnelContractImport(form); return saveContract(form) }}>
-      <ContractFields people={people} lockedEmployeeId={employeeId} />
-    </RecordForm>}
+
   </section>
 }
 
@@ -204,7 +180,7 @@ function ContractList({ query, expiry, attachment, orgUnitId = '', refresh, onOp
 export function ContractFields({ people, record, lockedEmployeeId, creatingPerson = false, personnelName, personnelJobTitle, onPersonnelExtracted, onReadingChange }: {
   people: ContractEmployee[]; record?: Contract; lockedEmployeeId?: string; creatingPerson?: boolean; personnelName?: string; personnelJobTitle?: string; onPersonnelExtracted?: (values: ContractCandidates) => void; onReadingChange?: (reading: boolean) => void
 }) {
-  const [employee, setEmployee] = useState(lockedEmployeeId ?? record?.employeeUserId ?? '')
+  const [employee] = useState(lockedEmployeeId ?? record?.employeeUserId ?? '')
   const [start, setStart] = useState(record?.startDate ?? '')
   const [end, setEnd] = useState(record?.endDate ?? '')
   const [fields, setFields] = useState<ContractCandidates>(() => Object.fromEntries(
@@ -302,9 +278,7 @@ export function ContractFields({ people, record, lockedEmployeeId, creatingPerso
     <input type="hidden" name="employeeUserId" value={employee} />
     <input type="hidden" name="startDate" value={start} />
     <input type="hidden" name="endDate" value={end} />
-    {!creatingPerson && !lockedEmployeeId && <label>员工账号<Select label="员工账号" value={employee} onChange={setEmployee}
-      options={[{ value: '', label: '待关联（账号开通后可补选）' }, ...employeeOptions]} />
-    </label>}
+    {!creatingPerson && <label>员工账号<input readOnly value={employeeOptions.find(option => option.value === employee)?.label ?? '未记录'} /></label>}
     <label>开始日期<DatePicker label="开始日期" value={start} onChange={setStart} /></label>
     <label>到期日期<DatePicker label="到期日期" value={end} onChange={setEnd} /></label>
     {contractTextFields.slice(2).filter(({ key }) => key !== 'jobTitle' || personnelName === undefined).map(({ key, label, limit }) => {
@@ -393,15 +367,18 @@ function Attachment({ record, onRefresh }: { record: Contract; onRefresh: (messa
     {record.attachmentName ?
       <div className="contract-file-actions contract-attachment-actions">
         <span>{record.attachmentName}</span>
-        {/\.pdf$/i.test(record.attachmentName) && <button className="button secondary" type="button" aria-expanded={preview} disabled={busy} onClick={() => setPreview(open => !open)}>{preview ? '收起预览' : '预览 PDF'}</button>}
+        {/\.(pdf|docx?)$/i.test(record.attachmentName) && <button className="button secondary" type="button" aria-expanded={preview} disabled={busy} onClick={() => setPreview(open => !open)}>{preview ? '收起预览' : /\.pdf$/i.test(record.attachmentName) ? '预览 PDF' : '预览 Word'}</button>}
         <button className="button secondary" type="button" disabled={busy} onClick={() => void download()}>下载原文件</button>
       </div>
       : <p>尚未上传附件。</p>}
     <form className="crm-toolbar" onSubmit={event => void upload(event)}>
-      <ContractFilePicker disabled={busy} />
-      <button className="button primary" disabled={busy}>{busy ? '正在保存…' : record.attachmentName ? '保存替换附件' : '保存附件'}</button>
+      <ContractFilePicker disabled={busy || !record.employeeUserId} />
+      <button className="button primary" disabled={busy || !record.employeeUserId}>{busy ? '正在保存…' : record.attachmentName ? '保存替换附件' : '保存附件'}</button>
     </form>
     {error && <p role="alert" className="error-message">{error}</p>}
-    {preview && /\.pdf$/i.test(record.attachmentName ?? '') && <Suspense fallback={<p role="status">正在加载 PDF 预览…</p>}><ContractPdfPreview path={crmPath(path)} /></Suspense>}
+    {preview && <Suspense fallback={<p role="status">正在加载合同预览…</p>}>
+      {/\.pdf$/i.test(record.attachmentName ?? '') && <ContractPdfPreview key={record.id + ':' + record.version} path={crmPath(path)} />}
+      {/\.docx?$/i.test(record.attachmentName ?? '') && <ContractWordPreview key={record.id + ':' + record.version} path={crmPath(path)} name={record.attachmentName!} />}
+    </Suspense>}
   </section>
 }
