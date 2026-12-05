@@ -33,8 +33,12 @@ public class CrmCustomerController {
     @GetMapping("/crm/customers")
     public Object list(@RequestParam(required = false) String cursor, @RequestParam(defaultValue = "20") int limit,
             @RequestParam(required = false) String keyword, @RequestParam(required = false) String departmentId,
-            @RequestParam(required = false) String orgUnitId) {
-        return customers.list(identity.current(), cursor, limit, keyword, departmentId, orgUnitId);
+            @RequestParam(required = false) String orgUnitId,
+            @RequestParam(required = false) String customerType, @RequestParam(required = false) String source,
+            @RequestParam(required = false) String membershipTier, @RequestParam(required = false) String membershipExpiry,
+            @RequestParam(required = false) String assignment) {
+        return customers.list(identity.current(), cursor, limit, keyword, departmentId, orgUnitId,
+                customerType, source, membershipTier, membershipExpiry, assignment);
     }
 
     @GetMapping("/crm/customers/{id}")

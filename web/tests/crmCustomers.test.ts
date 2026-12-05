@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createApiClient } from '../src/api/client.ts'
-import { createCrmCustomer, parseCrmCustomerPage, readCrmCustomers } from '../src/api/crmCustomers.ts'
+import { createCrmCustomer, emptyCustomerFilters, parseCrmCustomerPage, readCrmCustomers } from '../src/api/crmCustomers.ts'
 
 const customer = {
   id: 'customer-id',
@@ -11,6 +11,18 @@ const customer = {
   sourceCustomerId: 'B-1',
   createdAt: '2026-12-01T08:30:00Z',
 }
+
+test('customer filters accompany every paged request and preserve server membership facets', async () => {
+  const filters = {...emptyCustomerFilters, customerType:'ENTERPRISE',source:'OFFLINE',membershipTier:'金卡',membershipExpiry:'EXPIRING',assignment:'ASSIGNED'}
+  const client = createApiClient({baseUrl:'/api/v1',fetcher:async input=>{
+    const params = new URL(String(input),'http://localhost').searchParams
+    for (const [key,value] of Object.entries(filters)) assert.equal(params.get(key),value)
+    assert.equal(params.get('cursor'),'opaque')
+    return Response.json({data:{items:[customer],nextCursor:null,membershipTiers:['金卡','银卡']}})
+  }})
+  const result = await readCrmCustomers(client,'', 'opaque',new AbortController().signal,undefined,filters)
+  assert.deepEqual(result.membershipTiers,['金卡','银卡'])
+})
 
 test('customer list accepts a valid batch of records and preserves its opaque cursor', () => {
   assert.deepEqual(parseCrmCustomerPage({ items: [customer], nextCursor: 'opaque' }), { items: [customer], nextCursor: 'opaque' })
