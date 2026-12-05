@@ -51,14 +51,16 @@ class CrmContractController {
     @PostMapping("/crm/contracts")
     @ResponseStatus(HttpStatus.CREATED)
     public Map<String,Object> create(@Valid @RequestBody Contracts.EmploymentContract input) {
-        return contracts.save(identities.current(), null, input);
+        identities.current().admin();
+        throw com.pandora6ix.backend.api.BusinessException.invalid("请在创建员工账号时导入合同，合同管理仅用于维护已有合同。");
     }
 
     @PostMapping(value = "/crm/contracts/with-attachment", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
     public Map<String,Object> createWithAttachment(@Valid @RequestPart("contract") Contracts.EmploymentContract input,
             @RequestPart("file") MultipartFile file) {
-        return contracts.createWithAttachment(identities.current(), input, file);
+        identities.current().admin();
+        throw com.pandora6ix.backend.api.BusinessException.invalid("请在创建员工账号时导入合同，合同管理仅用于维护已有合同。");
     }
 
     @PostMapping(value = "/admin/users/with-contract", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)

@@ -30,6 +30,13 @@ import java.util.Map;
 @ActiveProfiles("dev2")
 @AutoConfigureMockMvc
 class CrmIntegrationTests {
+    @Autowired org.springframework.context.ApplicationContext contractContext;
+    private tools.jackson.databind.JsonNode existingContract(Map<String,Object> input) throws Exception {
+        var actor = new com.pandora6ix.backend.service.IdentityService.Actor(admin.id(), enterprise, null, java.util.Set.of("ADMIN"), "fixture");
+        var command = json.readValue(json.writeValueAsBytes(input), com.pandora6ix.backend.api.Contracts.EmploymentContract.class);
+        Map<String,Object> saved = org.springframework.test.util.ReflectionTestUtils.invokeMethod(contractContext.getBean("crmContracts"), "save", actor, null, command);
+        return request("GET", "/crm/contracts/" + saved.get("id"), admin, null, 200);
+    }
     @Autowired BusinessDb db;
     @Autowired MockMvc mvc;
     @Autowired JsonMapper json;
@@ -131,7 +138,7 @@ class CrmIntegrationTests {
         String route = "/crm/contracts";
         var input = fields("employeeUserId", employee.id(), "title", "Fictional employment",
                 "startDate", today.minusMonths(2), "endDate", today.plusDays(30), "notes", "Private notes");
-        var contract = request("POST", route, admin, input, 201);
+        var contract = existingContract(input);
         String path = route + "/" + contract.get("id").asString();
         assertEquals("EXPIRING", contract.get("expiry").asString());
         assertEquals(1, request("GET", route + "?expiry=EXPIRING", admin, null, 200).size());
@@ -139,7 +146,7 @@ class CrmIntegrationTests {
         request("GET", path, peer, null, 404);
         request("GET", path, outsider, null, 404);
         request("POST", route, peer, input, 403);
-        request("POST", route, outsider, input, 404);
+        request("POST", route, outsider, input, 422);
         String attachment = "/api/v1" + path + "/attachment";
         byte[] pdf = "%PDF-1.4\n%%EOF\n".getBytes(java.nio.charset.StandardCharsets.US_ASCII);
         var file = new org.springframework.mock.web.MockMultipartFile("file", "fictional.pdf", "application/pdf", pdf);
@@ -210,9 +217,9 @@ class CrmIntegrationTests {
         request("GET", people + "/" + employee.id(), outsider, null, 404);
         request("GET", people, null, null, 401);
 
-        String contractId = request("POST", "/crm/contracts", admin, fields(
+        String contractId = existingContract(fields(
                 "employeeUserId", employee.id(), "title", "Mobile fixture",
-                "startDate", "2020-01-01", "endDate", "2021-01-01", "notes", "Administrative notes"), 201)
+                "startDate", "2020-01-01", "endDate", "2021-01-01", "notes", "Administrative notes"))
                 .get("id").asString();
         byte[] pdf = "%PDF-1.4\n%%EOF\n".getBytes(java.nio.charset.StandardCharsets.US_ASCII);
         var file = new org.springframework.mock.web.MockMultipartFile("file", "mobile.pdf", "application/pdf", pdf);

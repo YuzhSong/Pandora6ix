@@ -104,7 +104,7 @@ export function RecordTable<T extends Row>({ columns, rows, onOpen, directory = 
 }) {
   if (directory && !rows.length) return <div className="empty-state" role="status"><p>没有符合条件的合同。</p></div>
   if (!rows.length) return <p className="crm-empty">没有符合条件的记录。</p>
-  return <div className={directory ? 'personnel-table-scroll' : 'crm-table'}><table className={directory ? 'personnel-table' : undefined}>
+  return <div className={directory ? 'personnel-table-scroll' : 'crm-table'} {...(directory ? { tabIndex: 0, role: 'region', 'aria-label': '合同列表，可横向滚动' } : {})}><table className={directory ? 'personnel-table' : undefined}>
     <thead><tr>{columns.map(column => <th key={column.label} scope="col">{column.label}</th>)}{onOpen && <th scope="col">操作</th>}</tr></thead>
     <tbody>{rows.map(row => <tr key={row.id}>
       {columns.map(column => <td key={column.label}>{column.value(row) ?? '—'}</td>)}

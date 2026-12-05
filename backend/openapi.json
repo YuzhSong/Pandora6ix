@@ -11812,28 +11812,6 @@
         ],
         "parameters": [],
         "responses": {
-          "201": {
-            "description": "Successful command/read; 201 task submission remains PENDING.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/EmploymentContractView"
-                    },
-                    "requestId": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "data",
-                    "requestId"
-                  ]
-                }
-              }
-            }
-          },
           "400": {
             "description": "Structured error; unavailable private objects use uniform 404.",
             "content": {
@@ -11914,7 +11892,9 @@
               }
             }
           }
-        }
+        },
+        "deprecated": true,
+        "description": "Disabled. First contracts must be created atomically through /admin/users/with-contract; these legacy routes return 422."
       }
     },
     "/crm/contracts/{id}": {
@@ -12146,7 +12126,8 @@
               }
             }
           }
-        }
+        },
+        "description": "Maintain an existing contract. employeeUserId must equal its saved owner and cannot be cleared or reassigned."
       }
     },
     "/crm/contracts/extract-word": {
@@ -12284,28 +12265,6 @@
         ],
         "parameters": [],
         "responses": {
-          "201": {
-            "description": "Successful command/read; 201 task submission remains PENDING.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/EmploymentContractView"
-                    },
-                    "requestId": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "data",
-                    "requestId"
-                  ]
-                }
-              }
-            }
-          },
           "400": {
             "description": "Structured error; unavailable private objects use uniform 404.",
             "content": {
@@ -12407,7 +12366,9 @@
               }
             }
           }
-        }
+        },
+        "deprecated": true,
+        "description": "Disabled. First contracts must be created atomically through /admin/users/with-contract; these legacy routes return 422."
       }
     },
     "/admin/users/with-contract": {

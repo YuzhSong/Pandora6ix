@@ -457,6 +457,12 @@ def generate():
                 operation["description"] = "Business managers only. Read the telephone of one active member in the caller's existing enterprise and management scope. Unavailable members use uniform 404. Candidate lists never expose phone numbers."
             for error in errors:
                 operation["responses"][str(error)] = {"description": "Structured error; unavailable private objects use uniform 404.", "content": {"application/json": {"schema": ref("Error")}}}
+            if verb == "POST" and path in {"/crm/contracts", "/crm/contracts/with-attachment"}:
+                operation["deprecated"] = True
+                operation["description"] = "Disabled. First contracts must be created atomically through /admin/users/with-contract; these legacy routes return 422."
+                operation["responses"].pop(status_code, None)
+            if verb == "PUT" and path == "/crm/contracts/{id}":
+                operation["description"] = "Maintain an existing contract. employeeUserId must equal its saved owner and cannot be cleared or reassigned."
             document["paths"].setdefault(path, {})[verb.lower()] = operation
             count += 1
     # 4 = 无响应体的命令数（退出/改密/删除组织/设置头像）

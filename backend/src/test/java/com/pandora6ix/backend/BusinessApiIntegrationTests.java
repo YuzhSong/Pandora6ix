@@ -25,6 +25,16 @@ import java.util.concurrent.*;
 @SpringBootTest
 @AutoConfigureMockMvc
 class BusinessApiIntegrationTests {
+    // Seed a legacy, already-owned contract; maintenance tests do not use disabled creation endpoints.
+    @Autowired org.springframework.context.ApplicationContext contractContext;
+    private Map<String,Object> existingContract(Map<String,Object> input) throws Exception {
+        var actor = new com.pandora6ix.backend.service.IdentityService.Actor(admin, enterprise, root, Set.of("ADMIN"), "fixture");
+        var command = json.readValue(json.writeValueAsBytes(input), com.pandora6ix.backend.api.Contracts.EmploymentContract.class);
+        Map<String,Object> saved = org.springframework.test.util.ReflectionTestUtils.invokeMethod(
+                contractContext.getBean("crmContracts"), "save", actor, null, command);
+        return request("GET", "/crm/contracts/" + saved.get("id"), adminToken, null, 200);
+    }
+
     @Autowired MockMvc mvc;
     @Autowired JsonMapper json;
     @Autowired BusinessDb db;
@@ -839,15 +849,15 @@ class BusinessApiIntegrationTests {
     void employmentContractsGroupTeamMembersUnderTheirDepartmentAndKeepPermissions() throws Exception {
         String route = "/crm/contracts";
         var input = fields("employeeUserId", employee, "title", "Team contract", "startDate", today, "endDate", today.plusDays(10));
-        var teamContract = request("POST", route, adminToken, input, 201);
+        var teamContract = existingContract(input);
         assertEquals(department, teamContract.get("departmentId"));
         input.put("employeeUserId", manager);
         input.put("title", "Direct department contract");
         input.put("endDate", today.plusDays(60));
-        assertEquals(department, request("POST", route, adminToken, input, 201).get("departmentId"));
+        assertEquals(department, existingContract(input).get("departmentId"));
         input.put("employeeUserId", admin);
         input.put("title", "Unassigned contract");
-        var initiallyUnassigned = request("POST", route, adminToken, input, 201);
+        var initiallyUnassigned = existingContract(input);
         assertNull(initiallyUnassigned.get("departmentId"));
 
         var group = raw("GET", route + "?departmentId=" + department, adminToken, null);
@@ -874,18 +884,12 @@ class BusinessApiIntegrationTests {
         String movedId = str(teamContract, "id");
         input.put("title", teamContract.get("title"));
         input.put("version", 0);
-        var moved = request("PUT", route + "/" + movedId, adminToken, input, 200);
-        assertEquals(admin, moved.get("employeeUserId"));
-        assertNull(moved.get("departmentId"));
-        assertEquals(1, json.readTree(raw("GET", route + "?departmentId=" + department, adminToken, null).body()).path("data").size());
-        var updatedUnassigned = json.readTree(raw("GET", route + "?departmentId=unassigned", adminToken, null).body()).path("data");
-        assertEquals(2, updatedUnassigned.size());
-        assertEquals(Set.of(movedId, str(initiallyUnassigned, "id")),
-                Set.of(updatedUnassigned.get(0).path("id").asString(), updatedUnassigned.get(1).path("id").asString()));
+        request("PUT", route + "/" + movedId, adminToken, input, 422);
+        assertEquals(employee, request("GET", route + "/" + movedId, adminToken, null, 200).get("employeeUserId"));
         input.remove("version");
         input.put("employeeUserId", founder);
         input.put("title", "Company contract");
-        var companyContract = request("POST", route, adminToken, input, 201);
+        var companyContract = existingContract(input);
         assertEquals(root, companyContract.get("orgUnitId"));
         var companyGroup = json.readTree(raw("GET", route + "?orgUnitId=" + root + "&q=founder", adminToken, null).body()).path("data");
         assertEquals(1, companyGroup.size());
@@ -908,17 +912,10 @@ class BusinessApiIntegrationTests {
         assertTrue(db.rows("SELECT id FROM crm_employment_contract WHERE enterprise_id=?", enterprise).isEmpty());
         assertTrue(db.rows("SELECT id FROM operation_log WHERE enterprise_id=? AND object_type='EMPLOYMENT_CONTRACT'", enterprise).isEmpty());
 
-        var saved = mvc.perform(MockMvcRequestBuilders.multipart(path).file(metadata).file(file).header("Authorization", "Bearer " + adminToken))
-                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isCreated())
-                .andReturn().getResponse();
-        var data = json.readTree(saved.getContentAsString()).path("data");
-        assertEquals("agreement.pdf", data.path("attachmentName").asString());
-        String id = data.path("id").asString();
-        assertEquals("agreement.pdf", request("GET", route + "/" + id, adminToken, null, 200).get("attachmentName"));
-        var downloaded = mvc.perform(MockMvcRequestBuilders.get("/api/v1" + route + "/" + id + "/attachment")
-                .header("Authorization", "Bearer " + adminToken)).andReturn().getResponse();
-        assertEquals(200, downloaded.getStatus());
-        assertArrayEquals(pdf, downloaded.getContentAsByteArray());
+        mvc.perform(MockMvcRequestBuilders.multipart(path).file(metadata).file(file).header("Authorization", "Bearer " + adminToken))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isUnprocessableContent());
+        request("POST", route, adminToken, input, 422);
+        assertTrue(db.rows("SELECT id FROM crm_employment_contract WHERE enterprise_id=?", enterprise).isEmpty());
     }
 
     @Test
@@ -940,14 +937,11 @@ class BusinessApiIntegrationTests {
                 .andReturn().getResponse();
         assertTrue(json.readTree(extracted.getContentAsString()).path("data").path("text").asString().contains("编制报告"));
         var input = fields("employeeUserId", employee, "title", "Word合同", "startDate", today, "endDate", today.plusYears(1));
-        var part = new org.springframework.mock.web.MockMultipartFile("contract", "", "application/json", json.writeValueAsBytes(input));
-        var saved = mvc.perform(MockMvcRequestBuilders.multipart("/api/v1/crm/contracts/with-attachment")
-                .file(word).file(part).header("Authorization", "Bearer " + adminToken))
-                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isCreated())
-                .andReturn().getResponse();
-        String id = json.readTree(saved.getContentAsString()).path("data").path("id").asString();
-        var missing = request("POST", "/crm/contracts", adminToken,
-                fields("title", "附件待补齐", "signerName", "待入职签约人", "startDate", today, "endDate", today.plusYears(1)), 201);
+        String id = str(existingContract(input), "id");
+        mvc.perform(MockMvcRequestBuilders.multipart(org.springframework.http.HttpMethod.PUT, "/api/v1/crm/contracts/" + id + "/attachment")
+                .file(word).param("version", "0").header("Authorization", "Bearer " + adminToken))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk());
+        var missing = existingContract(fields("employeeUserId", peer, "title", "附件待补齐", "signerName", "待入职签约人", "startDate", today, "endDate", today.plusYears(1)));
         var filtered = json.readTree(raw("GET", "/crm/contracts?q=附件待补齐&hasAttachment=false", adminToken, null).body()).path("data");
         assertEquals(1, filtered.size());
         assertEquals(missing.get("id"), filtered.get(0).path("id").asString());
@@ -998,47 +992,20 @@ class BusinessApiIntegrationTests {
     }
 
     @Test
-    void contractCanBeArchivedBeforeAccountAndLinkedWithoutLosingSignerOrAttachment() throws Exception {
-        String route = "/crm/contracts";
-        var input = fields("title", "劳务协议", "startDate", today, "endDate", today.plusYears(1),
-                "signerName", "林青", "jobTitle", "运营顾问", "duties", "编制业务报告",
-                "workLocation", "杭州市", "compensation", "每月结算");
-        var pdf = "%PDF-1.4\n%%EOF\n".getBytes(java.nio.charset.StandardCharsets.US_ASCII);
-        var file = new org.springframework.mock.web.MockMultipartFile("file", "signed.pdf", "application/pdf", pdf);
-        var contractPart = new org.springframework.mock.web.MockMultipartFile(
-                "contract", "", "application/json", json.writeValueAsBytes(input));
-        var archived = mvc.perform(MockMvcRequestBuilders.multipart("/api/v1" + route + "/with-attachment")
-                .file(file).file(contractPart).header("Authorization", "Bearer " + adminToken))
-                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isCreated())
-                .andReturn().getResponse();
-        var data = json.readTree(archived.getContentAsString()).path("data");
-        String id = data.path("id").asString();
-        String detail = route + "/" + id;
-        assertTrue(data.path("employeeUserId").isNull());
-        assertEquals("编制业务报告", data.path("duties").asString());
-        assertEquals(id, json.readTree(raw("GET", route + "?orgUnitId=unassigned&q=林青", adminToken, null).body())
-                .path("data").get(0).path("id").asString());
-        assertEquals(0, json.readTree(raw("GET", route, employeeToken, null).body()).path("data").size());
-        request("GET", detail, employeeToken, null, 404);
-        String attachment = "/api/v1" + detail + "/attachment";
-        assertEquals(404, mvc.perform(MockMvcRequestBuilders.get(attachment)
-                .header("Authorization", "Bearer " + employeeToken)).andReturn().getResponse().getStatus());
-
-        input.keySet().removeAll(Set.of("signerName", "jobTitle", "duties", "workLocation", "compensation"));
+    void orphanContractsCannotBeCreatedOrLinkedByMaintenance() throws Exception {
+        var input = fields("title", "Unlinked", "signerName", "Fixture", "startDate", today, "endDate", today.plusYears(1));
+        request("POST", "/crm/contracts", adminToken, input, 422);
+        var old = existingContract(input);
         input.put("employeeUserId", employee);
-        input.put("version", data.path("version").asLong());
-        var linked = request("PUT", detail, adminToken, input, 200);
-        assertEquals(employee, linked.get("employeeUserId"));
-        assertEquals("林青", linked.get("signerName"));
-        assertEquals("运营顾问", linked.get("jobTitle"));
-        assertEquals("编制业务报告", linked.get("duties"));
-        assertEquals("杭州市", linked.get("workLocation"));
-        assertEquals("每月结算", linked.get("compensation"));
-        assertEquals("signed.pdf", linked.get("attachmentName"));
-        assertEquals(linked, request("GET", detail, employeeToken, null, 200));
-        assertArrayEquals(pdf, mvc.perform(MockMvcRequestBuilders.get(attachment)
-                .header("Authorization", "Bearer " + employeeToken)).andReturn().getResponse().getContentAsByteArray());
-        request("GET", detail, peerToken, null, 404);
+        input.put("version", 0);
+        request("PUT", "/crm/contracts/" + old.get("id"), adminToken, input, 422);
+        var file = new org.springframework.mock.web.MockMultipartFile("file", "orphan.pdf", "application/pdf",
+                "%PDF-1.4\n%%EOF\n".getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+        mvc.perform(MockMvcRequestBuilders.multipart(org.springframework.http.HttpMethod.PUT,
+                        "/api/v1/crm/contracts/" + old.get("id") + "/attachment")
+                .file(file).param("version", "0").header("Authorization", "Bearer " + adminToken))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isUnprocessableContent());
+        assertNull(request("GET", "/crm/contracts/" + old.get("id"), adminToken, null, 200).get("employeeUserId"));
     }
 
     @Test
@@ -1047,7 +1014,7 @@ class BusinessApiIntegrationTests {
         var input = fields("employeeUserId", employee, "title", "Fictional contract", "startDate", today.minusMonths(6),
                 "endDate", today.plusDays(30), "notes", "Fictional confidential notes");
         request("POST", route, employeeToken, input, 403);
-        var contract = request("POST", route, adminToken, input, 201, "X-Client-Source", "WEB");
+        var contract = existingContract(input);
         String path = route + "/" + str(contract, "id");
         assertEquals("EXPIRING", contract.get("expiry"));
         assertEquals(contract, request("GET", path, employeeToken, null, 200));
@@ -1100,22 +1067,13 @@ class BusinessApiIntegrationTests {
                 201, "X-Bootstrap-Token", "integration-tests-only-bootstrap");
         String foreignEmployee = str(otherCompany, "adminUserId");
         input.put("employeeUserId", foreignEmployee);
-        request("PUT", path, adminToken, input, 404);
-        assertEquals(employee, request("GET", path, employeeToken, null, 200).get("employeeUserId"));
+        request("PUT", path, adminToken, input, 422);
         input.put("employeeUserId", peer);
-        var reassigned = request("PUT", path, adminToken, input, 200);
-        assertEquals(peer, reassigned.get("employeeUserId"));
-        assertEquals("fictional.pdf", reassigned.get("attachmentName"));
-        input.put("employeeUserId", employee);
-        request("PUT", path, adminToken, input, 409);
-        request("GET", path, employeeToken, null, 404);
-        assertEquals(reassigned, request("GET", path, peerToken, null, 200));
-        assertEquals(404, mvc.perform(MockMvcRequestBuilders.get(attachment).header("Authorization", "Bearer " + employeeToken))
-                .andReturn().getResponse().getStatus());
-        var reassignedPdf = mvc.perform(MockMvcRequestBuilders.get(attachment).header("Authorization", "Bearer " + peerToken))
-                .andReturn().getResponse();
-        assertEquals(200, reassignedPdf.getStatus());
-        assertArrayEquals(pdf, reassignedPdf.getContentAsByteArray());
+        request("PUT", path, adminToken, input, 422);
+        assertEquals(employee, request("GET", path, employeeToken, null, 200).get("employeeUserId"));
+        request("GET", path, peerToken, null, 404);
+        assertArrayEquals(pdf, mvc.perform(MockMvcRequestBuilders.get(attachment).header("Authorization", "Bearer " + employeeToken))
+                .andReturn().getResponse().getContentAsByteArray());
     }
 
     @Test
