@@ -1,5 +1,7 @@
 # Pandora 文档索引
 
+- [当前 Web CRM 客户服务设计](CRM_SERVICE_WORKSPACE.md)：当前模式的客户跟进、业务时间轴、授权与页面方案；dev2 为废弃历史版本。
+
 ## 非功能需求与测试资料
 
 - [非功能需求与测试记录](NON_FUNCTIONAL_REQUIREMENTS.md)：全部非功能需求、测试结果与待测边界。

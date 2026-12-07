@@ -58,3 +58,17 @@ test('legacy duplicate grants become a single visible choice while retained fiel
   const fields = customerGrantGroups.flatMap(group => group.fields.map(([key])=>key))
   assert.equal(new Set(fields).size,fields.length)
 })
+import { appendMallOrders } from '../src/data/mallCustomerImport.ts'
+
+test('appending mall orders preserves history, skips identical numbers and rejects conflicts', () => {
+  const existing=[{'订单编号':'O-01','商品信息':'年卡','订单金额':'99','会员备注':'旧备注'}]
+  const same={'订单编号':'O-01','商品信息':'年卡','订单金额':'99','会员备注':'更新后的会员备注'}
+  const fresh={'订单编号':'O-02','商品信息':'活动门票','订单金额':'29'}
+  const result=appendMallOrders(existing,[same,fresh])
+  assert.equal(result.added,1);assert.equal(result.skipped,1)
+  assert.deepEqual(result.records,[existing[0],fresh]);assert.equal(existing.length,1)
+  assert.throws(()=>appendMallOrders(existing,[{...same,'订单金额':'100'}]),/内容不同/)
+  assert.throws(()=>appendMallOrders(existing,[{'商品信息':'无编号'}]),/订单编号不能为空/)
+  const hundred=Array.from({length:100},(_,i)=>({'订单编号':`O-${i}`}))
+  assert.throws(()=>appendMallOrders(hundred,[{'订单编号':'NEW'}]),/100 条/)
+})

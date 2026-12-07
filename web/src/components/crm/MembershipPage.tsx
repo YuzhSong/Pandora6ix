@@ -1,3 +1,4 @@
+import { DateField } from '../DateTimeField.tsx'
 import { useDeferredValue, useMemo, useState } from 'react'
 import { crmPath, useCrmQuery } from './api.ts'
 import type { Labels, Row } from './api.ts'
@@ -92,8 +93,8 @@ export function MembershipPage({ refresh }: { refresh: unknown }) {
       values={form => ({ ...Object.fromEntries(form), customerId: editor.current?.customerId ?? form.get('customerId') })}>
       {editor.current ? <p className="crm-wide">客户 · {editor.current.customerName}</p> : <CustomerPicker />}
       <label className="crm-wide">会员类型<input name="membershipType" required maxLength={80} defaultValue={editor.current?.membershipType} /></label>
-      <label>开始日期<input name="startDate" type="date" required defaultValue={editor.current?.startDate} /></label>
-      <label>到期日期<input name="endDate" type="date" required defaultValue={editor.current?.endDate} /></label>
+      <label>开始日期<DateField label="开始日期" name="startDate" required defaultValue={editor.current?.startDate} /></label>
+      <label>到期日期<DateField label="到期日期" name="endDate" required defaultValue={editor.current?.endDate} /></label>
     </RecordForm>}
     {editor?.type === 'benefit' && benefitsPath && <RecordForm path={benefitsPath} current={editor.current}
       title={editor.current ? '编辑权益' : '新增权益'} onClose={() => setEditor(null)} onSaved={benefit => {
@@ -105,7 +106,7 @@ export function MembershipPage({ refresh }: { refresh: unknown }) {
     </RecordForm>}
     {editor?.type === 'usage' && usesPath && <RecordForm path={usesPath} current={editor.current}
       title={editor.current ? '编辑服务记录' : '记录服务'} onClose={() => setEditor(null)} onSaved={saved}>
-      <label>服务日期<input name="serviceDate" type="date" required defaultValue={editor.current?.serviceDate} /></label>
+      <label>服务日期<DateField label="服务日期" name="serviceDate" required defaultValue={editor.current?.serviceDate} /></label>
       <label>服务状态<select name="status" defaultValue={editor.current?.status || 'SCHEDULED'}><Options labels={useStatuses} /></select></label>
       <label className="crm-wide">记录<textarea name="notes" maxLength={1000} defaultValue={editor.current?.notes || ''} /></label>
     </RecordForm>}

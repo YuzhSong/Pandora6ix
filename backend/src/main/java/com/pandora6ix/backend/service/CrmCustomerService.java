@@ -58,7 +58,7 @@ public class CrmCustomerService {
         for (ImportRow row : rows) {
             if (row.ownerUserId() != null) errors.add(rowError(row.rowNumber(), "录入客户时不能分配员工，请导入后单独授权。"));
             if (row.ownerUserId() != null && !ownerValidity.computeIfAbsent(row.ownerUserId(), userId -> isActiveOwner(actor, userId))) {
-                errors.add(rowError(row.rowNumber(), "请选择本企业在职且启用的客户负责人。"));
+                errors.add(rowError(row.rowNumber(), "请选择本企业在职且启用的服务员工（不含管理员和创始人）。"));
             }
         }
         if (!errors.isEmpty()) throw rowErrors(422, "CRM_INVALID_ROWS", "请修正无效的客户行。", errors);
@@ -76,6 +76,19 @@ public class CrmCustomerService {
         logs.record(actor, batchId, "CRM_IMPORT", "CRM", "IMPORT", "WEB",
                 "导入 " + rows.size() + " 条客户资料", null, fields("importedCount", rows.size()));
         return fields("batchId", batchId, "importedCount", rows.size());
+    }
+
+    public Map<String,Object> duplicates(IdentityService.Actor actor,Contracts.CustomerImport command){
+        requireAccess(actor);
+        var errors=new ArrayList<Map<String,Object>>();var rows=validateRows(command.rows(),errors);
+        if(!errors.isEmpty())throw rowErrors(422,"CRM_INVALID_ROWS","请先修正无效客户行。",errors);
+        var matches=new ArrayList<Map<String,Object>>();
+        for(var input:rows){
+            String phone=input.details()==null?"":clean(input.details().phone());
+            String member=input.details()==null?"":clean(input.details().membershipNumber());
+            for(var row:db.rows("SELECT id,name FROM crm_customer WHERE enterprise_id=? AND (LOWER(name)=? OR (phone=? AND ?<>'') OR (LOWER(membership_number)=? AND ?<>'') OR (source=? AND source_customer_id=?)) ORDER BY id LIMIT 10",actor.enterpriseId(),input.name().toLowerCase(Locale.ROOT),phone,phone,member.toLowerCase(Locale.ROOT),member,input.key().source(),input.key().sourceCustomerId()))matches.add(fields("rowNumber",input.rowNumber(),"customerId",str(row,"id"),"name",str(row,"name")));
+        }
+        return fields("matches",matches);
     }
 
     @Transactional
@@ -148,12 +161,13 @@ public class CrmCustomerService {
     }
 
     private void requireOwner(IdentityService.Actor actor, String userId) {
-        if (!isActiveOwner(actor, userId)) throw BusinessException.invalid("请选择本企业在职且启用的客户负责人。");
+        if (!isActiveOwner(actor, userId)) throw BusinessException.invalid("请选择本企业在职且启用的服务员工（不含管理员和创始人）。");
     }
 
     private boolean isActiveOwner(IdentityService.Actor actor, String userId) {
         return !userId.isBlank() && userId.length() <= 36 && db.optional("""
                 SELECT id FROM app_user WHERE enterprise_id=? AND id=? AND status='ACTIVE' AND employment_status='IN_SERVICE'
+                AND NOT EXISTS(SELECT 1 FROM user_role ur WHERE ur.enterprise_id=app_user.enterprise_id AND ur.user_id=app_user.id AND ur.role_code IN ('ADMIN','FOUNDER'))
                 """, actor.enterpriseId(), userId).isPresent();
     }
 

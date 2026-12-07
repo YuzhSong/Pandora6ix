@@ -1,18 +1,20 @@
+import './crmUi.css'
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { ApiError } from '../api/client.ts'
 import { apiClient } from '../api/config.ts'
+import { confirmCustomerDuplicates } from '../api/customerImport.ts'
+import type { ServiceProfile } from '../api/customerService.ts'
 import { createCrmCustomer } from '../api/crmCustomers.ts'
 import { errorMessage } from '../api/feedback.ts'
-import { customerSources, customerTypes, validateCustomerImportRows } from '../data/customerImport.ts'
-import { groupMallRows, mallHeaders } from '../data/mallCustomerImport.ts'
-import type { Person } from '../data/types.ts'
-import { DatePicker } from './DateRangePicker.tsx'
+import { customerImportDraftRow, customerImportHeaders, customerSources, customerTypes, membershipStatuses, validateCustomerImportRows } from '../data/customerImport.ts'
+import type { ServicePerson } from '../api/customerService.ts'
+import { DateField } from './DateTimeField.tsx'
 import { Icon } from './Icon.tsx'
 import { Select } from './Select.tsx'
 
 export function CrmOwnerSelect({ people, value, onChange, disabled, current, label = '服务员工' }: {
-  people: Person[]; value: string; onChange: (value: string) => void; disabled?: boolean; current?: { id: string; name: string }; label?: string
+  people: ServicePerson[]; value: string; onChange: (value: string) => void; disabled?: boolean; current?: { id: string; name: string }; label?: string
 }) {
   const options = people.filter(person => person.status !== 'DISABLED' && person.employmentStatus !== 'DEPARTED')
     .map(person => ({ value: person.id, label: `${person.displayName}（${person.loginName}）` }))
@@ -21,48 +23,51 @@ export function CrmOwnerSelect({ people, value, onChange, disabled, current, lab
     options={[{ value: '', label: '未分配（撤销分配）' }, ...options]} />
 }
 
-export function CrmCustomerDialog({ onClose, onCreated }: { onClose: () => void; onCreated: (id: string) => void }) {
+export function CrmCustomerDialog({ onClose, onCreated, profile }: { onClose: () => void; onCreated: (id: string) => void; profile?:ServiceProfile }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const pending = useRef(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const [expiry, setExpiry] = useState('')
-  const [type, setType] = useState('PERSONAL')
-  const [source, setSource] = useState('MALL')
+  const [draft] = useState(()=>customerImportDraftRow(2))
+  const [expiry, setExpiry] = useState(String(profile?.details.membershipExpiresOn??''))
+  const [membershipStatus,setMembershipStatus]=useState(String(profile?.details.membershipStatus??''))
+  const [blocked,setBlocked]=useState(false)
+  const [type, setType] = useState(profile?.customerType??'PERSONAL')
+  const [source, setSource] = useState(profile?.source??'MALL')
   useEffect(() => { const element = dialog.current; element?.showModal(); return () => element?.close() }, [])
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (pending.current) return
+    if (pending.current || blocked) return
     const form = new FormData(event.currentTarget)
     pending.current = true; setBusy(true); setError('')
     try {
-      const records = await groupMallRows([{ rowNumber:2, values:mallHeaders.map(label => label === '会员到期日' ? expiry : String(form.get(label) ?? '')),
-        extras:{ '客户类型':type, '来源':source, '会员编号':String(form.get('会员编号') ?? ''), '会员等级':String(form.get('会员等级') ?? ''), '邮箱':String(form.get('邮箱') ?? '') } }])
-      const [row] = validateCustomerImportRows(records)
+      const cells=customerImportHeaders.map((label,index)=>index===1?type:index===2?source:index===9?membershipStatus:index===10?expiry:String(form.get(label)??''))
+      const [row] = validateCustomerImportRows([{...draft,cells}])
       if (!row.command || row.error) throw new Error(row.error ?? '请检查客户资料。')
       const {rowNumber: _rowNumber,...command} = row.command
-      onCreated(await createCrmCustomer(apiClient,command))
+      if(profile){await apiClient.request(`/crm/customers/${encodeURIComponent(profile.id)}`,{method:'PATCH',body:{expectedVersion:profile.version,name:command.name,customerType:command.customerType,details:command.details}});onCreated(profile.id)}
+      else if(await confirmCustomerDuplicates([row.command]))onCreated(await createCrmCustomer(apiClient,command))
     } catch (cause) {
+      if(cause instanceof ApiError && (cause.status===0 || cause.status>=500 || cause.code==='INVALID_RESPONSE'))setBlocked(true)
       setError(cause instanceof ApiError && (cause.status === 0 || cause.status >= 500 || cause.code === 'INVALID_RESPONSE')
-        ? '无法确认创建结果，请先在客户档案中核对。' : errorMessage(cause))
+        ? '无法确认保存结果，请先在客户档案中核对。' : errorMessage(cause))
     } finally { pending.current = false; setBusy(false) }
   }
   return <dialog ref={dialog} className="editor-dialog crm-customer-dialog" aria-labelledby="crm-customer-dialog-title" onCancel={event => { event.preventDefault(); if (!pending.current) onClose() }}>
-    <header className="dialog-head"><h2 id="crm-customer-dialog-title">新增客户</h2><button type="button" className="icon-button" aria-label="关闭新增客户" disabled={busy} onClick={onClose}><Icon name="close" /></button></header>
+    <header className="dialog-head"><h2 id="crm-customer-dialog-title">{profile?'编辑客户资料':'新增客户'}</h2><button type="button" className="icon-button" aria-label={profile?'关闭编辑客户':'关闭新增客户'} disabled={busy} onClick={onClose}><Icon name="close" /></button></header>
     <form onSubmit={event => void submit(event)}><div className="dialog-body">
-      <fieldset className="field-grid" disabled={busy}><legend>会员信息</legend>
-        <label>客户类型<Select label="客户类型" value={type} disabled={busy} onChange={setType} options={Object.entries(customerTypes).map(([value,label])=>({value,label}))} /></label>
-        <label>来源<Select label="来源" value={source} disabled={busy} onChange={setSource} options={Object.entries(customerSources).map(([value,label])=>({value,label}))} /></label>
-        {['会员编号','会员等级','邮箱'].map(label => <label key={label}>{label}<input name={label} type={label === '邮箱' ? 'email' : 'text'} maxLength={label === '邮箱' ? 254 : 128} /></label>)}
-        {mallHeaders.slice(1,7).map(label => <label key={label}>{label}{label === '用户名称' && <span className="required"> *</span>}
-          {label === '会员到期日' ? <DatePicker label={label} value={expiry} disabled={busy} onChange={setExpiry} /> : label === '会员备注' ? <textarea name={label} maxLength={4000} /> : <input name={label} required={label === '用户名称'} maxLength={label === '用户名称' ? 128 : 4000} />}
-        </label>)}
-      </fieldset>
-      <details className="customer-order-entry"><summary>订单、联系与物流信息（可选）</summary><fieldset className="field-grid" disabled={busy}>
-        {[mallHeaders[0],...mallHeaders.slice(7)].map(label => <label key={label}>{label}<input name={label} maxLength={4000} /></label>)}
-      </fieldset></details>
-      <p>创建后保持未分配。需要员工服务时，再单独选择员工和可见信息。</p>
+      {[{title:'基本信息',indices:[0,1,2,3,4,5,6]},{title:'会员资料',indices:[7,8,9,10]}].map(group=><fieldset key={group.title} className="field-grid customer-profile-fields" disabled={busy||blocked}><legend>{group.title}</legend>
+        {group.indices.map(index=>{const label=customerImportHeaders[index];return <label key={label}><span className="customer-field-caption">{label}{index<3&&<span className="required" aria-hidden="true"> *</span>}</span>
+          {index===1?<Select label={label} value={type} onChange={setType} options={Object.entries(customerTypes).map(([value,label])=>({value,label}))}/>
+            :index===2?<Select label={label} value={source} disabled={!!profile} onChange={setSource} options={Object.entries(customerSources).map(([value,label])=>({value,label}))}/>
+            :index===9?<Select label={label} value={membershipStatus} onChange={setMembershipStatus} options={[{value:'',label:'未设置'},...Object.entries(membershipStatuses).map(([value,label])=>({value,label}))]}/>
+            :index===10?<DateField label={label} value={expiry} onChange={setExpiry}/>
+            :<input aria-label={label} name={label} readOnly={!!profile&&index===3} defaultValue={profile?index===0?profile.name:index===3?profile.sourceCustomerId:String(profile.details[['','','','','contactName','phone','email','membershipNumber','membershipTier'][index]]??''):undefined} required={index===0} type={index===6?'email':'text'} maxLength={index===6?254:index===5?32:128} placeholder={index===3?'留空自动生成':undefined}/>}
+        </label>})}
+      </fieldset>)}
+
+      {!profile&&<p className="customer-profile-note">创建后保持未分配</p>}
       {error && <p className="error-message" role="alert">{error}</p>}
-    </div><footer className="dialog-footer"><button type="button" className="button secondary" disabled={busy} onClick={onClose}>取消</button><button type="submit" className="button primary" disabled={busy}>{busy ? '正在创建…' : '创建客户'}</button></footer></form>
+    </div><footer className="dialog-footer"><button type="button" className="button secondary" disabled={busy} onClick={onClose}>取消</button><button type="submit" className="button primary" disabled={busy||blocked}>{busy ? '正在保存…' : profile?'保存资料':'创建客户'}</button></footer></form>
   </dialog>
 }

@@ -83,3 +83,19 @@ export async function readMallWorkbook(data: ArrayBuffer): Promise<CustomerImpor
   })
   return groupMallRows(rows)
 }
+export function appendMallOrders(existing: Record<string,string>[], incoming: Record<string,string>[]) {
+  const orderFields=['订单编号','收货人','手机号','收货地址','交易单号','快递公司','快递单号','商品信息','订单金额','实付金额','订单状态','下单时间','支付状态']
+  const fingerprint=(record:Record<string,string>)=>JSON.stringify(orderFields.map(key=>(record[key]??'').trim()))
+  const byNumber=new Map<string,Record<string,string>>()
+  for(const record of existing) if(record['订单编号']) byNumber.set(record['订单编号'].trim(),record)
+  const additions:Record<string,string>[]=[]
+  for(const record of incoming){
+    const number=record['订单编号']?.trim()
+    if(!number) throw new Error('订单编号不能为空；只有会员资料、没有订单编号的行不能作为购买记录导入。')
+    const previous=byNumber.get(number)
+    if(previous){if(fingerprint(previous)!==fingerprint(record))throw new Error(`订单 ${number} 已存在且内容不同，请人工核对，不会覆盖原订单。`);continue}
+    byNumber.set(number,record);additions.push(record)
+  }
+  if(existing.length+additions.length>100)throw new Error('该客户订单资料超过当前支持的 100 条上限，请勿拆批绕过限制。')
+  return {records:[...existing,...additions],added:additions.length,skipped:incoming.length-additions.length}
+}

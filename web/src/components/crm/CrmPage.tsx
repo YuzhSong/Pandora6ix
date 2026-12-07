@@ -1,3 +1,4 @@
+import { DateField } from '../DateTimeField.tsx'
 import { useDeferredValue, useMemo, useState } from 'react'
 import { businessKinds, businessStatuses, crmPath, customerKinds, useCrmQuery } from './api.ts'
 import { CrmDialog, CustomerPicker, Detail, Options, Pagination, PersonPicker, RecordForm, RecordTable, RequestState } from './shared.tsx'
@@ -141,8 +142,8 @@ function BusinessEditor({ current, people, onClose, onSaved }: EditorProps<Busin
     }}>
     <label>业务名称<input name="title" required maxLength={160} defaultValue={current?.title} /></label>
     <label>类型<select name="kind" defaultValue={current?.kind || 'SALON'}><Options labels={businessKinds} /></select></label>
-    <label>日期<input type="date" required name="eventDate" defaultValue={current?.eventDate} /></label>
-    <label>开始时间<input type="time" name="eventTime" defaultValue={current?.eventTime || ''} /></label>
+    <label>日期<DateField label="日期" required name="eventDate" defaultValue={current?.eventDate} /></label>
+    <label>开始时间<DateField label="开始时间" mode="time" name="eventTime" defaultValue={current?.eventTime || ''} /></label>
     <CustomerPicker current={current} />
     <label>负责人<PersonPicker people={people} value={current && { id: current.ownerUserId, displayName: current.ownerName }} /></label>
     <label>状态<select name="status" defaultValue={current?.status || 'PLANNED'}><Options labels={businessStatuses} /></select></label>

@@ -1,0 +1,78 @@
+## Context
+当前 dev 的正常模式有客户字段授权、商城订单、活动和权益/服务状态。旧 CRM_V0.1 的 dev2 已废弃，不作为接口实现依据。Web 管理入口仅管理员，员工使用移动端，不新增员工 Web 入口。现有任务有直属上级审批，不能把一次客户下次联系自动变成已批准任务。
+## Goals / Non-Goals
+Goals: 形成客户建档、授权、跟进、活动、服务记录与历史查看闭环；保持业务与系统审计分离。
+Non-Goals: 不复制悟空源码，不实现销售全套、短信、AI、余额扣减、退款和续期规则，不改变一期任务审批。
+## Decisions
+- 右侧客户工作区保留列表及筛选，打开客户加入可切换标签；详情含时间轴、资料、订单、跟进、活动、权益。桌面双列概况、窄屏单列，统一 40px 操作、字段栅格和底部操作区。
+- V27 追加跟进和权益逐次服务表，复用当前 crm_customer_activity 与 crm_customer_entitlement。活动追加执行人与录入人；旧数据为空时显示历史未记录。跟进实际发生时间、方式、内容、反馈、结果、下次联系、可选活动关联；执行人来自会话，管理员仅安排及查看，禁止代录；员工使用正常模式移动端提交。
+- 客户锁串行化分配及记录写入；当前负责人加 records:followups / records:activities / records:entitlements 明确授权后才可读写对应集合。旧分配无新增默认权限。时间轴每类来源单独鉴权，订单按已有逐字段授权裁剪，下单时间未授权时不进入时间轴；拒绝通过关联 ID 越权。
+- 跟进与逐次服务采用客户端 UUID 幂等号，重试同一内容返回原记录，变更内容冲突。权益使用仅登记服务事实及结果，不计算剩余次数。跨客户权益/活动引用拒绝。状态更新继续版本保护。
+- 2026-12-07 用户再次明确 Web 仅管理员。移除误加的员工 Web 页面和认证分支；旧 service=customers URL 恢复管理员入口。非 ADMIN 角色不允许登录 Web，员工集合授权仍保留在后端，不改变移动端接口规则。
+- 时间轴服务端合并业务记录并稳定分页，业务时间和录入时间分别返回；未知订单时间留在订单页，不伪造日期。下一次联系单独展示，不混入已发生历史；后续联系记录可填补跟进，暂不创建任务或日历模块。
+## Risks / Trade-offs
+- 历史数据缺执行人 → 显示未记录，保留原文。
+- 业务自由文本可能包含敏感内容 → 整个记录集合授权需明确，界面说明授权包含记录正文。
+- 关联客户被撤销 → 每次读取/写入重新授权，客户端清除旧结果，禁止缓存串客户。
+## Migration Plan
+追加迁移，不修改既有迁移；前后端配套启动。本地文件库验证迁移；生产备份不在本轮执行。
+## Open Questions
+权益次数、余额、续期与撤销规则待甲方确认；本轮只登记事实。多员工同时服务、自动任务联动单独确认。
+
+日期时间输入统一复用 DateRangePicker 日历和 Select 时分控件，公共样式从系统日志页移至共用样式文件；保留表单值及必填、日期范围约束。客户表头统一中线，空活动集合显示说明。
+
+客户建档改用现有 previewCustomerImport 客户档案模板；订单导入移至明确客户的订单消费区，人工确认商城分组与客户映射，复用带版本校验的客户编辑接口，只追加订单并完整保留原档案字段，不按姓名或收货手机号自动创建/绑定客户。
+
+客户批量导入采用统一可编辑表格：初始三空行，支持添加和删除，CSV 读取为同一草稿。沿用 generatedSourceId、100 行上限、整批校验及结果不确定保护。文件替换或重开批次前确认舍弃已有内容。分类使用 Select，日期使用 DateField。
+
+统一单个新增、批量表格与 CSV 的 11 个客户字段及校验。新增客户删除旧商城订单、物流及统计表单，不删除已有历史商城资料。详情默认客户资料并完整显示联系方式、来源标识和会员状态；时间轴仅汇总独立业务事实。
+
+工作区后续界面修正：桌面采用客户概况、紧凑服务提示、左侧分组导航和右侧内容区；常用管理操作直接可达。客户资料分成基础联系方式、会员资格及历史商城摘要。窄屏使用单个内容分区选择器替代六个横向标签。保持当前授权、记录与返回列表语义。
+
+后续按参考布局将客户模块置于全局左侧导航及右侧工作区：客户列表、按客户查看时间轴/跟进/活动/权益、批量导入。客户详情保留侧栏。跨客户业务页面使用管理员专用分页聚合接口，客户上下文作为显式筛选；单客户详情复用受保护记录接口。采用现有配色，不扩展企微、公海或外勤模块。批量导入移除教学段落，保留错误状态及紧凑操作区。
+
+
+## 管理与执行修正设计（2026-12-07）
+
+管理员工作台负责客户建档维护、服务安排、资料授权、跨客户进度查看；员工在正常模式移动端执行并反馈。用户已确认管理员只安排和查看，员工提交结果；不允许管理员代录，界面与后端同时限制。
+
+模块页改为跨客户记录表，详情侧栏只围绕一个客户。模块级当前客户状态显式保留，支持“全部客户”范围；禁止落回第一条客户。资料编辑复用客户档案校验与版本控制，保留商城历史；重复会员编号/电话仅作为核对提示，不自动合并。
+
+全局查询复用当前业务表；商城 JSON 的日期及显示字段构建可重建的订单索引，原 JSON 仍为来源，不改旧业务内容。索引按客户版本刷新，管理端分页查询无需逐客户读取。联系人和权限字段不加入普通员工全局查询。
+
+联系安排使用独立轻量记录，不自动创建任务或跳过审批，不发送通知。既有 next_contact_at 可幂等映射到安排，后续空日期不清除安排。权益定义的可用状态与单次服务完成状态分开；次数、余额、撤销和续期仍不自动处理。
+
+
+范围纠正（2026-12-07）：用户明确安卓不属于本次分工。本轮仅修改 Web、后端和接口对接文档，不改 Android；移动端 UI 和联调由安卓负责人完成。后端测试可验证员工接口权限，不作为移动端界面验收。
+
+
+最新确认：保留单客户完整详情。外部模块承担跨客户总览与筛选，内部详情集中查看当前客户资料与业务历史；两者共用后端数据，保留管理/执行权限分工。
+
+### Requirement: Coherent management workflow
+Management SHALL distinguish customer access grants from contact arrangements. Contact presets SHALL include followup permission and remain individually editable. External arrangements SHALL support customer selection and creation. Record details SHALL identify the selected record. Module filters SHALL persist, and viewing a customer SHALL NOT silently change record scope. Membership qualification, configured entitlements and individual use results SHALL be distinguished without automatic balance rules.
+#### Scenario: Arrange contact after granting access
+- **WHEN** a manager saves an employee's customer authorization and chooses to continue
+- **THEN** the same customer's contact arrangement opens with current permissions reloaded
+#### Scenario: Browse and return to records
+- **WHEN** a manager views a record/customer and returns or switches modules
+- **THEN** the original scope, filters and pagination remain, with explicit controls for changing customer scope
+
+### Requirement: Flat aggregate customer modules
+External customer record modules SHALL show aggregate records without receiving the last viewed customer's identity as a filter. Customer details SHALL remain independent. The left module navigation SHALL be retained and the right title, controls and table SHALL share a flat content area without a whole-page nested card. Table borders SHALL remain.
+#### Scenario: View a customer and switch to timeline
+- **WHEN** an administrator views a customer's details and opens the external timeline
+- **THEN** aggregate records are shown without that customer's ID filter
+
+### Requirement: Customer horizontal timeline workspace
+The customer module SHALL use a continuous white left navigation and a softly separated right workspace with white data surfaces, rather than transparent content over the page gradient or nested whole-page cards. The external timeline SHALL show customers as rows, a month/day horizontal axis, business event markers and a today line. Pagination SHALL apply to customers, preserving customers with no events. Events SHALL use occurrence time, retain record detail links, and honor enterprise and manager permissions. No sales, ownership or employee Web features SHALL be added.
+#### Scenario: View a month across customers
+- **WHEN** a manager selects a month and record type
+- **THEN** each paged customer has its own row and matching dated events are placed on that month's horizontal axis without conflating recorder and service employee
+
+新增与编辑客户沿用档案导入的11个字段，按基本信息及会员资料分组，两列标签与控件对齐，底部操作固定；不迁入截图中默认负责人、团队共享、地图、AI等功能。详情维持抽屉及分区导航，概况与操作紧凑呈现；跟进总览显示下次联系和处理结果。
+
+## 分业务总览展示
+
+外部订单保留适合对账查找的表格，列为客户、订单号、商品、下单时间和详情；不展示无执行人/状态的空列，不杜撰金额。跟进改成按记录时间排列的阅读式列表，内容、结果、下次联系和执行员工直接可见。活动改成日期、活动名称、客户及员工、记录说明的双列卡片。权益改成名称、客户、启停状态及配置说明的双列卡片，通过查看使用记录读取真实逐次记录，不推算余额/次数。各模块保留现有服务器筛选、游标分页及记录详情，卡片不将本页统计当作全量统计。加载、错误、空记录继续明确展示。仅展示层改变，不扩展业务模型。
+
+跟进、活动、权益记录的查看详情使用独立右侧模态抽屉，不再在列表上方插入字段块；打开关闭不改变列表滚动、筛选与分页，Escape和关闭按钮均可返回。跟进按沟通内容/客户反馈/处理结果及时间与人员组织；活动按活动说明/时间与人员组织；权益按权益内容/可用状态及逐次记录组织。读取失败不得显示使用记录，提供重试；可跳转对应客户完整资料。继续按客户、类型、记录ID读取原接口。

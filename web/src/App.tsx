@@ -18,8 +18,8 @@ import type { CreatedAccountReceipt } from './data/accountHandoff.ts'
 import { AvatarDialog, AvatarImage } from './components/AvatarUpload.tsx'
 import { AuthPage } from './components/AuthPage.tsx'
 import { SystemLogsPage } from './components/SystemLogsPage.tsx'
-import { CustomerImportPage } from './components/CustomerImportPage.tsx'
-import { CrmCustomersPage } from './components/CrmCustomersPage.tsx'
+import { CrmModule } from './components/CrmModule.tsx'
+import { crmNavigation } from './data/crmNavigation.ts'
 import { ContractsPage } from './components/crm/ContractsPage.tsx'
 import { PasswordDialog } from './components/PasswordDialog.tsx'
 import { defaultPreferences, preferenceStore } from './data/preferences.ts'
@@ -33,12 +33,12 @@ const navigation: { id: string; label: string; icon: IconName }[] = [
   { id: 'organizations', label: '组织管理', icon: 'organization' },
   { id: 'people', label: '人员与角色', icon: 'people' },
   { id: 'company-items', label: '公司重要事项', icon: 'layers' },
-  { id: 'crm-customers', label: '客户档案', icon: 'people' },
+  { id: 'crm-customers', label: '客户管理', icon: 'people' },
   { id: 'employment-contracts', label: '合同管理', icon: 'journal' },
   { id: 'system-logs', label: '系统日志', icon: 'journal' },
   ...(import.meta.env.MODE === 'dev2' ? [{ id: 'crm', label: 'CRM 管理', icon: 'people' as const }] : []),
 ]
-const auxiliaryPages = [{ id: 'account', label: '我的账号' }, { id: 'settings', label: '设置' }, { id: 'customer-import', label: '批量导入' }]
+const auxiliaryPages = [{ id: 'account', label: '我的账号' }, { id: 'settings', label: '设置' }, ...crmNavigation.filter(item=>item.id!=='crm-customers')]
 function route() { const hash = location.hash.slice(1); return hash === 'enterprise' ? 'organizations' : hash === 'roles' ? 'people' : [...navigation, ...auxiliaryPages].some(item => item.id === hash) ? hash : 'organizations' }
 function Brand() { return <div className="brand"><img className="brand-mark" src="/pandora-logo.png" alt="" width={44} height={44} /><div>Pandora<span>企业工作管理平台</span></div></div> }
 function hasSession() { try { return !!sessionStore.read() } catch { return false } }
@@ -157,21 +157,21 @@ export default function App() {
   if (!data) return <main className="company-setup"><Brand /><section className="panel setup-card">{error ? <><h1>暂时无法加载资料</h1><p className="error-message" role="alert">{error}</p><button className="button primary" onClick={() => void load()}>重新加载</button><button className="button secondary" disabled={logoutBusy} onClick={() => void logout()}>退出登录</button>{logoutError && <p role="alert">{logoutError}</p>}</> : <p role="status">正在加载公司资料…</p>}</section></main>
   const currentName = data.people.find(person => person.id === data.currentUserId)?.displayName ?? '管理员'
   const page = [...navigation, ...auxiliaryPages].find(item => item.id === active) ?? navigation[0]
-  const activeNavigation = active === 'customer-import' ? 'crm-customers' : active
-  return <div className="admin-layout">
+  const isCrm=crmNavigation.some(item=>item.id===active)
+  const activeNavigation = isCrm ? 'crm-customers' : active
+  return <div className={`admin-layout${isCrm?' crm-layout':''}`}>
     <header className="workspace-header"><div className="workspace-header-row"><Brand /><span className="workspace-enterprise"><Icon name="enterprise" size={16} /><span>{data.enterprise.name}</span></span><div className="workspace-account"><div className="account-link"><button type="button" className="avatar small-avatar avatar-edit-button" aria-label="我的账号" title="我的账号" onClick={() => { location.hash = 'account' }}><AvatarImage personId={data.currentUserId} name={currentName} revision={avatarRevision} /></button><button className="account-name" aria-label={`${currentName}，我的账号`} onClick={() => { location.hash = 'account' }}>{currentName}</button></div><button className="icon-button settings-button" aria-label="设置" aria-current={active === 'settings' ? 'page' : undefined} onClick={() => { location.hash = 'settings' }}><Icon name="settings" size={20} /></button><button className="icon-button" aria-label="退出登录" onClick={() => { setLogoutError(''); setLogoutConfirm(true) }}><Icon name="logout" size={19} /></button></div></div>
       <nav ref={navigationRef} className="primary-navigation" aria-label="管理端导航">{navigation.map(item => <a key={item.id} href={`#${item.id}`} className={activeNavigation === item.id ? 'active' : ''} aria-current={activeNavigation === item.id ? 'page' : undefined}><Icon name={item.icon} size={17} /><span>{item.label}</span></a>)}</nav>
     </header>
-    <div className="main-area"><main className="page-content"><div className="page-heading"><h1>{page.label}</h1><button className="button secondary" onClick={() => void load()} disabled={loading || !!editor || passwordDialog || avatarDialog || itemsPending || crmPending || !!deleteTarget || !!accountReceipt || !!credentialTool || !!resetPerson}><Icon name="refresh" size={16} />刷新数据</button></div>
+    <div className="main-area"><main className={`page-content${isCrm?' crm-page-content':''}`}>{!isCrm&&<div className="page-heading"><h1>{page.label}</h1><button className="button secondary" onClick={() => void load()} disabled={loading || !!editor || passwordDialog || avatarDialog || itemsPending || crmPending || !!deleteTarget || !!accountReceipt || !!credentialTool || !!resetPerson}><Icon name="refresh" size={16} />刷新数据</button></div>}
       {error && <div className="error-message" role="alert">刷新失败：{error} 当前显示上次加载的资料，恢复后才能编辑。</div>}
       <fieldset className="workspace-content" disabled={loading || !!error}>
         {import.meta.env.MODE === 'dev2' && active === 'crm' && <Suspense fallback={<p role="status">正在加载…</p>}><CrmPage key={data.currentUserId} refresh={data} /></Suspense>}
         {active === 'system-logs' && <SystemLogsPage key={`${data.enterprise.id}:${data.currentUserId}`} refreshKey={data} data={data} />}
-        {active === 'customer-import' && <CustomerImportPage key={`${data.enterprise.id}:${data.currentUserId}`} onPendingChange={setCrmPending} people={data.people} />}
-        {active === 'crm-customers' && <CrmCustomersPage key={`${data.enterprise.id}:${data.currentUserId}`} refreshKey={data} units={data.units} people={data.people} />}
+        {isCrm && <CrmModule key={`${data.enterprise.id}:${data.currentUserId}`} refreshKey={data} units={data.units} people={data.people} onPendingChange={setCrmPending}/>}
         {active === 'employment-contracts' && <ContractsPage key={`${data.enterprise.id}:${data.currentUserId}`} refresh={data} units={data.units} people={data.people} />}
         {active === 'people' && <PeoplePage key={data.enterprise.id} onUpdated={setData} data={data} onEdit={setEditor} onCredentialTool={setCredentialTool} onResetPassword={setResetPerson} />}{active === 'organizations' && <OrganizationPage key={data.enterprise.id} data={data} onEdit={setEditor} selectedId={selectedOrganizationId} onSelect={setSelectedOrganizationId} onDelete={setDeleteTarget} />}{active === 'company-items' && <CompanyItemsPage key={data.enterprise.id} data={data} onEdit={setEditor} onUpdated={setData} onPendingChange={setItemsPending} />}{active === 'account' && <AccountPage data={data} avatarRevision={avatarRevision} onChangePassword={() => setPasswordDialog(true)} onChangeAvatar={() => setAvatarDialog(true)} />}{active === 'settings' && <SettingsPage preferences={preferences} error={preferenceError} onChange={changePreferences} />}
-      </fieldset><footer className="page-footer"><span>Pandora 管理端</span></footer></main></div>
+      </fieldset>{!isCrm&&<footer className="page-footer"><span>Pandora 管理端</span></footer>}</main></div>
     {editor && <AdminEditor request={editor} data={data} onClose={() => setEditor(null)} onSaved={saved} />}
     {deleteTarget && <DeleteOrganizationDialog unit={deleteTarget} onClose={() => setDeleteTarget(null)} onDeleted={next => { setData(next); setSelectedOrganizationId(deleteTarget.parentId ?? ''); setDeleteTarget(null); setToast('组织已删除') }} />}
     {credentialTool === 'bulk' && <BulkPersonnelDialog data={data} onClose={() => setCredentialTool(null)} onCreated={next => { setData(next) }} />}

@@ -21,14 +21,16 @@ import java.util.Map;
 public class CrmCustomerRecordsService {
     private final BusinessDb db;
     private final OperationLogService logs;
+    private final CustomerRecordAccess access;
 
-    public CrmCustomerRecordsService(BusinessDb db, OperationLogService logs) {
+    public CrmCustomerRecordsService(BusinessDb db, OperationLogService logs, CustomerRecordAccess access) {
         this.db = db;
         this.logs = logs;
+        this.access = access;
     }
 
     public Map<String, Object> activities(IdentityService.Actor actor, String customerId, String cursor, int limit) {
-        requireCustomer(actor, customerId);
+        access.require(actor, customerId, "activities", false);
         return Pages.sqlPage(db, "SELECT * FROM crm_customer_activity WHERE enterprise_id=? AND customer_id=?",
                 List.of(actor.enterpriseId(), customerId), cursor, limit, scope(actor, customerId, "activities"),
                 List.of("occurred_on", "id"), true, CrmCustomerRecordsService::activity);
@@ -36,16 +38,18 @@ public class CrmCustomerRecordsService {
 
     @Transactional
     public Map<String, Object> createActivity(IdentityService.Actor actor, String customerId, Contracts.CrmActivityCreate command) {
-        requireCustomer(actor, customerId);
+        access.requireExecutor(actor);
+        access.require(actor, customerId, "activities", true);
+        var executor = access.executor(actor, command.executorUserId());
         String recordId = id();
-        db.update("INSERT INTO crm_customer_activity(id,enterprise_id,customer_id,activity_type,title,occurred_on,note) VALUES(?,?,?,?,?,?,?)",
-                recordId, actor.enterpriseId(), customerId, command.activityType(), command.title().strip(), command.occurredOn(), note(command.note()));
+        db.update("INSERT INTO crm_customer_activity(id,enterprise_id,customer_id,activity_type,title,occurred_on,note,executor_user_id,executor_name,recorder_user_id) VALUES(?,?,?,?,?,?,?,?,?,?)",
+                recordId, actor.enterpriseId(), customerId, command.activityType(), command.title().strip(), command.occurredOn(), note(command.note()), str(executor,"id"), str(executor,"display_name"), actor.id());
         logs.record(actor, recordId, "CRM_ACTIVITY", "CRM", "CREATE", "ANDROID", "登记客户活动", null, fields("customerId", customerId));
         return activity(db.entity("crm_customer_activity", actor.enterpriseId(), recordId));
     }
 
     public Map<String, Object> entitlements(IdentityService.Actor actor, String customerId, String cursor, int limit) {
-        requireCustomer(actor, customerId);
+        access.require(actor, customerId, "entitlements", false);
         return Pages.sqlPage(db, "SELECT * FROM crm_customer_entitlement WHERE enterprise_id=? AND customer_id=?",
                 List.of(actor.enterpriseId(), customerId), cursor, limit, scope(actor, customerId, "entitlements"),
                 List.of("created_at", "id"), true, CrmCustomerRecordsService::entitlement);
@@ -53,11 +57,12 @@ public class CrmCustomerRecordsService {
 
     @Transactional
     public Map<String, Object> createEntitlement(IdentityService.Actor actor, String customerId, Contracts.CrmEntitlementCreate command) {
-        requireCustomer(actor, customerId);
+        if (!CustomerRecordAccess.full(actor)) throw BusinessException.forbidden();
+        access.require(actor, customerId, "entitlements", true);
         String recordId = id();
         db.update("INSERT INTO crm_customer_entitlement(id,enterprise_id,customer_id,kind,title,note) VALUES(?,?,?,?,?,?)",
                 recordId, actor.enterpriseId(), customerId, command.kind(), command.title().strip(), note(command.note()));
-        logs.record(actor, recordId, "CRM_ENTITLEMENT", "CRM", "CREATE", "ANDROID", "登记客户权益或服务", null,
+        logs.record(actor, recordId, "CRM_ENTITLEMENT", "CRM", "CREATE", "WEB", "登记客户权益或服务", null,
                 fields("customerId", customerId, "status", "PENDING", "version", 0));
         return entitlement(db.entity("crm_customer_entitlement", actor.enterpriseId(), recordId));
     }
@@ -65,7 +70,8 @@ public class CrmCustomerRecordsService {
     @Transactional
     public Map<String, Object> changeEntitlementStatus(IdentityService.Actor actor, String customerId, String entitlementId,
             Contracts.CrmEntitlementStatus command) {
-        requireCustomer(actor, customerId);
+        access.requireExecutor(actor);
+        access.require(actor, customerId, "entitlements", true);
         var before = db.one("SELECT * FROM crm_customer_entitlement WHERE enterprise_id=? AND customer_id=? AND id=? FOR UPDATE",
                 actor.enterpriseId(), customerId, entitlementId);
         long version = number(before, "version");
@@ -81,11 +87,6 @@ public class CrmCustomerRecordsService {
                 fields("customerId", customerId, "status", previousStatus, "version", version),
                 fields("customerId", customerId, "status", command.status(), "version", version + 1));
         return entitlement(db.entity("crm_customer_entitlement", actor.enterpriseId(), entitlementId));
-    }
-
-    private void requireCustomer(IdentityService.Actor actor, String customerId) {
-        CrmCustomerService.requireAccess(actor);
-        db.entity("crm_customer", actor.enterpriseId(), customerId);
     }
 
     private static String scope(IdentityService.Actor actor, String customerId, String collection) {
@@ -104,12 +105,13 @@ public class CrmCustomerRecordsService {
     private static Map<String, Object> activity(Map<String, Object> row) {
         return fields("id", str(row, "id"), "customerId", str(row, "customer_id"), "activityType", str(row, "activity_type"),
                 "title", str(row, "title"), "occurredOn", str(row, "occurred_on"), "note", str(row, "note"),
+                "executorUserId", str(row,"executor_user_id"), "executorName", str(row,"executor_name"), "recorderUserId",str(row,"recorder_user_id"),
                 "createdAt", instant(row, "created_at"));
     }
 
     private static Map<String, Object> entitlement(Map<String, Object> row) {
         return fields("id", str(row, "id"), "customerId", str(row, "customer_id"), "kind", str(row, "kind"),
-                "title", str(row, "title"), "note", str(row, "note"), "status", str(row, "status"),
+                "title", str(row, "title"), "note", str(row, "note"), "enabled",row.get("enabled"), "status", str(row, "status"),
                 "createdAt", instant(row, "created_at"), "completedAt", instant(row, "completed_at"), "version", number(row, "version"));
     }
 }

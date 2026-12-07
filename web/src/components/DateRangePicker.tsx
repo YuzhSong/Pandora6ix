@@ -1,18 +1,19 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import type { KeyboardEvent } from 'react'
 import { calendarDate, calendarDays, localDate, parseCalendarDate, parseCalendarMonth, rangePreset, shiftMonth } from '../data/calendarRange.ts'
+import './DateTimeField.css'
 import { Icon } from './Icon.tsx'
 
-export function DatePicker({ label, value, onChange, disabled, invalid, descriptionId }: {
-  label: string; value: string; onChange: (value: string) => void; disabled?: boolean; invalid?: boolean; descriptionId?: string
+export function DatePicker({ label, value, onChange, disabled, invalid, descriptionId, min, max }: {
+  label: string; value: string; onChange: (value: string) => void; disabled?: boolean; invalid?: boolean; descriptionId?: string; min?: string; max?: string
 }) {
   return <DateRangePicker start={value} end="" onChange={onChange} singleLabel={label} triggerLabel={value || '选择日期'}
-    disabled={disabled} invalid={invalid} descriptionId={descriptionId} />
+    disabled={disabled} invalid={invalid} descriptionId={descriptionId} min={min} max={max} />
 }
 
-export function DateRangePicker({ start, end, onChange, triggerLabel, disabled = false, singleLabel, invalid, descriptionId }: {
+export function DateRangePicker({ start, end, onChange, triggerLabel, disabled = false, singleLabel, invalid, descriptionId, min, max }: {
   start: string; end: string; onChange: (start: string, end: string) => void; triggerLabel?: string; disabled?: boolean;
-  singleLabel?: string; invalid?: boolean; descriptionId?: string
+  singleLabel?: string; invalid?: boolean; descriptionId?: string; min?: string; max?: string
 }) {
   const id = useId(), anchor = useRef<HTMLButtonElement>(null), popup = useRef<HTMLDivElement>(null)
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())
@@ -39,7 +40,7 @@ export function DateRangePicker({ start, end, onChange, triggerLabel, disabled =
     element.style.maxHeight = `${Math.max(below, bounds.top - 12)}px`
     element.showPopover()
   }
-  function commit(first: string, last: string) { onChange(first, last); popup.current?.hidePopover(); anchor.current?.focus() }
+  function commit(first: string, last: string) { if(first && ((min && first < min) || (max && first > max))) { setInputError('所选日期超出允许范围'); return } onChange(first, last); popup.current?.hidePopover(); anchor.current?.focus() }
   function choose(day: string) {
     if (singleLabel) { commit(day, ''); return }
     setInputError(''); setMonthDraft(null)
@@ -80,7 +81,7 @@ export function DateRangePicker({ start, end, onChange, triggerLabel, disabled =
       <div className={singleLabel ? 'log-calendar-range log-calendar-single' : 'log-calendar-range'}><input type="text" aria-label={singleLabel ? '输入日期' : '开始日期'} placeholder={singleLabel ? 'YYYY-MM-DD' : '开始日期'} value={from} maxLength={10} onChange={event => { setFrom(event.target.value); setInputError('') }} onBlur={() => finishDate('from')} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); finishDate('from') } }} />{!singleLabel && <><span>至</span><input type="text" aria-label="结束日期" placeholder="结束日期" value={to} maxLength={10} onChange={event => { setTo(event.target.value); setInputError('') }} onBlur={() => finishDate('to')} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); finishDate('to') } }} /></>}</div>
       <div className="log-calendar-month"><button type="button" aria-label="上个月" onClick={() => moveMonth(-1)}><span className="log-calendar-prev"><Icon name="chevron" size={16} /></span></button><input type="text" aria-label="显示年月" value={monthDraft ?? `${Number(month.slice(0, 4))}年${Number(month.slice(5))}月`} onFocus={event => event.currentTarget.select()} onChange={event => { setMonthDraft(event.target.value); setInputError('') }} onBlur={finishMonth} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); finishMonth() } }} /><button type="button" aria-label="下个月" onClick={() => moveMonth(1)}><Icon name="chevron" size={16} /></button></div>
       <div className="log-calendar-week" aria-hidden="true">{'一二三四五六日'.split('').map(day => <span key={day}>{day}</span>)}</div>
-      <div className="log-calendar-grid" role="group" aria-label={`${month}日期`}>{calendarDays(month).map(day => <button type="button" key={day} data-date={day} disabled={!parseCalendarDate(day)} className={`${!day.startsWith(month) ? 'other-month' : ''} ${day === normalizedFrom || day === normalizedTo ? 'range-end' : normalizedFrom && normalizedTo && day > normalizedFrom && day < normalizedTo ? 'in-range' : ''}`} aria-label={day} aria-pressed={day === normalizedFrom || day === normalizedTo} aria-current={day === today ? 'date' : undefined} onClick={() => choose(day)} onKeyDown={event => key(event, day)}>{Number(day.slice(-2))}</button>)}</div>
+      <div className="log-calendar-grid" role="group" aria-label={`${month}日期`}>{calendarDays(month).map(day => <button type="button" key={day} data-date={day} disabled={!parseCalendarDate(day) || !!(min && day < min) || !!(max && day > max)} className={`${!day.startsWith(month) ? 'other-month' : ''} ${day === normalizedFrom || day === normalizedTo ? 'range-end' : normalizedFrom && normalizedTo && day > normalizedFrom && day < normalizedTo ? 'in-range' : ''}`} aria-label={day} aria-pressed={day === normalizedFrom || day === normalizedTo} aria-current={day === today ? 'date' : undefined} onClick={() => choose(day)} onKeyDown={event => key(event, day)}>{Number(day.slice(-2))}</button>)}</div>
       {inputError && <p className="log-calendar-error" role="alert">{inputError}</p>}
       <div className="log-calendar-footer"><button type="button" className="text-button" onClick={() => commit('', '')}>{singleLabel ? '清空日期' : '全部日期'}</button><button type="button" className="button primary" disabled={!(singleLabel ? normalizedFrom : validRange) || (monthDraft !== null && !parseCalendarMonth(monthDraft))} onClick={() => { if (normalizedFrom && (singleLabel || validRange)) commit(normalizedFrom, normalizedTo || '') }}>确定</button></div>
     </div>

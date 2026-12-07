@@ -69,6 +69,8 @@ def java_type(name):
         return dict(STRING)
     if name in ("int", "Integer", "Long", "long"):
         return dict(INTEGER)
+    if name in ("OffsetDateTime", "java.time.OffsetDateTime"):
+        return dict(INSTANT)
     if name == "LocalDate":
         return dict(DATE)
     if name == "CrmContracts.Expiry":
@@ -294,9 +296,29 @@ def read_schemas():
     schemas["CrmActivityPage"] = obj({"items": array(ref("CrmActivity")), "nextCursor": nullable(STRING)}, ("items", "nextCursor"))
     entitlement = {"id": ID, "customerId": ID, "kind": {"type": "string", "enum": ["BENEFIT", "SERVICE"]},
         "title": STRING, "note": nullable(STRING), "status": {"type": "string", "enum": ["PENDING", "COMPLETED"]},
-        "createdAt": INSTANT, "completedAt": nullable(INSTANT), "version": INTEGER}
+        "createdAt": INSTANT, "completedAt": nullable(INSTANT), "version": INTEGER, "enabled": BOOLEAN}
     schemas["CrmEntitlement"] = obj(entitlement, entitlement)
     schemas["CrmEntitlementPage"] = obj({"items": array(ref("CrmEntitlement")), "nextCursor": nullable(STRING)}, ("items", "nextCursor"))
+    service_record = {"id": ID, "customerId": ID, "occurredAt": INSTANT, "occurredOn": DATE, "createdAt": INSTANT,
+        "executorUserId": nullable(ID), "executorName": nullable(STRING), "recorderUserId": nullable(ID), "recorderName": nullable(STRING), "method": STRING,
+        "content": STRING, "feedback": nullable(STRING), "outcome": nullable(STRING), "nextContactAt": nullable(INSTANT),
+        "activityId": nullable(ID), "activityType": STRING, "title": STRING, "note": nullable(STRING), "kind": STRING,
+        "status": STRING, "result": STRING, "entitlementId": ID, "dueAt":INSTANT,"instruction":STRING,"enabled":BOOLEAN,"version":INTEGER,"completedFollowupId":nullable(ID), "orderRecord": {"type":"object","additionalProperties":dict(STRING)}}
+    schemas["CustomerServiceRecord"] = obj(service_record, ("id", "customerId", "createdAt"))
+    schemas["CustomerServicePage"] = obj({"items": array(ref("CustomerServiceRecord")), "nextCursor": nullable(STRING)}, ("items", "nextCursor"))
+    timeline_record = {"id": STRING, "type": {"type":"string","enum":["FOLLOWUP","ACTIVITY","SERVICE","ORDER"]}, "recordId": STRING,
+        "occurredAt": INSTANT, "createdAt": INSTANT, "title": STRING, "note": nullable(STRING), "executorName": nullable(STRING)}
+    schemas["CustomerTimelinePage"] = obj({"items":array(obj(timeline_record,timeline_record)),"nextCursor":nullable(STRING)}, ("items","nextCursor"))
+    schemas["CustomerServiceContext"] = obj({"canManage":BOOLEAN,"collections":array(STRING),"executorUserId":nullable(ID),
+        "people":array(obj({"id":ID,"displayName":STRING,"loginName":STRING},("id","displayName","loginName"))),"nextContactAt":nullable(INSTANT)}, ("canManage","collections","executorUserId","people","nextContactAt"))
+    plan={"id":ID,"customerId":ID,"dueAt":INSTANT,"instruction":STRING,"executorUserId":ID,"executorName":STRING,"status":{"type":"string","enum":["PENDING","COMPLETED","CANCELLED"]},"version":INTEGER,"createdAt":INSTANT,"overdue":BOOLEAN,"sourceFollowupId":nullable(ID),"completedFollowupId":nullable(ID)}
+    schemas["CrmContactPlan"]=obj(plan,("id","customerId","dueAt","instruction","executorUserId","executorName","status","version","createdAt","overdue"))
+    schemas["CrmContactPlanPage"]=obj({"items":array(ref("CrmContactPlan")),"nextCursor":nullable(STRING)},("items","nextCursor"))
+    schemas["CrmEntitlementAvailability"]=obj({"id":ID,"enabled":BOOLEAN,"version":INTEGER},("id","enabled","version"))
+    schemas["CustomerDuplicateCheck"]=obj({"matches":array(obj({"rowNumber":INTEGER,"customerId":ID,"name":STRING},("rowNumber","customerId","name")))},("matches",))
+    management={"id":STRING,"recordId":STRING,"type":{"type":"string","enum":["FOLLOWUP","ACTIVITY","SERVICE","ENTITLEMENT","ORDER","PLAN"]},"customerId":ID,"customerName":STRING,"occurredAt":nullable(INSTANT),"createdAt":INSTANT,"title":STRING,"note":nullable(STRING),"executorUserId":nullable(ID),"executorName":nullable(STRING),"status":nullable(STRING),"nextContactAt":nullable(INSTANT)}
+    schemas["CrmManagementRecordPage"]=obj({"items":array(obj(management,management)),"nextCursor":nullable(STRING)},("items","nextCursor"))
+    schemas["CrmCustomerTimelineBoard"]=obj({"items":array(obj({"id":ID,"name":STRING,"ownerName":nullable(STRING)},("id","name","ownerName"))),"events":schemas["CrmManagementRecordPage"]["properties"]["items"],"month":STRING,"nextCursor":nullable(STRING)},("items","events","month","nextCursor"))
     daily_item = {"id": ID, "date": DATE, "content": STRING, "done": BOOLEAN,
         "endDate": DATE, "startMinute": nullable(INTEGER), "endMinute": nullable(INTEGER)}
     schemas["PersonalDailyItem"] = obj(daily_item, daily_item)
@@ -307,6 +329,16 @@ def read_schemas():
 
 
 RESPONSES = {
+    ("GET", "/admin/crm/customer-timeline"): "CrmCustomerTimelineBoard",
+    ("POST", "/admin/crm/customer-imports/check"): "CustomerDuplicateCheck",
+    ("GET", "/admin/crm/records"): "CrmManagementRecordPage",
+    ("GET", "/crm/my-contact-plans"): "CrmContactPlanPage",
+    ("GET", "/crm/customers/{id}/contact-plans"): "CrmContactPlanPage",
+    ("POST", "/crm/customers/{id}/contact-plans"): "CrmContactPlan",
+    ("PATCH", "/crm/customers/{id}/contact-plans/{planId}"): "CrmContactPlan",
+    ("POST", "/crm/customers/{id}/contact-plans/{planId}/cancel"): "CrmContactPlan",
+    ("PATCH", "/crm/customers/{id}/entitlements/{entitlementId}/enabled"): "CrmEntitlementAvailability",
+
     ("GET", "/personal-daily-items"): "PersonalDailyItemPage",
     ("GET", "/personal-daily-items/{id}"): "PersonalDailyItem",
     ("POST", "/personal-daily-items"): "PersonalDailyItem",
@@ -329,6 +361,13 @@ RESPONSES = {
     ("PATCH", "/crm/customers/{id}"): "CrmCustomerDetail",
     ("PATCH", "/crm/customers/{id}/department"): "CrmCustomerDetail",
     ("PATCH", "/crm/customers/{id}/owner"): "CrmCustomerDetail",
+    ("GET", "/crm/customers/{id}/service-context"): "CustomerServiceContext",
+    ("GET", "/crm/customers/{id}/followups"): "CustomerServicePage",
+    ("POST", "/crm/customers/{id}/followups"): "CustomerServiceRecord",
+    ("GET", "/crm/customers/{id}/entitlements/{entitlementId}/uses"): "CustomerServicePage",
+    ("POST", "/crm/customers/{id}/entitlements/{entitlementId}/uses"): "CustomerServiceRecord",
+    ("GET", "/crm/customers/{id}/timeline"): "CustomerTimelinePage",
+    ("GET", "/crm/customers/{id}/service-records/{type}/{recordId}"): "CustomerServiceRecord",
     ("GET", "/crm/customers/{id}/activities"): "CrmActivityPage",
     ("POST", "/crm/customers/{id}/activities"): "CrmActivity",
     ("GET", "/crm/customers/{id}/entitlements"): "CrmEntitlementPage",
@@ -468,6 +507,10 @@ def generate():
                 operation["responses"].pop(status_code, None)
             if verb == "PUT" and path == "/crm/contracts/{id}":
                 operation["description"] = "Maintain an existing contract. employeeUserId must equal its saved owner and cannot be cleared or reassigned."
+            if verb == "POST" and path in {"/crm/customers/{id}/followups", "/crm/customers/{id}/activities", "/crm/customers/{id}/entitlements/{entitlementId}/uses"}:
+                operation["description"]="Employee execution only; ADMIN/FOUNDER cannot submit results. Current customer assignment and collection grant are enforced. Executor must be the authenticated employee."
+            if path.startswith("/admin/crm/") or (verb in {"POST","PATCH"} and ("contact-plans" in path or path.endswith("/enabled") or path.endswith("/entitlements"))):
+                operation["description"]="ADMIN/FOUNDER management only. Arrange and read customer service; no proxy submission of execution results."
             document["paths"].setdefault(path, {})[verb.lower()] = operation
             count += 1
     # 4 = 无响应体的命令数（退出/改密/删除组织/设置头像）
