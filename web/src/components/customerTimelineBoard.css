@@ -17,3 +17,10 @@ button.time-event { position:absolute; cursor:pointer; overflow:hidden; text-ove
 .tone-FOLLOWUP { background:#e9effb;color:#365d9b; }.tone-ACTIVITY { background:#e5f3ee;color:#32715d; }.tone-SERVICE { background:#f1eafa;color:#76529a; }.tone-ORDER { background:#fff2d9;color:#8b6525; }
 .timeboard-empty { display:block; padding:28px 18px; font-size:var(--crm-text-sm); color:var(--muted); }
 .customer-timeboard>.table-footer { border-top:1px solid var(--border); margin:0; padding:12px 18px; }
+
+.customer-rich-timeboard button.time-event { display:flex; flex-direction:column; align-items:flex-start; justify-content:center; height:58px; padding:6px 8px; width:auto; border-color:#ead7b0; }
+.customer-rich-timeboard .time-event strong,.customer-rich-timeboard .time-event small { display:block; width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:left; }
+.customer-rich-timeboard .time-event strong { font-size:var(--crm-text); font-weight:500; }.customer-rich-timeboard .time-event small { font-size:var(--crm-text-sm); }
+
+.customer-followup-timeboard button.time-event { height:90px; border-color:#cdd9ef; }
+.customer-followup-timeboard .time-event strong { white-space:normal; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }

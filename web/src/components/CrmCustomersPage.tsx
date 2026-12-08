@@ -134,7 +134,6 @@ export function CrmCustomersPage({ refreshKey, people, onViewed }: { refreshKey:
         <button className="button primary" type="submit">搜索</button>
         {(draft || keyword) && <button className="text-button" type="button" onClick={() => { setDraft(''); search('') }}>清除搜索</button>}
       </form>
-      <div className="crm-customer-quick-views" aria-label="客户范围">{[{value:'',label:'全部客户'},{value:'UNASSIGNED',label:'未分配客户'},{value:'ASSIGNED',label:'已分配客户'}].map(item=><button type="button" key={item.value} aria-pressed={filters.assignment===item.value} onClick={()=>onFilter('assignment',item.value)}>{item.label}</button>)}</div>
       {Object.values(filters).some(Boolean) && <button className="text-button" type="button" onClick={() => setFilters({...emptyCustomerFilters})}>清空筛选</button>}
     </div>
     {notice && <p className="panel-note" role="status">{notice}</p>}

@@ -1,4 +1,5 @@
 import './crmUi.css'
+import { useEmployeeLabel } from './CrmPeopleContext.ts'
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { ApiError } from '../api/client.ts'
@@ -16,10 +17,11 @@ import { Select } from './Select.tsx'
 export function CrmOwnerSelect({ people, value, onChange, disabled, current, label = '服务员工' }: {
   people: ServicePerson[]; value: string; onChange: (value: string) => void; disabled?: boolean; current?: { id: string; name: string }; label?: string
 }) {
+  const employeeLabel=useEmployeeLabel()
   const options = people.filter(person => person.status !== 'DISABLED' && person.employmentStatus !== 'DEPARTED')
-    .map(person => ({ value: person.id, label: `${person.displayName}（${person.loginName}）` }))
-  if (current && !options.some(option => option.value === current.id)) options.unshift({ value: current.id, label: current.name })
-  return <Select label={label} value={value} onChange={onChange} disabled={disabled}
+    .map(person => ({ value: person.id, label: employeeLabel(person) }))
+  if (current && !options.some(option => option.value === current.id)) options.unshift({ value: current.id, label: employeeLabel({id:current.id,displayName:current.name}) })
+  return <Select fitOptions label={label} value={value} onChange={onChange} disabled={disabled}
     options={[{ value: '', label: '未分配（撤销分配）' }, ...options]} />
 }
 
@@ -60,7 +62,7 @@ export function CrmCustomerDialog({ onClose, onCreated, profile }: { onClose: ()
         {group.indices.map(index=>{const label=customerImportHeaders[index];return <label key={label}><span className="customer-field-caption">{label}{index<3&&<span className="required" aria-hidden="true"> *</span>}</span>
           {index===1?<Select label={label} value={type} onChange={setType} options={Object.entries(customerTypes).map(([value,label])=>({value,label}))}/>
             :index===2?<Select label={label} value={source} disabled={!!profile} onChange={setSource} options={Object.entries(customerSources).map(([value,label])=>({value,label}))}/>
-            :index===9?<Select label={label} value={membershipStatus} onChange={setMembershipStatus} options={[{value:'',label:'未设置'},...Object.entries(membershipStatuses).map(([value,label])=>({value,label}))]}/>
+            :index===9?<Select label={label} value={membershipStatus} onChange={setMembershipStatus} triggerLabel={!membershipStatus?'请选择会员状态':undefined} options={Object.entries(membershipStatuses).map(([value,label])=>({value,label}))}/>
             :index===10?<DateField label={label} value={expiry} onChange={setExpiry}/>
             :<input aria-label={label} name={label} readOnly={!!profile&&index===3} defaultValue={profile?index===0?profile.name:index===3?profile.sourceCustomerId:String(profile.details[['','','','','contactName','phone','email','membershipNumber','membershipTier'][index]]??''):undefined} required={index===0} type={index===6?'email':'text'} maxLength={index===6?254:index===5?32:128} placeholder={index===3?'留空自动生成':undefined}/>}
         </label>})}

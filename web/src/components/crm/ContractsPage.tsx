@@ -1,3 +1,4 @@
+import { useEmployeeLabel } from '../CrmPeopleContext.ts'
 import { lazy, Suspense, useDeferredValue, useMemo, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { apiClient } from '../../api/config.ts'
@@ -192,9 +193,10 @@ export function ContractFields({ people, record, lockedEmployeeId, creatingPerso
   const [reading, setReading] = useState(false)
   const generation = useRef(0)
   const inputText = useRef<HTMLTextAreaElement>(null)
-  const employeeOptions = people.map(person => ({ value: person.id, label: `${person.displayName}（${person.loginName}）` }))
+  const employeeLabel=useEmployeeLabel()
+  const employeeOptions = people.map(person => ({ value: person.id, label: employeeLabel(person) }))
   if (record?.employeeUserId && !employeeOptions.some(option => option.value === record.employeeUserId)) {
-    employeeOptions.unshift({ value: record.employeeUserId, label: record.employeeName })
+    employeeOptions.unshift({ value: record.employeeUserId, label: employeeLabel({id:record.employeeUserId,displayName:record.employeeName}) })
   }
 
   function showCandidates(text: string) {

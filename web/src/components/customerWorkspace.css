@@ -25,7 +25,7 @@ dialog.service-workspace-dialog[open] { display: flex; flex-direction: column; }
 .service-facts { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 20px 28px; margin: 20px 0; padding: 0; }
 .service-facts dt { color: var(--muted); font-size: var(--crm-text-sm); margin-bottom: 6px; }
 .service-facts dd { margin: 0; font-size: var(--crm-text); line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
-.service-record-card, .service-record-detail { margin: 16px 0; padding: 18px; border: 1px solid var(--border); border-radius: 12px; }
+.service-record-card, .service-record-detail { background:var(--surface); margin: 16px 0; padding: 18px; border: 1px solid var(--border); border-radius: 12px; }
 .service-record-card summary { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; cursor: pointer; font-size: var(--crm-text); }
 .service-record-card summary::before { content: '▸'; color: var(--muted); }
 .service-record-card[open] summary::before { content: '▾'; }

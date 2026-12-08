@@ -52,3 +52,6 @@
 .page-content.crm-page-content { max-width:none; padding:0; }
 .crm-module { margin:0; }
 @media(max-width:640px){ .crm-module-sidebar { position:static; min-height:auto; } .crm-module-content { padding:16px 12px; } }
+
+.crm-layout .workspace-header-row,.crm-layout .primary-navigation { max-width:none; margin-inline:0; padding-inline:24px; }
+@media(max-width:680px) { .crm-layout .workspace-header-row,.crm-layout .primary-navigation { padding-inline:16px; } }

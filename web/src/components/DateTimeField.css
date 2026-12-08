@@ -44,3 +44,6 @@ html[data-theme='dark'] .log-calendar-error { color: #f3aaa5; }
 .time-field-controls .select-control { min-width: 0; flex: 1; }
 .time-field-controls .select-trigger { padding-inline: 10px; }
 @media (max-width: 520px) { .date-time-field { grid-template-columns: 1fr; } }
+
+.date-time-field { grid-template-columns:minmax(0,1fr) minmax(160px,.8fr); }
+@media(max-width:580px) { .date-time-field { grid-template-columns:minmax(0,1fr); } }

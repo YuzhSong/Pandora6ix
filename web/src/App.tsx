@@ -1,3 +1,4 @@
+import { CrmPeopleContext } from './components/CrmPeopleContext.ts'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { adminRepository } from './data/repository.ts'
 import { authService } from './api/config.ts'
@@ -159,7 +160,7 @@ export default function App() {
   const page = [...navigation, ...auxiliaryPages].find(item => item.id === active) ?? navigation[0]
   const isCrm=crmNavigation.some(item=>item.id===active)
   const activeNavigation = isCrm ? 'crm-customers' : active
-  return <div className={`admin-layout${isCrm?' crm-layout':''}`}>
+  return <CrmPeopleContext.Provider value={{people:data.people,units:data.units}}><div className={`admin-layout${isCrm?' crm-layout':''}`}>
     <header className="workspace-header"><div className="workspace-header-row"><Brand /><span className="workspace-enterprise"><Icon name="enterprise" size={16} /><span>{data.enterprise.name}</span></span><div className="workspace-account"><div className="account-link"><button type="button" className="avatar small-avatar avatar-edit-button" aria-label="我的账号" title="我的账号" onClick={() => { location.hash = 'account' }}><AvatarImage personId={data.currentUserId} name={currentName} revision={avatarRevision} /></button><button className="account-name" aria-label={`${currentName}，我的账号`} onClick={() => { location.hash = 'account' }}>{currentName}</button></div><button className="icon-button settings-button" aria-label="设置" aria-current={active === 'settings' ? 'page' : undefined} onClick={() => { location.hash = 'settings' }}><Icon name="settings" size={20} /></button><button className="icon-button" aria-label="退出登录" onClick={() => { setLogoutError(''); setLogoutConfirm(true) }}><Icon name="logout" size={19} /></button></div></div>
       <nav ref={navigationRef} className="primary-navigation" aria-label="管理端导航">{navigation.map(item => <a key={item.id} href={`#${item.id}`} className={activeNavigation === item.id ? 'active' : ''} aria-current={activeNavigation === item.id ? 'page' : undefined}><Icon name={item.icon} size={17} /><span>{item.label}</span></a>)}</nav>
     </header>
@@ -182,7 +183,7 @@ export default function App() {
     {passwordDialog && <PasswordDialog onClose={() => setPasswordDialog(false)} onChanged={() => setAuthMessage('密码已修改，请使用新密码登录。')} />}
     {toast && <div className="toast" role="status"><Icon name="check" size={18} />{toast}<button className="icon-button" aria-label="关闭保存提示" onClick={() => setToast('')}><Icon name="close" size={16} /></button></div>}
     {logoutConfirm && <LogoutDialog busy={logoutBusy} error={logoutError} onCancel={() => setLogoutConfirm(false)} onConfirm={() => void logout()} />}
-  </div>
+  </div></CrmPeopleContext.Provider>
 }
 
 function LogoutDialog({ busy, error, onCancel, onConfirm }: { busy: boolean; error: string; onCancel: () => void; onConfirm: () => void }) {

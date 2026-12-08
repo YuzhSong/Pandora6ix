@@ -72,7 +72,7 @@ export function CustomerImportPage({ onPendingChange }: { onPendingChange: (pend
         {rows.map((row,index)=><tr key={row.generatedSourceId}>
           <th scope="row">{index+1}</th>
           {headers.map((label,column)=><td key={label} className={column===10?'customer-import-date':undefined}>
-            {column===1||column===2||column===9?<Select label={`第${index+1}行${label}`} value={row.cells[column]||''} disabled={locked} options={[{value:'',label:'请选择'},...Object.entries(column===1?customerTypes:column===2?customerSources:membershipStatuses).map(([value,label])=>({value,label}))]} onChange={value=>editRow(row.rowNumber,column,value)}/>
+            {column===1||column===2||column===9?<Select label={`第${index+1}行${label}`} value={row.cells[column]||''} disabled={locked} options={[...(column===9?[]:[{value:'',label:'请选择'}]),...Object.entries(column===1?customerTypes:column===2?customerSources:membershipStatuses).map(([value,label])=>({value,label}))]} onChange={value=>editRow(row.rowNumber,column,value)}/>
               :column===10?<DateField label={`第${index+1}行${label}`} value={row.cells[column]||''} disabled={locked} onChange={value=>editRow(row.rowNumber,column,value)}/>
               :<input aria-label={`第${index+1}行${label}`} aria-describedby={row.error||serverErrors.has(row.rowNumber)?`customer-row-error-${row.rowNumber}`:undefined} value={row.cells[column]||''} disabled={locked} maxLength={column===6?254:column===5?32:128} placeholder={column===3?'留空自动生成':undefined} onChange={event=>editRow(row.rowNumber,column,event.target.value)}/>}
           </td>)}

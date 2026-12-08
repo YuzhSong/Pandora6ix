@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { organizationCounts, organizationPath, canRestoreAccount, disableReason, displayedPersonnelRoles } from '../src/data/personnelDisplay.ts'
+import { employeeOptionLabel, organizationCounts, organizationPath, canRestoreAccount, disableReason, displayedPersonnelRoles } from '../src/data/personnelDisplay.ts'
 import type { Role } from '../src/data/types.ts'
 import { createSeed } from '../src/data/seed.ts'
 
@@ -34,4 +34,10 @@ test('only explicitly in-service disabled accounts are eligible; missing reasons
   assert.equal(canRestoreAccount({ ...base, employmentStatus: 'IN_SERVICE', status: 'ACTIVE' }), false)
   assert.equal(disableReason({ ...base, employmentStatus: 'DEPARTED' }), '办理离职后停用')
   assert.equal(disableReason({ ...base, employmentStatus: 'IN_SERVICE' }), '未记录')
+})
+
+test('employee choices distinguish names with organization prefix and login account',()=>{
+ const units=[{id:'c',name:'公司',kind:'COMPANY' as const,parentId:null,version:0},{id:'d',name:'服务部',kind:'DEPARTMENT' as const,parentId:'c',version:0},{id:'t',name:'接待组',kind:'TEAM' as const,parentId:'d',version:0}]
+ assert.equal(employeeOptionLabel({units},{orgUnitId:'t',displayName:'林晓',loginName:'staff1'}),'服务部 / 接待组 · 林晓 · staff1')
+ assert.equal(employeeOptionLabel({units},{orgUnitId:'c',displayName:'林晓',loginName:'founder'}),'公司直属 · 林晓 · founder')
 })
