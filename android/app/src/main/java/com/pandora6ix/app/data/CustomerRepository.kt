@@ -1,0 +1,51 @@
+package com.pandora6ix.app.data
+
+import java.net.URLEncoder
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonObject
+
+@Serializable
+data class CustomerCapabilities(val canAssignCustomer: Boolean = false, val canViewAll: Boolean = false, val canViewSubordinates: Boolean = false)
+
+@Serializable
+data class CustomerSummary(val id: String, val name: String, val ownerUserId: String? = null,
+    val ownerName: String? = null, val membershipTier: String? = null, val serviceInstruction: String? = null)
+
+@Serializable
+data class CustomerPage(val items: List<CustomerSummary> = emptyList(), val nextCursor: String? = null)
+
+@Serializable
+data class CustomerProfile(val id: String, val name: String, val version: Long = 0,
+    val ownerUserId: String? = null, val ownerName: String? = null, val customerType: String? = null,
+    val source: String? = null, val visibleFields: List<String> = emptyList(),
+    val serviceInstruction: String? = null, val details: JsonObject = JsonObject(emptyMap()))
+
+@Serializable
+data class CustomerRecordPage(val items: List<JsonObject> = emptyList(), val nextCursor: String? = null)
+
+@Serializable
+data class CustomerTaskAssignmentDto(val customerId: String, val expectedCustomerVersion: Long,
+    val ownerUserId: String, val visibleFields: List<String>, val serviceInstruction: String? = null)
+
+fun customerScopes(capabilities: CustomerCapabilities): List<Pair<String, String>> = buildList {
+    if (capabilities.canViewAll) add("all" to "全部客户")
+    add("mine" to "我负责的客户")
+    if (capabilities.canViewSubordinates) add("subordinates" to "下属负责的客户")
+}
+
+class CustomerRepository(private val api: ApiClient) {
+    private fun encode(value: String) = URLEncoder.encode(value, "UTF-8")
+    suspend fun capabilities(): CustomerCapabilities = api.get("/crm/customer-capabilities", CustomerCapabilities.serializer())
+    suspend fun list(ownership: String, cursor: String? = null, keyword: String = ""): CustomerPage =
+        api.get("/crm/customers?ownership=${encode(ownership)}&limit=20&keyword=${encode(keyword)}" +
+            (cursor?.let { "&cursor=${encode(it)}" } ?: ""), CustomerPage.serializer())
+    suspend fun profile(id: String): CustomerProfile = api.get("/crm/customers/${encode(id)}", CustomerProfile.serializer())
+    suspend fun records(id: String, section: String, cursor: String? = null): CustomerRecordPage =
+        api.get("/crm/customers/${encode(id)}/$section?limit=20" + (cursor?.let { "&cursor=${encode(it)}" } ?: ""), CustomerRecordPage.serializer())
+}
+
+val customerGrantOptions: List<Pair<String, String>> = listOf(
+    "records:followups" to "客户跟进", "records:activities" to "活动记录", "records:entitlements" to "会员权益及服务记录",
+    "customerType" to "客户类型", "source" to "客户来源", "contactName" to "联系人", "phone" to "手机号", "email" to "邮箱",
+    "membershipNumber" to "会员编号", "membershipTier" to "会员等级", "membershipStatus" to "会员状态", "membershipExpiresOn" to "会员到期日",
+) + listOf("收货人", "收货地址", "会员备注", "会员权益已省金额", "活动参与次数", "未中奖次数", "订单编号", "交易单号", "商品信息", "订单金额", "实付金额", "订单状态", "下单时间", "支付状态", "快递公司", "快递单号").map { "mall:$it" to it }

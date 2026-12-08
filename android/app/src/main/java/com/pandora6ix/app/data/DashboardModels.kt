@@ -103,6 +103,7 @@ data class TaskDto(
     val occurrenceCount: Int = 1,
     val occurrenceDate: String? = null,
     val companyWide: Boolean = false,
+    val customerId: String? = null,
     val pendingEditReviewId: String? = null,
     val completionStatus: String? = null,
     /** 当前用户可见执行关系中最近一条非空进度备注 */

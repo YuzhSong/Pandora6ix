@@ -25,7 +25,7 @@ public class CustomerServiceWorkspace {
         Object next=null;
         if(collections.contains("followups"))next=workflow.nextContact(actor,customerId);
         var people=CustomerRecordAccess.full(actor) ? db.rows("SELECT id,display_name,login_name FROM app_user WHERE enterprise_id=? AND status='ACTIVE' AND employment_status='IN_SERVICE' AND NOT EXISTS(SELECT 1 FROM user_role ur WHERE ur.enterprise_id=app_user.enterprise_id AND ur.user_id=app_user.id AND ur.role_code IN ('ADMIN','FOUNDER')) ORDER BY display_name,id",actor.enterpriseId()).stream().map(r->fields("id",str(r,"id"),"displayName",str(r,"display_name"),"loginName",str(r,"login_name"))).toList() : List.of();
-        return fields("canManage",CustomerRecordAccess.full(actor),"collections",collections,"executorUserId",CustomerRecordAccess.full(actor)?str(customer,"owner_user_id"):actor.id(),"people",people,"nextContactAt",next);
+        return fields("canManage",CustomerRecordAccess.full(actor),"canAssignCustomer",actor.has("FOUNDER"),"collections",collections,"executorUserId",str(customer,"owner_user_id"),"people",people,"nextContactAt",next);
     }
     public Map<String,Object> followups(IdentityService.Actor actor,String customerId,String cursor,int limit) {
         access.require(actor,customerId,"followups",false);

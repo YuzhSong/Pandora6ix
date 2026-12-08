@@ -123,6 +123,7 @@ class DailyItemsDeviceTest {
                     onSave = { item ->
                         val index = items.indexOfFirst { it.id == item.id }
                         if (index < 0) items.add(item) else items[index] = item
+                        true
                     },
                     onToggle = {},
                     onDelete = {}

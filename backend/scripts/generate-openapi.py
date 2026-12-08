@@ -147,7 +147,7 @@ def read_schemas():
     progress = obj({"id": ID, "assignmentId": ID, "actorUserId": ID, "progressPercent": INTEGER, "note": nullable(STRING), "recordedAt": INSTANT})
     completion = obj({**versioned, "assignmentId": ID, "requestedByUserId": ID, "submittedNote": nullable(STRING), "requestedAt": INSTANT,
         "decision": {"type": "string", "enum": ["PENDING", "ACCEPTED", "REJECTED"]}, "decidedByUserId": nullable(ID), "decisionNote": nullable(STRING), "decidedAt": nullable(INSTANT)})
-    task = obj({**versioned, "taskId": ID, "companyWide": BOOLEAN, "creatorUserId": ID, "kind": java_type("TaskKind"), "title": STRING, "description": nullable(STRING),
+    task = obj({**versioned, "taskId": ID, "customerId": nullable(ID), "companyWide": BOOLEAN, "creatorUserId": ID, "kind": java_type("TaskKind"), "title": STRING, "description": nullable(STRING),
         "priorityLevel": {"type": "integer", "minimum": 1, "maximum": 5}, "startDate": DATE, "endDate": DATE,
         "timeKind": java_type("TimeKind"), "startTime": nullable(STRING), "endTime": nullable(STRING), "reviewStatus": {"type": "string", "enum": ["PENDING", "APPROVED", "REJECTED"]},
         "primaryTagId": nullable(ID), "tags": array(ref("Tag")), "tagIds": array(ID), "displayColor": nullable(STRING), "createdAt": INSTANT,
@@ -271,10 +271,12 @@ def read_schemas():
         "ownerUserId": nullable(ID), "ownerName": nullable(STRING), "membershipTier": nullable(STRING), "membershipExpiresOn": nullable(DATE)}
     schemas["CrmCustomer"] = obj(customer, customer)
     full_customer = obj({**customer, "details": ref("CrmProfileDetails"), "visibleFields": array(STRING), "serviceInstruction": nullable(STRING)}, (*customer, "details"))
-    assigned_customer = obj({"id": ID, "name": STRING, "serviceInstruction": nullable(STRING), "details": ref("CrmProfileDetails")}, ("id", "name", "details"))
+    assigned_customer = obj({"id": ID, "name": STRING, "ownerUserId": nullable(ID), "ownerName": nullable(STRING), "visibleFields": array(STRING), "serviceInstruction": nullable(STRING), "details": ref("CrmProfileDetails")}, ("id", "name", "details"))
     schemas["CrmCustomerDetail"] = {"anyOf": [full_customer, assigned_customer]}
-    assigned_summary = obj({"id": ID, "name": STRING, "serviceInstruction": nullable(STRING)}, ("id", "name"))
-    schemas["CrmCustomerPage"] = obj({"items": array({"anyOf": [ref("CrmCustomer"), assigned_summary]}), "nextCursor": nullable(STRING)}, ("items", "nextCursor"))
+    assigned_summary = obj({"id": ID, "name": STRING, "ownerUserId": nullable(ID), "ownerName": nullable(STRING), "membershipTier": nullable(STRING), "serviceInstruction": nullable(STRING)}, ("id", "name"))
+    capabilities={"canAssignCustomer":BOOLEAN,"canViewAll":BOOLEAN,"canViewSubordinates":BOOLEAN}
+    schemas["CustomerCapabilities"]=obj(capabilities,capabilities)
+    schemas["CrmCustomerPage"] = obj({"items": array({"anyOf": [ref("CrmCustomer"), assigned_summary]}), "nextCursor": nullable(STRING), **capabilities}, ("items", "nextCursor"))
     contract = {"id": ID, "employeeUserId": nullable(ID), "employeeName": STRING, "title": STRING,
         "startDate": DATE, "endDate": DATE, "notes": nullable(STRING), "attachmentName": nullable(STRING),
         "signerName": nullable(STRING), "jobTitle": nullable(STRING), "duties": nullable(STRING),
@@ -309,7 +311,7 @@ def read_schemas():
     timeline_record = {"id": STRING, "type": {"type":"string","enum":["FOLLOWUP","ACTIVITY","SERVICE","ORDER"]}, "recordId": STRING,
         "occurredAt": INSTANT, "createdAt": INSTANT, "title": STRING, "note": nullable(STRING), "executorName": nullable(STRING)}
     schemas["CustomerTimelinePage"] = obj({"items":array(obj(timeline_record,timeline_record)),"nextCursor":nullable(STRING)}, ("items","nextCursor"))
-    schemas["CustomerServiceContext"] = obj({"canManage":BOOLEAN,"collections":array(STRING),"executorUserId":nullable(ID),
+    schemas["CustomerServiceContext"] = obj({"canManage":BOOLEAN,"canAssignCustomer":BOOLEAN,"collections":array(STRING),"executorUserId":nullable(ID),
         "people":array(obj({"id":ID,"displayName":STRING,"loginName":STRING},("id","displayName","loginName"))),"nextContactAt":nullable(INSTANT)}, ("canManage","collections","executorUserId","people","nextContactAt"))
     plan={"id":ID,"customerId":ID,"dueAt":INSTANT,"instruction":STRING,"executorUserId":ID,"executorName":STRING,"status":{"type":"string","enum":["PENDING","COMPLETED","CANCELLED"]},"version":INTEGER,"createdAt":INSTANT,"overdue":BOOLEAN,"sourceFollowupId":nullable(ID),"completedFollowupId":nullable(ID)}
     schemas["CrmContactPlan"]=obj(plan,("id","customerId","dueAt","instruction","executorUserId","executorName","status","version","createdAt","overdue"))
@@ -355,6 +357,7 @@ RESPONSES = {
     ("PUT", "/crm/contracts/{id}"): "EmploymentContractView",
     ("PUT", "/crm/contracts/{id}/attachment"): "EmploymentContractView",
     ("POST", "/admin/crm/customer-imports"): "CustomerImportResult",
+    ("GET", "/crm/customer-capabilities"): "CustomerCapabilities",
     ("GET", "/crm/customers"): "CrmCustomerPage",
     ("GET", "/crm/customers/{id}"): "CrmCustomerDetail",
     ("POST", "/crm/customers"): "CrmCustomerDetail",

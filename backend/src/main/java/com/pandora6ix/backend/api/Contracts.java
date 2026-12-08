@@ -204,6 +204,10 @@ public final class Contracts {
     public record Recurrence(@NotNull @Pattern(regexp = "DAILY|WEEKLY|MONTHLY") String frequency,
             @NotNull @Min(1) @Max(365) Integer interval, @Size(max = 7) List<Integer> weekdays) {}
 
+    public record CustomerTaskAssignment(@NotBlank String customerId, @NotNull @Min(0) Long expectedCustomerVersion,
+            @NotBlank String ownerUserId, @Size(max=40) List<@NotBlank String> visibleFields,
+            @Size(max=2000) String serviceInstruction) {}
+
     public record TaskCreate(
             @NotNull TaskKind kind,
             @NotBlank @Size(max = 255) String title,
@@ -217,7 +221,13 @@ public final class Contracts {
             @Size(max = 100) List<@NotBlank String> recipientIds,
             @Size(max = 100) List<@NotBlank String> tagIds,
             String primaryTagId,
-            @Valid Recurrence recurrence, Boolean companyWide) {
+            @Valid Recurrence recurrence, Boolean companyWide, @Valid CustomerTaskAssignment customerAssignment) {
+        public TaskCreate(TaskKind kind, String title, String description, Integer priorityLevel,
+                TimeKind timeKind, LocalDate startDate, LocalDate endDate, String startTime,
+                String endTime, List<String> recipientIds, List<String> tagIds, String primaryTagId,
+                Recurrence recurrence, Boolean companyWide) {
+            this(kind,title,description,priorityLevel,timeKind,startDate,endDate,startTime,endTime,recipientIds,tagIds,primaryTagId,recurrence,companyWide,null);
+        }
         public TaskCreate(TaskKind kind, String title, String description, Integer priorityLevel,
                 TimeKind timeKind, LocalDate startDate, LocalDate endDate, String startTime,
                 String endTime, List<String> recipientIds, List<String> tagIds, String primaryTagId) {

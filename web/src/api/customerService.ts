@@ -5,7 +5,7 @@ import type { Person } from '../data/types.ts'
 import { ApiError } from './client.ts'
 
 export type ServicePerson = Pick<Person, 'id' | 'displayName' | 'loginName'> & Partial<Pick<Person, 'status' | 'employmentStatus'>>
-export interface ServiceContext { canManage: boolean; collections: string[]; executorUserId: string | null; people: ServicePerson[]; nextContactAt: string | null }
+export interface ServiceContext { canManage: boolean; canAssignCustomer: boolean; collections: string[]; executorUserId: string | null; people: ServicePerson[]; nextContactAt: string | null }
 export interface ServiceProfile { id: string; name: string; version?: number; customerType?: string; source?: string; sourceCustomerId?: string; ownerUserId?: string | null; ownerName?: string | null; visibleFields?: string[]; serviceInstruction?: string; details: Record<string, string | null | Record<string,string>[]> }
 export interface ServiceRecord { id: string; customerId: string; occurredAt?: string; occurredOn?: string; createdAt: string; executorUserId?: string; executorName?: string; recorderUserId?: string; recorderName?: string; method?: string; content?: string; feedback?: string; outcome?: string; nextContactAt?: string; activityId?: string; activityType?: string; title?: string; note?: string; kind?: string; status?: string; version?: number; entitlementId?: string; result?: string; enabled?: boolean; dueAt?:string; instruction?:string; completedFollowupId?:string }
 export interface TimelineRecord { id: string; type: string; recordId: string; occurredAt: string; createdAt: string; title: string; note: string | null; executorName: string | null }
