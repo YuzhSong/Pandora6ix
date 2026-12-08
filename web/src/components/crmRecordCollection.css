@@ -42,10 +42,10 @@ html[data-theme='dark'] .crm-record-pill.is-enabled { color:#a9e5c5; background:
 .crm-activity-item + .crm-activity-item { border-top:1px solid var(--border); }
 .crm-activity-main,.crm-benefit-main { min-width:0; flex:1; }
 .crm-activity-main h4 { font-size:var(--crm-section); line-height:1.5; margin:0 0 12px; overflow-wrap:anywhere; }
-.crm-activity-participants { display:flex; flex-wrap:wrap; gap:12px 28px; }
-.crm-activity-participants > span { display:flex; flex-wrap:wrap; align-items:baseline; gap:8px; color:var(--muted); font-size:var(--crm-text-sm); }
+.crm-activity-participants { display:flex; flex-wrap:wrap; align-items:center; gap:12px 28px; }
+.crm-activity-participants > span { display:flex; flex-wrap:wrap; align-items:center; gap:8px; color:var(--muted); font-size:var(--crm-text-sm); line-height:1.6; }
 .crm-activity-participants .text-button,.crm-activity-participants strong { font:inherit; font-size:var(--crm-text); color:var(--text); font-weight:500; }
-.crm-activity-participants .text-button { color:var(--action-text); }
+.crm-activity-participants .text-button { color:var(--action-text); padding:0; }
 .crm-activity-main p,.crm-benefit-main p { margin:12px 0 0; color:var(--muted); white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.8; }
 .crm-activity-item > .button,.crm-benefit-item > .button { flex-shrink:0; }
 .crm-benefit-customer { border:1px solid var(--border); border-radius:10px; background:var(--surface); overflow:hidden; }

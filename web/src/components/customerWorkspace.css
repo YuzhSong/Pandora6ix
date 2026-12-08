@@ -66,9 +66,8 @@ dialog.service-workspace-dialog[open] { display: flex; flex-direction: column; }
 .service-sidebar { min-height: 0; overflow-y: auto; background: var(--surface); border-inline-end: 1px solid var(--border); padding: 20px 12px; }
 .service-nav-group { margin-bottom: 24px; }
 .service-nav-group h3 { padding: 0 12px; margin-bottom: 8px; color: var(--muted); font-size: calc(11px * var(--font-scale)); font-weight: 500; }
-.service-nav-group button { display: flex; width: 100%; align-items: flex-start; gap: 10px; text-align: left; border: 0; border-radius: 9px; padding: 12px; background: transparent; color: var(--text); font: inherit; font-size: var(--crm-text); cursor: pointer; }
-.service-nav-group button > svg { flex-shrink: 0; margin-top: 1px; }
-.service-nav-group button small { display: block; margin-top: 5px; color: var(--muted); font-size: calc(10px * var(--font-scale)); line-height: 1.5; font-weight: 400; }
+.service-nav-group button { display: flex; width: 100%; align-items: center; gap: 10px; text-align: left; border: 0; border-radius: 9px; padding: 12px; background: transparent; color: var(--text); font: inherit; font-size: var(--crm-text); cursor: pointer; }
+.service-nav-group button > svg { flex-shrink: 0; }
 .service-nav-group button:hover { background: var(--surface-soft); }
 .service-nav-group button[aria-current] { background: var(--accent-soft); color: var(--action-text); font-weight: 600; }
 .service-mobile-navigation { display: none; }

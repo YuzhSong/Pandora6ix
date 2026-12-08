@@ -1,0 +1,6 @@
+.contact-customer-picker { display:grid; gap:18px; min-width:0; }
+.contact-customer-picker .crm-search { width:100%; }
+.contact-customer-select { display:grid; gap:8px; font-size:var(--crm-text); }
+.contact-customer-pagination { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:10px; padding-top:16px; border-top:1px solid var(--border); }
+.contact-customer-picker > p { margin:0; }
+dialog.contact-arrangement-dialog { max-height:calc(100dvh - 32px); overflow-y:auto; }

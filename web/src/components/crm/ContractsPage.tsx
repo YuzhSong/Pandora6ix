@@ -105,9 +105,6 @@ export function ContractsPage({ people, refresh, units, employeeId }: { people: 
   }
 
   return <section className="panel contract-directory" aria-label="合同档案">
-    {!employeeId && <div className="panel-heading">
-      <h2>合同档案</h2>
-    </div>}
     <div className="filters contract-directory-filters">
       {!employeeId && <label className="search-box"><Icon name="search" size={18} />
         <input aria-label="搜索合同或签约人" placeholder="搜索合同或签约人" type="search" maxLength={128} value={search} onChange={event => setSearch(event.target.value)} />
