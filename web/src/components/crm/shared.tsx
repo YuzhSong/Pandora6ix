@@ -1,3 +1,4 @@
+import { useEmployeeLabel } from '../CrmPeopleContext.ts'
 import { useDeferredValue, useEffect, useId, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { apiClient } from '../../api/config.ts'
@@ -20,10 +21,11 @@ export function Options({ labels }: { labels: Labels }) {
 export function PersonPicker({ people, value, name = 'ownerUserId', required = true, onSelect }: {
   people: Person[]; value?: Person; name?: string; required?: boolean; onSelect?: (id: string) => void
 }) {
-  return <select name={name} defaultValue={value?.id || ''} required={required} onChange={event => onSelect?.(event.target.value)}>
+  const employeeLabel=useEmployeeLabel()
+  return <select className="employee-native-select" name={name} defaultValue={value?.id || ''} required={required} onChange={event => onSelect?.(event.target.value)}>
     <option value="">请选择员工</option>
-    {value && !people.some(person => person.id === value.id) && <option value={value.id}>{value.displayName}</option>}
-    {people.map(person => <option key={person.id} value={person.id}>{person.displayName}</option>)}
+    {value && !people.some(person => person.id === value.id) && <option value={value.id}>{employeeLabel(value)}</option>}
+    {people.map(person => <option key={person.id} value={person.id}>{employeeLabel(person)}</option>)}
   </select>
 }
 

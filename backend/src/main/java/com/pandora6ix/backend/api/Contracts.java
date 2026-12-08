@@ -70,7 +70,24 @@ public final class Contracts {
             @NotBlank @Pattern(regexp = "VISIT|SALON|SERVICE|OTHER") String activityType,
             @NotBlank @Size(max = 128) String title,
             @NotNull LocalDate occurredOn,
-            @Size(max = 2000) String note) {}
+            @Size(max = 2000) String note, @Size(max = 36) String executorUserId) {
+        public CrmActivityCreate(String type, String title, LocalDate date, String note) { this(type,title,date,note,null); }
+    }
+
+    public record CrmFollowupCreate(
+            @NotBlank @Pattern(regexp = "[a-fA-F0-9-]{36}") String requestId,
+            @NotNull java.time.OffsetDateTime occurredAt,
+            @NotBlank @Pattern(regexp = "PHONE|WECHAT|IN_PERSON|EMAIL|OTHER") String method,
+            @NotBlank @Size(max = 2000) String content,
+            @Size(max = 2000) String feedback, @Size(max = 2000) String outcome,
+            java.time.OffsetDateTime nextContactAt,
+            @Size(max = 36) String activityId, @Size(max = 36) String executorUserId, @Size(max = 36) String contactPlanId) {}
+
+    public record CrmServiceUseCreate(
+            @NotBlank @Pattern(regexp = "[a-fA-F0-9-]{36}") String requestId,
+            @NotNull java.time.OffsetDateTime occurredAt,
+            @NotBlank @Pattern(regexp = "COMPLETED|CANCELLED") String result,
+            @Size(max = 2000) String note, @Size(max = 36) String executorUserId) {}
 
     public record CrmEntitlementCreate(
             @NotBlank @Pattern(regexp = "BENEFIT|SERVICE") String kind,
@@ -80,6 +97,14 @@ public final class Contracts {
     public record CrmEntitlementStatus(
             @NotNull @Min(0) Long expectedVersion,
             @NotBlank @Pattern(regexp = "PENDING|COMPLETED") String status) {}
+
+    public record CrmContactPlanCreate(@Pattern(regexp="[a-fA-F0-9-]{36}") String requestId, @NotNull java.time.OffsetDateTime dueAt,
+            @NotBlank @Size(max=2000) String instruction, @NotBlank @Size(max=36) String executorUserId) {}
+    public record CrmContactPlanEdit(@NotNull @Min(0) Long expectedVersion,
+            @NotNull java.time.OffsetDateTime dueAt, @NotBlank @Size(max=2000) String instruction,
+            @NotBlank @Size(max=36) String executorUserId) {}
+    public record CrmContactPlanCancel(@NotNull @Min(0) Long expectedVersion) {}
+    public record CrmEntitlementEnabled(@NotNull @Min(0) Long expectedVersion, @NotNull Boolean enabled) {}
 
     public record Login(
             @Size(max = 257) String accountIdentifier,

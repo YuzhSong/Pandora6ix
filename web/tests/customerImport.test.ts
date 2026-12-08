@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { customerImportDraftRow, customerImportSourceKey, customerImportTemplate, previewCustomerImport, previewDemoCustomers, validateCustomerImportRows } from '../src/data/customerImport.ts'
+import { customerImportBlankRows, customerImportDraftRow, customerImportSourceKey, customerImportTemplate, previewCustomerImport, previewDemoCustomers, validateCustomerImportRows } from '../src/data/customerImport.ts'
 
 const legacyTemplate = '客户名称,客户类型,来源,来源客户编号\r\n'
 const valid = '示例客户,个人,线上商城,m-1023'
@@ -103,4 +103,29 @@ test('expanded CSV maps and validates optional contact and membership columns', 
   const [subset] = previewCustomerImport(legacyTemplate.trimEnd() + ',会员编号,电子邮箱\n' + valid + ',001,member@example.test')
   assert.equal(subset.command?.details?.membershipNumber, '001')
   assert.equal(subset.command?.details?.email, 'member@example.test')
+})
+
+test('profile template is one row per customer and rejects mall purchase headers', () => {
+  const header=customerImportTemplate()
+  assert.ok(header.includes('客户名称'))
+  assert.ok(header.includes('会员编号'))
+  assert.ok(!header.includes('订单编号'))
+  assert.ok(!header.includes('商品信息'))
+  const record=previewCustomerImport(header+'新客户,个人,其他,,本人,13800000000,a@example.test,M001,金卡,有效,2027-12-31')[0]
+  assert.equal(record.command?.name,'新客户')
+  assert.equal(record.command?.details?.membershipNumber,'M001')
+  assert.equal(record.command?.details?.mallRecords,undefined)
+  assert.throws(()=>previewCustomerImport('序号,用户名称,订单编号\n1,某客户,O1'),/表头不匹配/)
+})
+
+
+test('manual batch rows preserve API line numbers and ignore blank rows',()=>{
+  const rows=customerImportBlankRows()
+  assert.deepEqual(rows.map(row=>row.rowNumber),[2,3,4])
+  rows[0].cells.splice(0,3,'手填客户','个人','其他')
+  const valid=validateCustomerImportRows(rows).flatMap(row=>row.command?[row.command]:[])
+  assert.equal(valid.length,1);assert.equal(valid[0].rowNumber,2)
+  const sourceId=valid[0].sourceCustomerId
+  rows[0].cells[4]='联系人'
+  assert.equal(validateCustomerImportRows(rows)[0].command?.sourceCustomerId,sourceId)
 })

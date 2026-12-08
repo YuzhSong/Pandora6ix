@@ -5,11 +5,12 @@ export function displayedPersonnelRoles(person: Pick<Person, 'roles'>) {
   return managerRole(person) ? person.roles.filter(role => role !== 'EMPLOYEE') : person.roles
 }
 
-export function supervisorOptionLabel(data: Pick<AdminData, 'units'>, person: Person): string {
-  const unit = data.units.find(value => value.id === person.orgUnitId)
-  const organization = unit?.kind === 'COMPANY' ? unit.name : organizationPath({ units: data.units.filter(value => value.kind !== 'COMPANY') }, person.orgUnitId)
-  return `${person.displayName}（${person.loginName}） · ${organization}`
+export function employeeOptionLabel(data: Pick<AdminData,'units'>,person:Pick<Person,'orgUnitId'|'displayName'|'loginName'>):string {
+ const unit=data.units.find(value=>value.id===person.orgUnitId)
+ const organization=unit?.kind==='COMPANY'?'公司直属':organizationPath({units:data.units.filter(value=>value.kind!=='COMPANY')},person.orgUnitId)
+ return `${organization} · ${person.displayName} · ${person.loginName}`
 }
+export const supervisorOptionLabel=employeeOptionLabel
 
 export function organizationPath(data: Pick<AdminData, 'units'>, id: string): string {
   const names: string[] = [], seen = new Set<string>()

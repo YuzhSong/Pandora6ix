@@ -30,6 +30,9 @@ public class CrmCustomerController {
         return customers.importCustomers(identity.current(), command);
     }
 
+    @PostMapping("/admin/crm/customer-imports/check")
+    public Object checkImport(@Valid @RequestBody Contracts.CustomerImport command){return customers.duplicates(identity.current(),command);}
+
     @GetMapping("/crm/customers")
     public Object list(@RequestParam(required = false) String cursor, @RequestParam(defaultValue = "20") int limit,
             @RequestParam(required = false) String keyword, @RequestParam(required = false) String departmentId,

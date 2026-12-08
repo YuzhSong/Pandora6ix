@@ -51,6 +51,10 @@ export function customerImportDraftRow(rowNumber: number, cells = customerImport
   return { rowNumber, cells, generatedSourceId }
 }
 
+export function customerImportBlankRows() {
+  return [2,3,4].map(rowNumber=>customerImportDraftRow(rowNumber))
+}
+
 export function previewDemoCustomers(): CustomerImportPreviewRow[] {
   const examples = [
     ['【演示】商城会员小林', '个人', '线上商城', 'DEMO-MALL-001', '小林', '', 'mall@example.test', 'DEMO-MEMBER-001', '金卡会员', '有效', '2027-12-31'],

@@ -649,6 +649,155 @@ class BusinessApiIntegrationTests {
                 fields("enterpriseDomain", domain, "loginName", "admin", "password", PASSWORD), 200);
     }
 
+    @Test void customerServiceWorkspaceGrantsIdempotencyAndMixedTimeline() throws Exception {
+        var customer=request("POST","/crm/customers",adminToken,fields("name","Service Case","customerType","PERSONAL","source","MALL","sourceCustomerId","service-case","details",fields("mallRecords",List.of(fields("下单时间","2026-01-01 12:00:00","商品信息","Secret product","订单编号","0001","订单金额","199")))),201);
+        String path="/crm/customers/"+customer.get("id");
+        request("PATCH",path+"/owner",adminToken,fields("expectedVersion",0,"ownerUserId",employee,"visibleFields",List.of("records:followups","records:activities","records:entitlements")),200);
+        var context=request("GET",path+"/service-context",employeeToken,null,200);
+        assertEquals(false,context.get("canManage")); assertEquals(List.of(),context.get("people"));
+        var activity=request("POST",path+"/activities",employeeToken,fields("activityType","SALON","title","Salon attendance","occurredOn","2026-01-02","note","Attended"),201);
+        var follow=fields("requestId",UUID.randomUUID().toString(),"occurredAt","2026-01-03T10:00:00+08:00","method","PHONE","content","Contacted customer","feedback","Will attend","outcome","Confirmed","nextContactAt","2027-01-01T10:00:00+08:00","activityId",activity.get("id"));
+        var saved=request("POST",path+"/followups",employeeToken,follow,201);
+        assertEquals(employee,saved.get("executorUserId"));assertEquals(employee,saved.get("recorderUserId"));
+        assertEquals(saved.get("id"),request("POST",path+"/followups",employeeToken,follow,201).get("id"));
+        assertEquals(1,items(request("GET",path+"/followups",employeeToken,null,200)).size());
+        var changed=new LinkedHashMap<>(follow);changed.put("content","Changed");request("POST",path+"/followups",employeeToken,changed,409);
+        changed.put("requestId",UUID.randomUUID().toString());changed.put("executorUserId",peer);request("POST",path+"/followups",employeeToken,changed,403);
+        changed.remove("executorUserId");changed.put("occurredAt","2099-01-01T10:00:00+08:00");request("POST",path+"/followups",employeeToken,changed,422);
+        var entitlement=request("POST",path+"/entitlements",adminToken,fields("kind","BENEFIT","title","Private dining","note","Registration only"),201);
+        String uses=path+"/entitlements/"+entitlement.get("id")+"/uses";
+        var use=fields("requestId",UUID.randomUUID().toString(),"occurredAt","2026-01-04T11:00:00+08:00","result","COMPLETED","note","Provided service");
+        var used=request("POST",uses,employeeToken,use,201);assertEquals(used.get("id"),request("POST",uses,employeeToken,use,201).get("id"));
+        assertEquals(1,items(request("GET",uses,employeeToken,null,200)).size());
+        assertEquals(3,items(request("GET",path+"/timeline",employeeToken,null,200)).size());
+        var all=items(request("GET",path+"/timeline",adminToken,null,200));assertEquals(4,all.size());assertEquals("SERVICE",all.getFirst().get("type"));assertEquals("ORDER",all.getLast().get("type"));
+        var first=request("GET",path+"/timeline?limit=1",adminToken,null,200);String cursor=str(first,"nextCursor");assertNotNull(cursor);
+        assertNotEquals(items(first).getFirst().get("id"),items(request("GET",path+"/timeline?limit=1&cursor="+cursor,adminToken,null,200)).getFirst().get("id"));
+        request("GET",path+"/timeline?type=ACTIVITY&cursor="+cursor,adminToken,null,422);
+        assertEquals(1,items(request("GET",path+"/timeline?type=FOLLOWUP",adminToken,null,200)).size());
+        assertEquals(saved.get("id"),request("GET",path+"/service-records/FOLLOWUP/"+saved.get("id"),employeeToken,null,200).get("id"));
+        request("GET",path+"/service-records/FOLLOWUP/"+saved.get("id"),peerToken,null,404);
+        request("PATCH",path+"/owner",adminToken,fields("expectedVersion",1,"ownerUserId",employee,"visibleFields",List.of("mall:下单时间")),200);
+        var restricted=items(request("GET",path+"/timeline",employeeToken,null,200));assertEquals(1,restricted.size());assertEquals("商城订单",restricted.getFirst().get("title"));assertNull(restricted.getFirst().get("note"));
+        var orderDetail=request("GET",path+"/service-records/ORDER/"+restricted.getFirst().get("recordId"),employeeToken,null,200);
+        assertEquals(fields("下单时间","2026-01-01 12:00:00"),orderDetail.get("orderRecord"));
+        request("GET",path+"/service-records/ORDER/999",employeeToken,null,404);
+        request("GET",path+"/followups",employeeToken,null,403);request("POST",uses,employeeToken,use,403);
+        request("PATCH",path+"/owner",adminToken,fields("expectedVersion",2,"ownerUserId",peer,"visibleFields",List.of("records:followups")),200);
+        request("GET",path+"/timeline",employeeToken,null,404);request("POST",path+"/followups",employeeToken,follow,404);
+        request("PATCH",path+"/owner",adminToken,fields("expectedVersion",3,"ownerUserId",null),200);
+        request("GET",path+"/timeline",peerToken,null,404);
+    }
+
+    @Test void customerServiceReferencesCannotCrossCustomerOrEnterprise() throws Exception {
+        var first=request("POST","/crm/customers",adminToken,fields("name","First","customerType","PERSONAL","source","MALL","sourceCustomerId","service-first"),201);
+        var second=request("POST","/crm/customers",adminToken,fields("name","Second","customerType","PERSONAL","source","MALL","sourceCustomerId","service-second"),201);
+        String a="/crm/customers/"+first.get("id"), b="/crm/customers/"+second.get("id");
+        for(String path:List.of(a,b))request("PATCH",path+"/owner",adminToken,fields("expectedVersion",0,"ownerUserId",employee,"visibleFields",List.of("records:followups","records:activities","records:entitlements")),200);
+        var activity=request("POST",b+"/activities",employeeToken,fields("activityType","VISIT","title","Visit","occurredOn","2026-01-01"),201);
+        var follow=fields("requestId",UUID.randomUUID().toString(),"occurredAt","2026-01-03T10:00:00Z","method","PHONE","content","Test","activityId",activity.get("id"));
+        request("POST",a+"/followups",employeeToken,follow,404);
+        var entitlement=request("POST",b+"/entitlements",adminToken,fields("kind","SERVICE","title","Service"),201);
+        var use=fields("requestId",UUID.randomUUID().toString(),"occurredAt","2026-01-03T10:00:00Z","result","COMPLETED");
+        request("POST",a+"/entitlements/"+entitlement.get("id")+"/uses",employeeToken,use,404);
+        follow.remove("activityId");request("POST",a+"/followups",founderToken,follow,403);request("POST",a+"/followups",adminToken,follow,403);var saved=request("POST",a+"/followups",employeeToken,follow,201);
+        var foreignActor=new com.pandora6ix.backend.service.IdentityService.Actor(employee,UUID.randomUUID().toString(),null,Set.of("EMPLOYEE"),"fixture");
+        var service=contractContext.getBean(com.pandora6ix.backend.service.CustomerServiceWorkspace.class);
+        assertThrows(com.pandora6ix.backend.api.BusinessException.class,()->service.detail(foreignActor,str(first,"id"),"FOLLOWUP",str(saved,"id")));
+        assertTrue(items(request("GET",a+"/timeline?type=SERVICE",adminToken,null,200)).isEmpty());
+    }
+
+    @Test void managersArrangeEmployeesExecuteAndDisabledRightsKeepHistory() throws Exception {
+        var customer=request("POST","/crm/customers",adminToken,fields("name","Workflow","customerType","PERSONAL","source","OTHER","sourceCustomerId","workflow"),201);
+        String c="/crm/customers/"+customer.get("id");
+        request("PATCH",c+"/owner",adminToken,fields("expectedVersion",0,"ownerUserId",employee,"visibleFields",List.of("records:followups","records:activities","records:entitlements")),200);
+        request("PATCH",c+"/owner",adminToken,fields("expectedVersion",1,"ownerUserId",admin,"visibleFields",List.of("records:followups")),422);
+        var body=fields("requestId",UUID.randomUUID().toString(),"dueAt","2027-01-01T10:00:00+08:00","instruction","Call member","executorUserId",employee);
+        request("POST",c+"/contact-plans",employeeToken,body,403);
+        var plan=request("POST",c+"/contact-plans",adminToken,body,201);
+        assertEquals(plan.get("id"),request("POST",c+"/contact-plans",adminToken,body,201).get("id"));
+        assertEquals(1,items(request("GET","/crm/my-contact-plans",employeeToken,null,200)).size());
+        assertEquals(plan.get("id"),request("GET",c+"/service-records/PLAN/"+plan.get("id"),adminToken,null,200).get("id"));
+        request("GET",c+"/service-records/PLAN/"+plan.get("id"),peerToken,null,404);
+        var follow=fields("requestId",UUID.randomUUID().toString(),"occurredAt","2026-01-03T10:00:00Z","method","PHONE","content","Contacted","contactPlanId",plan.get("id"));
+        request("POST",c+"/followups",adminToken,follow,403);
+        request("POST",c+"/activities",adminToken,fields("activityType","VISIT","title","Visit","occurredOn","2026-01-01"),403);
+        var pendingContext=request("GET",c+"/service-context",adminToken,null,200);assertNotNull(pendingContext.get("nextContactAt"));
+        var noPlan=new LinkedHashMap<>(follow);noPlan.remove("contactPlanId");request("POST",c+"/followups",employeeToken,noPlan,201);
+        assertNotNull(request("GET",c+"/service-context",adminToken,null,200).get("nextContactAt"));
+        follow.put("requestId",UUID.randomUUID().toString());var saved=request("POST",c+"/followups",employeeToken,follow,201);
+        assertEquals(saved.get("id"),request("POST",c+"/followups",employeeToken,follow,201).get("id"));
+        assertEquals("COMPLETED",items(request("GET",c+"/contact-plans",adminToken,null,200)).getFirst().get("status"));
+        assertTrue(items(request("GET","/crm/my-contact-plans",employeeToken,null,200)).isEmpty());
+        request("POST",c+"/contact-plans/"+plan.get("id")+"/cancel",adminToken,fields("expectedVersion",1),409);
+        var entitlement=request("POST",c+"/entitlements",adminToken,fields("kind","BENEFIT","title","One service"),201);
+        request("POST",c+"/entitlements",employeeToken,fields("kind","BENEFIT","title","Wrong"),403);
+        String e=c+"/entitlements/"+entitlement.get("id");
+        assertEquals(entitlement.get("id"),request("GET",c+"/service-records/ENTITLEMENT/"+entitlement.get("id"),employeeToken,null,200).get("id"));
+        request("GET",c+"/service-records/ENTITLEMENT/"+entitlement.get("id"),peerToken,null,404);
+        var use=fields("requestId",UUID.randomUUID().toString(),"occurredAt","2026-01-04T10:00:00Z","result","COMPLETED");
+        request("POST",e+"/uses",adminToken,use,403);request("POST",e+"/uses",employeeToken,use,201);
+        request("PATCH",e+"/enabled",employeeToken,fields("expectedVersion",0,"enabled",false),403);
+        request("PATCH",e+"/enabled",adminToken,fields("expectedVersion",0,"enabled",false),200);
+        assertEquals(1,items(request("GET",e+"/uses",employeeToken,null,200)).size());
+        assertNotNull(request("POST",e+"/uses",employeeToken,use,201).get("id"));
+        use.put("requestId",UUID.randomUUID().toString());request("POST",e+"/uses",employeeToken,use,422);
+        request("GET","/admin/crm/records?type=FOLLOWUP",employeeToken,null,403);
+        assertEquals(2,items(request("GET","/admin/crm/records?type=FOLLOWUP&customerId="+customer.get("id"),adminToken,null,200)).size());
+        assertEquals(1,items(request("GET","/admin/crm/records?type=PLAN&status=COMPLETED",adminToken,null,200)).size());
+        assertEquals(3,items(request("GET","/admin/crm/records?type=ALL",adminToken,null,200)).size());
+        request("PATCH",c+"/owner",adminToken,fields("expectedVersion",1,"ownerUserId",peer,"visibleFields",List.of("records:followups")),200);
+        request("GET",c+"/contact-plans",employeeToken,null,404);request("POST",c+"/followups",employeeToken,follow,404);
+    }
+
+    @Test void managementOrderIndexDuplicateHintsAndPlanVersions() throws Exception {
+        var row=fields("rowNumber",2,"name","Duplicate hint","customerType","PERSONAL","source","OTHER","sourceCustomerId","index-test","details",fields("phone","13800000091","membershipNumber","MB-91","mallRecords",List.of(fields("订单编号","o-1","商品信息","Goods","下单时间","2026-01-01 12:00:00"),fields("订单编号","o-2","商品信息","Undated"))));
+        var customer=new LinkedHashMap<>(row);customer.remove("rowNumber");var created=request("POST","/crm/customers",adminToken,customer,201);String c="/crm/customers/"+created.get("id");
+        request("POST","/admin/crm/customer-imports/check",employeeToken,fields("rows",List.of(row)),403);
+        var check=request("POST","/admin/crm/customer-imports/check",adminToken,fields("rows",List.of(row)),200);
+        assertEquals(1,((List<?>)check.get("matches")).size());
+        assertEquals(2,items(request("GET","/admin/crm/records?type=ORDER",adminToken,null,200)).size());
+        assertEquals(1,items(request("GET","/admin/crm/records?type=ALL",adminToken,null,200)).size());
+        var first=request("GET","/admin/crm/records?type=ORDER&limit=1",adminToken,null,200);assertNotNull(first.get("nextCursor"));
+        request("GET","/admin/crm/records?type=ORDER&keyword=other&cursor="+first.get("nextCursor"),adminToken,null,422);
+        assertTrue(items(request("GET","/admin/crm/records?type=ORDER&executorUserId="+employee,adminToken,null,200)).isEmpty());
+        request("PATCH",c,adminToken,fields("expectedVersion",0,"name","Edited profile","customerType","PERSONAL","details",fields("phone","13800000091")),200);
+        assertEquals(2,items(request("GET","/admin/crm/records?type=ORDER",adminToken,null,200)).size());
+        assertTrue(json.writeValueAsString(request("GET",c,adminToken,null,200)).contains("o-1"));
+        request("PATCH",c+"/owner",adminToken,fields("expectedVersion",1,"ownerUserId",employee,"visibleFields",List.of("records:followups")),200);
+        var plan=request("POST",c+"/contact-plans",adminToken,fields("dueAt","2026-01-01T10:00:00+08:00","instruction","Old due","executorUserId",employee),201);
+        assertEquals(1,items(request("GET","/admin/crm/records?type=PLAN&status=OVERDUE",adminToken,null,200)).size());
+        String endpoint=c+"/contact-plans/"+plan.get("id");
+        var edit=fields("expectedVersion",0,"dueAt","2027-01-01T10:00:00+08:00","instruction","New due","executorUserId",employee);
+        request("PATCH",endpoint,adminToken,edit,200);request("PATCH",endpoint,adminToken,edit,409);
+        request("POST",endpoint+"/cancel",adminToken,fields("expectedVersion",0),409);request("POST",endpoint+"/cancel",adminToken,fields("expectedVersion",1),200);
+        assertTrue(items(request("GET","/crm/my-contact-plans",employeeToken,null,200)).isEmpty());
+    }
+
+    @Test void customerTimelineBoardPagesCustomersAndScopesMonthEvents() throws Exception {
+        var customer=request("POST","/crm/customers",adminToken,fields("name","Board member","customerType","PERSONAL","source","OTHER","sourceCustomerId","board-member","details",fields("mallRecords",List.of(fields("订单编号","board-1","商品信息","January order","下单时间","2026-01-02 10:00:00"),fields("订单编号","board-2","商品信息","February order","下单时间","2026-02-01 10:00:00")))),201);
+        request("POST","/crm/customers",adminToken,fields("name","Empty member","customerType","PERSONAL","source","OTHER","sourceCustomerId","empty-board"),201);
+        request("GET","/admin/crm/customer-timeline?month=2026-01",employeeToken,null,403);
+        request("GET","/admin/crm/customer-timeline?month=invalid",adminToken,null,422);
+        var page=request("GET","/admin/crm/customer-timeline?month=2026-01&limit=1",adminToken,null,200);
+        assertEquals(1,items(page).size());assertEquals(customer.get("id"),items(page).getFirst().get("id"));
+        assertEquals(1,((List<?>)page.get("events")).size());assertNotNull(page.get("nextCursor"));
+        var second=request("GET","/admin/crm/customer-timeline?month=2026-01&limit=1&cursor="+page.get("nextCursor"),adminToken,null,200);
+        assertEquals("Empty member",items(second).getFirst().get("name"));assertTrue(((List<?>)second.get("events")).isEmpty());
+        request("GET","/admin/crm/customer-timeline?month=2026-02&cursor="+page.get("nextCursor"),adminToken,null,422);
+        var filtered=request("GET","/admin/crm/customer-timeline?month=2026-01&type=FOLLOWUP",adminToken,null,200);
+        assertEquals(2,items(filtered).size());assertTrue(((List<?>)filtered.get("events")).isEmpty());
+        var empty=request("GET","/admin/crm/customer-timeline?month=2026-01&keyword=no-match",adminToken,null,200);assertTrue(items(empty).isEmpty());
+        for(int i=0;i<105;i++)db.update("INSERT INTO crm_customer_followup(id,enterprise_id,customer_id,request_id,fingerprint,occurred_at,method,content,executor_user_id,executor_name,recorder_user_id) VALUES(?,?,?,?,?,?,?,?,?,?,?)",UUID.randomUUID().toString(),enterprise,customer.get("id"),UUID.randomUUID().toString(),"fixture",OffsetDateTime.parse("2026-01-03T10:00:00+08:00"),"PHONE","Board fixture",employee,"Employee",employee);
+        var complete=request("GET","/admin/crm/customer-timeline?month=2026-01&type=FOLLOWUP&limit=1",adminToken,null,200);
+        assertEquals(105,((List<?>)complete.get("events")).size());
+        var foreignActor=new com.pandora6ix.backend.service.IdentityService.Actor(admin,UUID.randomUUID().toString(),null,Set.of("ADMIN"),"fixture");
+        var foreign=contractContext.getBean(com.pandora6ix.backend.service.CrmManagementRecords.class).timeline(foreignActor,"2026-01","ALL",null,null,null,20);
+        assertTrue(items(foreign).isEmpty());assertTrue(((List<?>)foreign.get("events")).isEmpty());
+
+
+    }
+
     private String session(String user) {
         String token = UUID.randomUUID().toString();
         db.update(
@@ -864,15 +1013,17 @@ class BusinessApiIntegrationTests {
         assertEquals("VERSION_CONFLICT", request("PATCH", customer, founderToken, edit, 409).get("code"));
         assertEquals(edited, request("GET", customer, adminToken, null, 200));
 
-        var activity = request("POST", customer + "/activities", founderToken,
+        request("GET", customer+"/activities", employeeToken, null, 404);
+        request("PATCH",customer+"/owner",adminToken,fields("expectedVersion",1,"ownerUserId",employee,"visibleFields",List.of("records:activities","records:entitlements")),200);
+        var activity = request("POST", customer + "/activities", employeeToken,
                 fields("activityType", "VISIT", "title", "Company visit", "occurredOn", "2026-11-27", "note", "Optional note"), 201);
-        request("POST", customer + "/activities", founderToken,
+        request("POST", customer + "/activities", employeeToken,
                 fields("activityType", "SALON", "title", "Salon", "occurredOn", "2026-11-28"), 201);
         var activities = request("GET", customer + "/activities?limit=1", founderToken, null, 200);
         assertEquals("SALON", items(activities).getFirst().get("activityType"));
         var previousActivity = request("GET", customer + "/activities?limit=1&cursor=" + activities.get("nextCursor"), founderToken, null, 200);
         assertEquals(List.of(activity), items(previousActivity));
-        request("GET", customer + "/activities", employeeToken, null, 403);
+        request("GET", customer + "/activities", peerToken, null, 404);
 
         var service = request("POST", customer + "/entitlements", founderToken,
                 fields("kind", "SERVICE", "title", "Member service"), 201);
@@ -880,12 +1031,12 @@ class BusinessApiIntegrationTests {
         assertNull(service.get("completedAt"));
         String status = customer + "/entitlements/" + str(service, "id") + "/status";
         var completion = fields("status", "COMPLETED", "expectedVersion", 0);
-        var completed = request("PATCH", status, founderToken, completion, 200);
+        var completed = request("PATCH", status, employeeToken, completion, 200);
         assertEquals(1, completed.get("version"));
         assertNotNull(completed.get("completedAt"));
-        assertEquals("VERSION_CONFLICT", request("PATCH", status, founderToken, completion, 409).get("code"));
-        assertEquals(completed, request("PATCH", status, founderToken, fields("status", "COMPLETED", "expectedVersion", 1), 200));
-        var reopened = request("PATCH", status, founderToken, fields("status", "PENDING", "expectedVersion", 1), 200);
+        assertEquals("VERSION_CONFLICT", request("PATCH", status, employeeToken, completion, 409).get("code"));
+        assertEquals(completed, request("PATCH", status, employeeToken, fields("status", "COMPLETED", "expectedVersion", 1), 200));
+        var reopened = request("PATCH", status, employeeToken, fields("status", "PENDING", "expectedVersion", 1), 200);
         assertEquals(2, reopened.get("version"));
         assertNull(reopened.get("completedAt"));
         assertEquals(List.of(reopened), items(request("GET", customer + "/entitlements", adminToken, null, 200)));
@@ -893,7 +1044,7 @@ class BusinessApiIntegrationTests {
         var otherCustomer = request("POST", customers, founderToken,
                 fields("name", "Another customer", "customerType", "PERSONAL", "source", "MALL", "sourceCustomerId", "a-2"), 201);
         request("PATCH", customers + "/" + str(otherCustomer, "id") + "/entitlements/" + str(service, "id") + "/status",
-                founderToken, fields("status", "COMPLETED", "expectedVersion", 2), 404);
+                employeeToken, fields("status", "COMPLETED", "expectedVersion", 2), 404);
         var otherCompany = request("POST", "/admin/enterprise-initializations", null,
                 fields("loginDomain", "app-crm-" + UUID.randomUUID(), "name", "Other", "businessTimezone", "Asia/Shanghai",
                         "adminLoginName", "admin", "adminPassword", PASSWORD, "adminDisplayName", "Other admin"),
@@ -903,7 +1054,7 @@ class BusinessApiIntegrationTests {
         request("PATCH", customer, otherAdmin, edit, 404);
         request("GET", customer + "/activities", otherAdmin, null, 404);
         request("POST", customer + "/entitlements", otherAdmin, fields("kind", "BENEFIT", "title", "Other company request"), 404);
-        request("PATCH", status, otherAdmin, fields("status", "COMPLETED", "expectedVersion", 2), 404);
+        request("PATCH", status, otherAdmin, fields("status", "COMPLETED", "expectedVersion", 2), 403);
     }
 
     @Test

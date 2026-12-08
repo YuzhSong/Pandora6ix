@@ -1,13 +1,30 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { ApiError, createApiClient } from '../src/api/client.ts'
-import { createAuthService, validatePassword } from '../src/api/auth.ts'
+import { createAuthService, requireAdmin, validatePassword } from '../src/api/auth.ts'
 import { AUTH_KEY, createSessionStore } from '../src/api/session.ts'
 
 function memory() {
   const values = new Map<string, string>()
   return { values, getItem: (key: string) => values.get(key) ?? null, setItem: (key: string, value: string) => { values.set(key, value) }, removeItem: (key: string) => { values.delete(key) } }
 }
+
+test('Web login rejects every non-admin role and revokes the minted token', async () => {
+  for(const role of ['EMPLOYEE','TEAM_LEAD','DEPARTMENT_MANAGER','FOUNDER']){
+    const sessions=createSessionStore(memory())
+    const calls:string[]=[]
+    const client=createApiClient({baseUrl:'/api/v1',fetcher:async input=>{
+      calls.push(String(input))
+      if(String(input).endsWith('/auth/logout'))return new Response(null,{status:204})
+      return Response.json({data:{accessToken:'non-admin-session',tokenType:'Bearer',expiresAt:new Date(Date.now()+60000).toISOString(),user:{id:'test-user',roles:[role]}}})
+    }})
+    await assert.rejects(createAuthService(client,sessions).login({accountIdentifier:'test@example.test',password:'example-password'}),error=>error instanceof ApiError&&error.status===403)
+    assert.equal(sessions.read(),null)
+    assert.deepEqual(calls,['/api/v1/auth/login','/api/v1/auth/logout'])
+  }
+  assert.throws(()=>requireAdmin({roles:['ADMIN']}),/格式/)
+})
+
 test('stores only tab session token and expiry; reloads, expires and clears session', () => {
   const storage = memory(), sessions = createSessionStore(storage, () => 1000)
   sessions.save({ accessToken: 'test-session', expiresAt: new Date(2000).toISOString() })

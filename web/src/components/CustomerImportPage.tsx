@@ -1,12 +1,15 @@
+import './crmUi.css'
 import { useRef, useState } from 'react'
 import type { ChangeEvent } from 'react'
 import { ApiError } from '../api/client.ts'
-import { customerImportRowErrors, importCustomers } from '../api/customerImport.ts'
+import { confirmCustomerDuplicates, customerImportRowErrors, importCustomers } from '../api/customerImport.ts'
 import { errorMessage } from '../api/feedback.ts'
-import { customerImportMaxBytes, validateCustomerImportRows } from '../data/customerImport.ts'
+import { customerImportBlankRows, customerImportDraftRow, customerImportMaxRows, customerTypes, customerSources, membershipStatuses, customerImportHeaders, customerImportTemplate, previewCustomerImport, customerImportMaxBytes, validateCustomerImportRows } from '../data/customerImport.ts'
 import type { CustomerImportRecord } from '../data/customerImport.ts'
 import type { Person } from '../data/types.ts'
-import { mallHeaders, retainedCustomerHeaders, readMallCsv, readMallWorkbook } from '../data/mallCustomerImport.ts'
+import { Select } from './Select.tsx'
+import { DateField } from './DateTimeField.tsx'
+import { Icon } from './Icon.tsx'
 import { downloadText } from './downloadText.ts'
 import './customerImport.css'
 
@@ -14,7 +17,7 @@ export function CustomerImportPage({ onPendingChange }: { onPendingChange: (pend
   const fileInput = useRef<HTMLInputElement>(null)
   const pending = useRef(false)
   const [fileName,setFileName] = useState('')
-  const [records,setRecords] = useState<CustomerImportRecord[]>([])
+  const [records,setRecords] = useState<CustomerImportRecord[]>(customerImportBlankRows)
   const [reading,setReading] = useState(false)
   const [busy,setBusy] = useState(false)
   const [error,setError] = useState('')
@@ -24,16 +27,25 @@ export function CustomerImportPage({ onPendingChange }: { onPendingChange: (pend
   const rows = validateCustomerImportRows(records)
   const commands = rows.flatMap(row => row.command ? [row.command] : [])
   const invalid = rows.some(row => row.error || serverErrors.has(row.rowNumber))
-  const headers = [...mallHeaders,...retainedCustomerHeaders]
-  function reset() { setRecords([]); setFileName(''); setReceipt(null); setUncertain(false); setError(''); setServerErrors(new Map()) }
+  const headers = customerImportHeaders
+  function reset() { setRecords(customerImportBlankRows()); setFileName(''); setReceipt(null); setUncertain(false); setError(''); setServerErrors(new Map()) }
+  const locked=busy || reading || !!receipt || uncertain
+  function editRow(rowNumber:number,column:number,value:string){
+    if(locked)return
+    setRecords(previous=>previous.map(row=>row.rowNumber===rowNumber?{...row,columnMismatch:false,cells:row.cells.map((cell,index)=>index===column?value:cell)}:row))
+    setServerErrors(previous=>{const next=new Map(previous);next.delete(rowNumber);return next});setError('')
+  }
+  function addRow(){if(locked||records.length>=customerImportMaxRows)return;setRecords(previous=>[...previous,customerImportDraftRow(Math.max(1,...previous.map(row=>row.rowNumber))+1)])}
+  function startBatch(){if(!receipt&&!uncertain&&records.some(row=>row.cells.some(cell=>cell.trim()))&&!window.confirm('开始新批次将清空当前未提交的客户资料，是否继续？'))return;reset()}
   async function selectFile(event: ChangeEvent<HTMLInputElement>) {
     const file = event.currentTarget.files?.[0]; event.currentTarget.value = ''
     if (!file || pending.current || uncertain) return
-    if (!/\.(csv|xlsx)$/i.test(file.name) || file.size > customerImportMaxBytes) { setError('请选择不超过 1 MB 的商城 CSV 或 XLSX 文件。'); return }
+    if (!/\.csv$/i.test(file.name) || file.size > customerImportMaxBytes) { setError('请选择不超过 1 MB 的客户资料 CSV 文件；商城订单请在客户详情的订单消费中导入。'); return }
     setReading(true); setError('')
     try {
       const bytes = await file.arrayBuffer()
-      const next = /\.xlsx$/i.test(file.name) ? await readMallWorkbook(bytes) : await readMallCsv(new TextDecoder('utf-8',{fatal:true}).decode(bytes))
+      const next = previewCustomerImport(new TextDecoder('utf-8',{fatal:true}).decode(bytes))
+      if(records.some(row=>row.cells.some(cell=>cell.trim()))&&!receipt&&!window.confirm('读取此文件将替换当前未提交的表格内容，是否继续？'))return
       reset(); setRecords(next); setFileName(file.name)
     } catch (cause) { setError(errorMessage(cause)) }
     finally { setReading(false) }
@@ -41,36 +53,39 @@ export function CustomerImportPage({ onPendingChange }: { onPendingChange: (pend
   async function submit() {
     if (pending.current || reading || invalid || !commands.length || receipt || uncertain) return
     pending.current = true; setBusy(true); setError(''); onPendingChange(true)
-    try { setReceipt(await importCustomers(commands)) }
+    try { if(await confirmCustomerDuplicates(commands))setReceipt(await importCustomers(commands)) }
     catch (cause) {
       setServerErrors(customerImportRowErrors(cause)); setError(errorMessage(cause))
       if (cause instanceof ApiError && (cause.status === 0 || cause.status >= 500 || cause.code === 'INVALID_RESPONSE')) { setUncertain(true); setError('无法确认导入结果，请先在客户档案中核对后开始新批次。') }
     } finally { pending.current = false; setBusy(false); onPendingChange(false) }
   }
   return <section className="panel customer-import" aria-labelledby="customer-import-title">
-    <div className="panel-heading"><h2 id="customer-import-title">客户资料导入</h2><div className="customer-import-actions">
-      <a className="button secondary" href="#crm-customers" onClick={event => {if(busy)event.preventDefault()}}>返回客户档案</a>
-      <button className="button secondary" type="button" onClick={() => downloadText('商城会员与订单模板.csv',headers.join(',')+'\r\n','text/csv;charset=utf-8')}>下载 CSV 模板</button>
-      <input ref={fileInput} type="file" accept=".csv,.xlsx" hidden onChange={event => void selectFile(event)} />
-      <button className="button primary" type="button" disabled={busy || reading || uncertain} onClick={() => fileInput.current?.click()}>选择 CSV / 商城 Excel</button>
-    </div></div>
-    <div className="customer-import-body"><p>使用老师提供的商城表格。客户类型、来源、会员编号、会员等级、邮箱可作为附加列；客户类型默认个人，来源默认线上商城。导入后保持未分配。</p>
-      {fileName && <p>{fileName} · {records.length} 位客户 · {records.reduce((sum,row)=>sum+(row.mallRecords?.length ?? 0),0)} 条订单记录</p>}
+    <div className="panel-heading"><h2 id="customer-import-title">批量导入客户</h2><a className="text-button customer-import-close" aria-label="关闭批量导入" href="#crm-customers" onClick={event=>{if(busy)event.preventDefault()}}><Icon name="close" size={22}/></a></div>
+    <div className="customer-import-body">
+      <div className="customer-import-actions customer-import-file-tools">
+      <button className="button secondary" type="button" onClick={() => downloadText('客户档案导入模板.csv',customerImportTemplate(),'text/csv;charset=utf-8')}>下载 CSV 模板</button>
+      <input ref={fileInput} type="file" accept=".csv" hidden onChange={event => void selectFile(event)} />
+      <button className="button secondary" type="button" disabled={busy || reading || uncertain} onClick={() => fileInput.current?.click()}>导入 CSV 文件</button>
+      </div>
+      {fileName && <p>{fileName} · {records.length} 位客户</p>}
       {reading && <p role="status">正在读取文件…</p>}{error && <p className="error-message" role="alert">{error}</p>}
-      {rows.map(row => <details key={row.rowNumber} className="customer-import-preview" open={!!row.error || serverErrors.has(row.rowNumber)}>
-        <summary>{row.cells[0]} · {row.mallRecords?.length ?? 0} 条订单{row.error || serverErrors.get(row.rowNumber) ? ' · 需要修正' : ' · 可导入'}</summary>
-        {(row.error || serverErrors.get(row.rowNumber)) && <p role="alert">第 {row.rowNumber} 行：{row.error || serverErrors.get(row.rowNumber)}</p>}
-        <dl className="detail-grid">{retainedCustomerHeaders.map((label,index) => <div key={label}><dt>{label}</dt><dd>{row.cells[[1,2,7,8,6][index]] || '—'}</dd></div>)}</dl>
-        <div className="table-wrap"><table className="mall-import-table"><thead><tr>{mallHeaders.map(label=><th key={label}>{label}</th>)}</tr></thead><tbody>
-          {row.mallRecords?.map((record,index)=><tr key={index}>{mallHeaders.map(label=><td key={label}>{record[label] || '—'}</td>)}</tr>)}
-        </tbody></table></div>
-        <button type="button" className="text-button" disabled={busy || !!receipt || uncertain} onClick={()=>setRecords(previous=>previous.filter(record=>record.rowNumber!==row.rowNumber))}>从本批移除这位客户</button>
-      </details>)}
-      {!records.length && !reading && <p className="empty-state">选择文件后，在这里核对会员信息和订单明细。</p>}
-      <footer className="customer-import-footer"><span role="status">{receipt ? `已导入 ${receipt.importedCount} 位客户` : uncertain ? '结果待核对' : `${commands.length} 位客户可提交${invalid ? '，请先修正错误' : ''}`}</span>
-        <div className="customer-import-actions"><button className="button secondary" type="button" disabled={busy || reading} onClick={reset}>开始新批次</button>
-          {receipt ? <a className="button primary" href="#crm-customers">查看客户档案</a> : <button className="button primary" type="button" disabled={busy || reading || invalid || !commands.length || uncertain} onClick={()=>void submit()}>{busy ? '正在导入…' : '确认导入'}</button>}
-        </div></footer>
+      <div className="customer-import-table customer-profile-entry" role="region" aria-label="批量填写客户资料" tabIndex={0}><table><thead><tr><th scope="col">行</th>{headers.map((label,index)=><th key={label} scope="col">{label}{index<3?' *':''}</th>)}<th scope="col">操作</th></tr></thead><tbody>
+        {rows.map((row,index)=><tr key={row.generatedSourceId}>
+          <th scope="row">{index+1}</th>
+          {headers.map((label,column)=><td key={label} className={column===10?'customer-import-date':undefined}>
+            {column===1||column===2||column===9?<Select label={`第${index+1}行${label}`} value={row.cells[column]||''} disabled={locked} options={[...(column===9?[]:[{value:'',label:'请选择'}]),...Object.entries(column===1?customerTypes:column===2?customerSources:membershipStatuses).map(([value,label])=>({value,label}))]} onChange={value=>editRow(row.rowNumber,column,value)}/>
+              :column===10?<DateField label={`第${index+1}行${label}`} value={row.cells[column]||''} disabled={locked} onChange={value=>editRow(row.rowNumber,column,value)}/>
+              :<input aria-label={`第${index+1}行${label}`} aria-describedby={row.error||serverErrors.has(row.rowNumber)?`customer-row-error-${row.rowNumber}`:undefined} value={row.cells[column]||''} disabled={locked} maxLength={column===6?254:column===5?32:128} placeholder={column===3?'留空自动生成':undefined} onChange={event=>editRow(row.rowNumber,column,event.target.value)}/>}
+          </td>)}
+          <td><button className="text-button" type="button" disabled={locked} aria-label={`删除第${index+1}行客户`} onClick={()=>{setRecords(previous=>previous.filter(record=>record.rowNumber!==row.rowNumber));setServerErrors(previous=>{const next=new Map(previous);next.delete(row.rowNumber);return next})}}>删除</button>
+            {row.error||serverErrors.get(row.rowNumber)?<small role="alert" id={`customer-row-error-${row.rowNumber}`} className="customer-import-invalid">{row.error||serverErrors.get(row.rowNumber)}</small>:null}
+          </td>
+        </tr>)}
+      </tbody></table></div>
+      <div className="customer-import-actions customer-import-row-tools"><button className="button secondary" type="button" disabled={locked||records.length>=customerImportMaxRows} onClick={addRow}>添加一行</button><span role="status">{receipt ? `已导入 ${receipt.importedCount} 位客户` : uncertain ? '结果待核对' : commands.length||invalid ? `${commands.length} 位待导入${invalid ? '，请修正错误' : ''}` : ''}</span></div>
     </div>
+    <footer className="customer-import-footer"><div className="customer-import-actions">{(receipt||uncertain||records.some(row=>row.cells.some(cell=>cell.trim())))&&<button className="button secondary" type="button" disabled={busy || reading} onClick={startBatch}>开始新批次</button>}</div>
+      <div className="customer-import-actions"><a className="button secondary" href="#crm-customers" onClick={event=>{if(busy)event.preventDefault()}}>关闭</a>{receipt ? <a className="button primary" href="#crm-customers">查看客户档案</a> : <button className="button primary" type="button" disabled={busy || reading || invalid || !commands.length || uncertain} onClick={()=>void submit()}>{busy ? '正在导入…' : '确认批量导入'}</button>}</div>
+    </footer>
   </section>
 }

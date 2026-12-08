@@ -10,7 +10,7 @@ final class CustomerFieldGrants {
 
     static List<String> validate(List<String> fields) {
         if (fields == null) return List.of();
-        if (fields.size() > 40 || fields.stream().anyMatch(f -> f == null || !(PROFILE.contains(f) || f.startsWith("mall:") && MALL.contains(f.substring(5)))))
+        if (fields.size() > 40 || fields.stream().anyMatch(f -> f == null || !(PROFILE.contains(f) || Set.of("records:followups", "records:activities", "records:entitlements").contains(f) || f.startsWith("mall:") && MALL.contains(f.substring(5)))))
             throw BusinessException.invalid("客户授权字段无效。");
         return fields.stream().distinct().sorted().toList();
     }

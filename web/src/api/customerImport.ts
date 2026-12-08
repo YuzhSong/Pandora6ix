@@ -27,3 +27,11 @@ export function customerImportRowErrors(reason: unknown): Map<number, string> {
   }
   return rows
 }
+
+export async function confirmCustomerDuplicates(rows:CustomerImportRow[]):Promise<boolean>{
+  const result=await apiClient.request<{matches:{rowNumber:number;customerId:string;name:string}[]}>('/admin/crm/customer-imports/check',{method:'POST',body:{rows}})
+  if(!Array.isArray(result.matches))throw new ApiError('重复检查结果无效。',200,'INVALID_RESPONSE')
+  if(!result.matches.length)return true
+  const names=[...new Set(result.matches.map(item=>item.name))].slice(0,8).join('、')
+  return window.confirm(`发现可能重复的客户：${names}。请核对姓名、电话或会员编号。继续将新建档案，不会合并或覆盖原客户。是否继续？`)
+}

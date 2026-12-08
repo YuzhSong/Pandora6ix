@@ -1,5 +1,7 @@
 # Pandora6ix 二期 CRM V0.1
 
+> 历史设计：本文对应 dev2，dev2 已废弃。当前正式模式的客户服务设计以 [CRM_SERVICE_WORKSPACE.md](CRM_SERVICE_WORKSPACE.md) 和相关 OpenSpec 为准；下述启动方式、接口和权限不应直接用于当前开发。
+
 ## 本机运行
 
 | 项目 | 二期设置 |
