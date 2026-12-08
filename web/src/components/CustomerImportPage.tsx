@@ -9,6 +9,7 @@ import type { CustomerImportRecord } from '../data/customerImport.ts'
 import type { Person } from '../data/types.ts'
 import { Select } from './Select.tsx'
 import { DateField } from './DateTimeField.tsx'
+import { Icon } from './Icon.tsx'
 import { downloadText } from './downloadText.ts'
 import './customerImport.css'
 
@@ -59,13 +60,13 @@ export function CustomerImportPage({ onPendingChange }: { onPendingChange: (pend
     } finally { pending.current = false; setBusy(false); onPendingChange(false) }
   }
   return <section className="panel customer-import" aria-labelledby="customer-import-title">
-    <div className="panel-heading"><h2 id="customer-import-title">客户资料导入</h2><div className="customer-import-actions">
-      <a className="button secondary" href="#crm-customers" onClick={event => {if(busy)event.preventDefault()}}>返回客户档案</a>
+    <div className="panel-heading"><h2 id="customer-import-title">批量导入客户</h2><a className="text-button customer-import-close" aria-label="关闭批量导入" href="#crm-customers" onClick={event=>{if(busy)event.preventDefault()}}><Icon name="close" size={22}/></a></div>
+    <div className="customer-import-body">
+      <div className="customer-import-actions customer-import-file-tools">
       <button className="button secondary" type="button" onClick={() => downloadText('客户档案导入模板.csv',customerImportTemplate(),'text/csv;charset=utf-8')}>下载 CSV 模板</button>
       <input ref={fileInput} type="file" accept=".csv" hidden onChange={event => void selectFile(event)} />
-      <button className="button primary" type="button" disabled={busy || reading || uncertain} onClick={() => fileInput.current?.click()}>选择客户 CSV</button>
-    </div></div>
-    <div className="customer-import-body">
+      <button className="button secondary" type="button" disabled={busy || reading || uncertain} onClick={() => fileInput.current?.click()}>导入 CSV 文件</button>
+      </div>
       {fileName && <p>{fileName} · {records.length} 位客户</p>}
       {reading && <p role="status">正在读取文件…</p>}{error && <p className="error-message" role="alert">{error}</p>}
       <div className="customer-import-table customer-profile-entry" role="region" aria-label="批量填写客户资料" tabIndex={0}><table><thead><tr><th scope="col">行</th>{headers.map((label,index)=><th key={label} scope="col">{label}{index<3?' *':''}</th>)}<th scope="col">操作</th></tr></thead><tbody>
@@ -81,10 +82,10 @@ export function CustomerImportPage({ onPendingChange }: { onPendingChange: (pend
           </td>
         </tr>)}
       </tbody></table></div>
-      <footer className="customer-import-footer"><div className="customer-import-actions"><button className="button secondary" type="button" disabled={locked||records.length>=customerImportMaxRows} onClick={addRow}>添加一行</button><span role="status">{receipt ? `已导入 ${receipt.importedCount} 位客户` : uncertain ? '结果待核对' : `${commands.length} 位待导入${invalid ? '，请修正错误' : ''}`}</span></div>
-        <div className="customer-import-actions"><button className="button secondary" type="button" disabled={busy || reading} onClick={startBatch}>开始新批次</button>
-          {receipt ? <a className="button primary" href="#crm-customers">查看客户档案</a> : <button className="button primary" type="button" disabled={busy || reading || invalid || !commands.length || uncertain} onClick={()=>void submit()}>{busy ? '正在导入…' : '确认导入'}</button>}
-        </div></footer>
+      <div className="customer-import-actions customer-import-row-tools"><button className="button secondary" type="button" disabled={locked||records.length>=customerImportMaxRows} onClick={addRow}>添加一行</button><span role="status">{receipt ? `已导入 ${receipt.importedCount} 位客户` : uncertain ? '结果待核对' : commands.length||invalid ? `${commands.length} 位待导入${invalid ? '，请修正错误' : ''}` : ''}</span></div>
     </div>
+    <footer className="customer-import-footer"><div className="customer-import-actions">{(receipt||uncertain||records.some(row=>row.cells.some(cell=>cell.trim())))&&<button className="button secondary" type="button" disabled={busy || reading} onClick={startBatch}>开始新批次</button>}</div>
+      <div className="customer-import-actions"><a className="button secondary" href="#crm-customers" onClick={event=>{if(busy)event.preventDefault()}}>关闭</a>{receipt ? <a className="button primary" href="#crm-customers">查看客户档案</a> : <button className="button primary" type="button" disabled={busy || reading || invalid || !commands.length || uncertain} onClick={()=>void submit()}>{busy ? '正在导入…' : '确认批量导入'}</button>}</div>
+    </footer>
   </section>
 }

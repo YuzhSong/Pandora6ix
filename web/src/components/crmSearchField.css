@@ -1,0 +1,9 @@
+.crm-search,.crm-record-tools form.crm-search { display:flex; align-items:center; gap:10px; width:420px; max-width:100%; min-width:0; min-height:var(--crm-control,42px); margin:0; padding:0 14px; border:1px solid var(--border); border-radius:10px; background:var(--surface); color:var(--muted); box-sizing:border-box; }
+.crm-search > svg { flex-shrink:0; }
+.crm-search:focus-within { border-color:var(--action-text); outline:2px solid var(--accent-soft); }
+.crm-module .crm-search input,.service-workspace .crm-search input { width:100%; flex:1; min-width:0; height:40px; margin:0; padding:0; border:0; border-radius:0; box-shadow:none; outline:none; font:inherit; font-size:var(--crm-text); background:transparent; color:var(--text); }
+.crm-search .crm-search-clear { flex-shrink:0; width:28px; height:28px; min-height:28px; padding:4px; }
+@media(max-width:640px) { .crm-record-tools form.crm-search,.crm-directory-toolbar .crm-search { width:100%; } }
+
+.crm-record-tools form.crm-search { flex:1 1 220px; min-width:min(220px,100%); max-width:420px; }
+@media(max-width:640px) { .crm-record-tools form.crm-search { flex-basis:100%; max-width:none; } }

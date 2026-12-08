@@ -1,3 +1,4 @@
+import { CrmSearchField } from './CrmSearchField.tsx'
 import { useEffect, useMemo, useState } from 'react'
 import { emptyCustomerFilters, readCrmCustomers } from '../api/crmCustomers.ts'
 import type { CustomerFilters } from '../api/crmCustomers.ts'
@@ -7,7 +8,6 @@ import { customerSources, customerTypes } from '../data/customerImport.ts'
 import type { OrgUnit, Person } from '../data/types.ts'
 import { CrmCustomerDialog } from './CrmCustomerDialog.tsx'
 import { CustomerWorkspace } from './CustomerWorkspace.tsx'
-import { Icon } from './Icon.tsx'
 import { Select } from './Select.tsx'
 import './customerImport.css'
 
@@ -127,13 +127,7 @@ export function CrmCustomersPage({ refreshKey, people, onViewed }: { refreshKey:
       </div>
     </div>
     <div className="crm-directory-toolbar">
-      <form className="filters" role="search" aria-label="搜索客户档案" onSubmit={event => { event.preventDefault(); search(draft.trim()) }}>
-        <label className="search-box"><Icon name="search" size={18} />
-          <input aria-label="用户名称" placeholder="搜索客户名称" value={draft} maxLength={128} onChange={event => setDraft(event.target.value)} />
-        </label>
-        <button className="button primary" type="submit">搜索</button>
-        {(draft || keyword) && <button className="text-button" type="button" onClick={() => { setDraft(''); search('') }}>清除搜索</button>}
-      </form>
+      <CrmSearchField value={draft} query={keyword} onChange={setDraft} onSearch={search} label="搜索客户名称" placeholder="搜索客户名称"/>
       {Object.values(filters).some(Boolean) && <button className="text-button" type="button" onClick={() => setFilters({...emptyCustomerFilters})}>清空筛选</button>}
     </div>
     {notice && <p className="panel-note" role="status">{notice}</p>}

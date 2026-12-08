@@ -105,7 +105,14 @@ html[data-theme='dark'] .customer-import-table {
 
 .customer-import-row-tools {
   margin-top: 16px;
+  flex-shrink: 0;
 }
+
+.customer-import-file-tools { margin-bottom:20px; flex-shrink:0; }
+.customer-import-close { display:inline-flex; align-items:center; justify-content:center; width:36px; height:36px; color:var(--text); }
+.customer-import .customer-profile-entry { --import-border:var(--border); --import-header:var(--surface-soft); }
+.customer-import .customer-profile-entry thead th { font-weight:400; color:var(--muted); }
+.customer-import .customer-profile-entry tbody th { background:var(--surface); font-weight:400; color:var(--muted); }
 
 dialog.editor-dialog.crm-customer-dialog {
   width: 630px;

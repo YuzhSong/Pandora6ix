@@ -6,14 +6,18 @@ import { UsesSection } from './CustomerWorkspace.tsx'
 import { Icon } from './Icon.tsx'
 import './crmRecordDrawer.css'
 
-export function CrmRecordDrawer({record,detail,error,revision,onClose,onCustomer,onRetry}:{record:ManagementRecord;detail?:ServiceRecord & {orderRecord?:Record<string,string>};error?:string;revision:number;onClose:()=>void;onCustomer:()=>void;onRetry:()=>void}) {
+export function CrmRecordDrawer({record,detail,error,revision,now,onFollowup,onClose,onCustomer,onRetry}:{record:ManagementRecord;detail?:ServiceRecord & {orderRecord?:Record<string,string>};error?:string;revision:number;now:number;onFollowup:(id:string)=>void;onClose:()=>void;onCustomer:()=>void;onRetry:()=>void}) {
   const dialog=useRef<HTMLDialogElement>(null)
   useEffect(()=>{const element=dialog.current;element?.showModal();return()=>element?.close()},[])
-  const title=record.type==='FOLLOWUP'?'跟进详情':record.type==='ACTIVITY'?'活动服务详情':record.type==='ORDER'?'订单详情':record.type==='SERVICE'?'权益使用详情':'会员权益详情'
+  const title=record.type==='FOLLOWUP'?'跟进详情':record.type==='ACTIVITY'?'活动服务详情':record.type==='ORDER'?'订单详情':record.type==='SERVICE'?'权益使用详情':record.type==='PLAN'?'联系安排详情':'会员权益详情'
   return <dialog ref={dialog} className="crm-record-drawer service-workspace" aria-labelledby="crm-record-drawer-title" onCancel={event=>{event.preventDefault();onClose()}}>
     <header className="crm-drawer-head"><div><span>{record.customerName}</span><h2 id="crm-record-drawer-title">{title}</h2></div><button className="icon-button" aria-label="关闭记录详情" onClick={onClose}><Icon name="close"/></button></header>
     <div className="crm-drawer-body">{!detail?<div className="service-state" role={error?'alert':'status'}>{error||'正在加载记录…'}{error&&<button className="button secondary" onClick={onRetry}>重新加载</button>}</div>:<>
-      {record.type==='SERVICE'?<>
+      {record.type==='PLAN'?<>
+        <section className="crm-drawer-section"><h3>联系内容</h3><p>{detail.instruction||record.title}</p></section>
+        <section className="crm-drawer-section"><h3>安排信息</h3><dl className="crm-drawer-facts"><div><dt>联系时间</dt><dd>{serviceTime(detail.dueAt)}</dd></div><div><dt>执行员工</dt><dd>{detail.executorName||'未记录'}</dd></div><div><dt>状态</dt><dd>{detail.status==='PENDING'?(detail.dueAt&&Date.parse(detail.dueAt)<now?'已逾期':'待联系'):detail.status==='COMPLETED'?'已完成':'已取消'}</dd></div></dl></section>
+        {detail.completedFollowupId&&<button className="button secondary" onClick={()=>onFollowup(detail.completedFollowupId!)}>查看完成跟进</button>}
+      </>:record.type==='SERVICE'?<>
         <section className="crm-drawer-section"><h3>本次使用</h3><p>{detail.note||'未填写使用说明'}</p><dl className="crm-drawer-facts"><div><dt>发生时间</dt><dd>{serviceTime(detail.occurredAt)}</dd></div><div><dt>使用结果</dt><dd>{detail.result==='COMPLETED'?'已完成':detail.result==='CANCELLED'?'未执行 / 已取消':detail.result||'未记录'}</dd></div><div><dt>执行员工</dt><dd>{detail.executorName||'未记录'}</dd></div></dl></section>
       </>:record.type==='ORDER'?<>
         {[{title:'订单信息',keys:['订单编号','商品信息','订单状态','下单时间']},{title:'支付信息',keys:['订单金额','实付金额','支付状态','交易单号']},{title:'收货与物流',keys:['收货人','手机号','收货地址','快递公司','快递单号']}].map(group=>{

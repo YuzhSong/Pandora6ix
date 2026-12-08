@@ -33,3 +33,46 @@ html[data-theme='dark'] .crm-record-pill.is-enabled { color:#a9e5c5; background:
 
 .crm-selected-record { scroll-margin-top:145px; }
 .crm-selected-record:focus-visible { outline:2px solid var(--action-text); outline-offset:3px; }
+
+.crm-activity-agenda,.crm-customer-benefits { display:grid; grid-auto-rows:max-content; gap:24px; margin-bottom:20px; }
+.crm-activity-date { display:flex; align-items:center; gap:10px; margin-bottom:12px; color:var(--action-text); }
+.crm-activity-date h3 { margin:0; font-size:var(--crm-section); font-weight:600; }
+.crm-activity-items { overflow:hidden; border:1px solid var(--border); border-radius:10px; background:var(--surface); }
+.crm-activity-item { display:flex; align-items:center; justify-content:space-between; gap:24px; padding:20px 22px; }
+.crm-activity-item + .crm-activity-item { border-top:1px solid var(--border); }
+.crm-activity-main,.crm-benefit-main { min-width:0; flex:1; }
+.crm-activity-main h4 { font-size:var(--crm-section); line-height:1.5; margin:0 0 12px; overflow-wrap:anywhere; }
+.crm-activity-participants { display:flex; flex-wrap:wrap; gap:12px 28px; }
+.crm-activity-participants > span { display:flex; flex-wrap:wrap; align-items:baseline; gap:8px; color:var(--muted); font-size:var(--crm-text-sm); }
+.crm-activity-participants .text-button,.crm-activity-participants strong { font:inherit; font-size:var(--crm-text); color:var(--text); font-weight:500; }
+.crm-activity-participants .text-button { color:var(--action-text); }
+.crm-activity-main p,.crm-benefit-main p { margin:12px 0 0; color:var(--muted); white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.8; }
+.crm-activity-item > .button,.crm-benefit-item > .button { flex-shrink:0; }
+.crm-benefit-customer { border:1px solid var(--border); border-radius:10px; background:var(--surface); overflow:hidden; }
+.crm-benefit-customer-head { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; padding:16px 22px; background:var(--surface-soft); border-bottom:1px solid var(--border); }
+.crm-benefit-customer-head > div { display:flex; gap:10px; align-items:center; min-width:0; }
+.crm-benefit-customer-head > div > .text-button { font:inherit; font-weight:600; font-size:var(--crm-section); text-align:left; overflow-wrap:anywhere; }
+.crm-benefit-item { display:flex; align-items:center; gap:24px; padding:20px 22px; }
+.crm-benefit-item + .crm-benefit-item { border-top:1px solid var(--border); }
+.crm-benefit-title { display:flex; flex-wrap:wrap; align-items:center; gap:10px 16px; }
+.crm-benefit-title h3 { margin:0; font-size:var(--crm-section); line-height:1.5; overflow-wrap:anywhere; }
+.crm-benefit-configured { display:block; margin-top:14px; font-size:var(--crm-text-sm); color:var(--muted); }
+@media(max-width:760px) {
+  .crm-activity-item,.crm-benefit-item { flex-direction:column; align-items:stretch; gap:16px; padding:18px 16px; }
+  .crm-activity-item > .button,.crm-benefit-item > .button { align-self:flex-end; }
+  .crm-benefit-customer-head { padding:14px 16px; }
+}
+
+.crm-plan-board { display:grid; grid-template-columns:repeat(3,minmax(250px,1fr)); gap:16px; min-width:0; margin-bottom:16px; }
+.crm-plan-column { display:flex; flex-direction:column; min-height:0; background:var(--surface-soft); border:1px solid var(--border); border-radius:10px; overflow:hidden; }
+.crm-plan-column > header { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px; border-top:3px solid var(--border); flex-shrink:0; }
+.crm-plan-column h3 { margin:0; font-size:var(--crm-section); }.crm-plan-column > header span { color:var(--muted); font-size:var(--crm-text-sm); }
+.crm-plan-overdue > header { border-top-color:#b95f47; }.crm-plan-pending > header { border-top-color:var(--primary); }.crm-plan-closed > header { border-top-color:#729885; }
+.crm-plan-column-items { overflow-y:auto; min-height:0; flex:1; padding:0 12px 12px; }
+.crm-plan-card { padding:16px; margin-bottom:12px; border:1px solid var(--border); border-radius:8px; background:var(--surface); }
+.crm-plan-card:last-child { margin-bottom:0; }.crm-plan-card time { display:block; margin-bottom:12px; font-size:var(--crm-text); font-weight:600; }.crm-plan-overdue .crm-plan-card time { color:var(--danger-text,#a04430); }
+.crm-plan-card .crm-plan-customer { display:block; font:inherit; font-weight:600; text-align:left; overflow-wrap:anywhere; }
+.crm-plan-card p { line-height:1.8; white-space:pre-wrap; overflow-wrap:anywhere; margin:12px 0; }
+.crm-plan-executor { font-size:var(--crm-text-sm); color:var(--muted); overflow-wrap:anywhere; }
+.crm-plan-card footer { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:14px; padding-top:12px; border-top:1px solid var(--border); }
+.crm-plan-empty { padding:24px 12px; color:var(--muted); text-align:center; }
