@@ -22,7 +22,8 @@ data class TaskDraftDto(
     val recipientIds: List<String>,
     val recurrence: RecurrenceRule? = null,
     val customRepeat: Boolean = false,
-    val companyWide: Boolean = false
+    val companyWide: Boolean = false,
+    val customerAssignment: CustomerTaskAssignmentDto? = null
 )
 
 /** 日报草稿（未发布的编辑器内容；entryId 非空表示修改既有条目） */

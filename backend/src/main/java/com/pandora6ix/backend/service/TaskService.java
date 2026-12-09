@@ -27,6 +27,7 @@ public class TaskService
     private final TagService tags;
     private final JsonMapper json;
     private final NotificationService notifications;
+    private final CrmCustomerService customers;
 
     public TaskService(
             BusinessDb db,
@@ -35,7 +36,7 @@ public class TaskService
             ScopeService scope,
             TagService tags,
             JsonMapper json,
-            NotificationService notifications) {
+            NotificationService notifications, CrmCustomerService customers) {
         this.audit = audit;
         this.db = db;
         this.identity = identity;
@@ -43,6 +44,7 @@ public class TaskService
         this.tags = tags;
         this.json = json;
         this.notifications = notifications;
+        this.customers = customers;
     }
 
     public Map<String, Object> candidates(
@@ -127,6 +129,7 @@ public class TaskService
 
     @Transactional
     public Map<String, Object> create(IdentityService.Actor a, Contracts.TaskCreate c) {
+        if (c.customerAssignment()!=null && (!a.has("FOUNDER") || c.kind()!=TaskKind.DELEGATED)) throw BusinessException.forbidden();
         if (c.recurrence() == null) return createOne(a, c, null, null, true);
         a.business();
         var dates = RecurrenceDates.generate(c.startDate(), c.endDate(), c.recurrence());
@@ -138,11 +141,13 @@ public class TaskService
         }
         String series = id(), label = RecurrenceDates.label(c.startDate(), c.endDate(), c.recurrence());
         Map<String, Object> first = null;
+        String customerId = null;
         for (var date : dates) {
             var occurrence = new Contracts.TaskCreate(c.kind(), c.title(), c.description(), c.priorityLevel(),
-                    c.timeKind(), date, date, c.startTime(), c.endTime(), c.recipientIds(), c.tagIds(), c.primaryTagId(), null, c.companyWide());
+                    c.timeKind(), date, date, c.startTime(), c.endTime(), c.recipientIds(), c.tagIds(), c.primaryTagId(), null, c.companyWide(), first==null?c.customerAssignment():null);
             var result = createOne(a, occurrence, series, label, first == null);
-            if (first == null) first = result;
+            if (first == null) { first = result; customerId = (String) result.get("customerId"); }
+            else if (customerId!=null) db.update("UPDATE task SET customer_id=? WHERE enterprise_id=? AND id=?",customerId,a.enterpriseId(),result.get("id"));
         }
         first.put("occurrenceCount", dates.size());
         return first;
@@ -179,6 +184,14 @@ public class TaskService
                         "All recipients must be authorized subordinate business users.");
         }
         boolean founder = a.has("FOUNDER");
+        String customerId = null;
+        if (c.customerAssignment()!=null) {
+            var customer=c.customerAssignment();
+            if (!founder || c.kind()!=TaskKind.DELEGATED) throw BusinessException.forbidden();
+            if (!recipients.contains(customer.ownerUserId())) throw BusinessException.invalid("客户负责人必须是任务接收人。");
+            customers.changeOwner(a,customer.customerId(),new Contracts.CrmCustomerOwner(customer.expectedCustomerVersion(),customer.ownerUserId(),customer.visibleFields(),customer.serviceInstruction()));
+            customerId=customer.customerId();
+        }
         String supervisor = null;
         if (!founder) {
             var user = db.entity("app_user", a.enterpriseId(), a.id());
@@ -213,6 +226,7 @@ public class TaskService
                 minutes == null ? null : minutes[1],
                 c.primaryTagId());
         db.update("UPDATE task SET company_wide=? WHERE enterprise_id=? AND id=?", companyWide, a.enterpriseId(), task);
+        if(customerId!=null) db.update("UPDATE task SET customer_id=? WHERE enterprise_id=? AND id=?",customerId,a.enterpriseId(),task);
         tags.replace(a, "task_tag", "task_id", task, tagIds);
         if (series != null) db.update("UPDATE task SET series_id=?,recurrence_label=?,occurrence_date=? WHERE enterprise_id=? AND id=?",
                 series, recurrenceLabel, c.startDate(), a.enterpriseId(), task);
@@ -325,6 +339,11 @@ public class TaskService
             Set<String> managed,
             boolean full) {
         var v = view(task);
+        String linkedCustomer=str(task,"customer_id");
+        if(linkedCustomer!=null && !a.has("FOUNDER")) {
+            var customer=db.optional("SELECT owner_user_id FROM crm_customer WHERE enterprise_id=? AND id=?",a.enterpriseId(),linkedCustomer);
+            if(customer.isEmpty() || !scope.readable(a,str(customer.get(),"owner_user_id"))) v.remove("customerId");
+        }
         v.put("taskId", v.get("id"));
         v.put("kind", v.remove("taskKind"));
         v.put("startTime", minute(task.get("start_minute")));

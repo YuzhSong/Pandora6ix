@@ -376,6 +376,8 @@ public class IdentityService
                 command.adminDisplayName(),
                 root);
         db.update("INSERT INTO user_role VALUES(?,?,'ADMIN')", enterprise, admin);
+        db.update("INSERT INTO enterprise_tag(id,enterprise_id,name,color_hex,creator_user_id) VALUES(?,?,?,?,?)",id(),enterprise,"与客户开会","#8B9DCC",admin);
+        db.update("INSERT INTO enterprise_tag(id,enterprise_id,name,color_hex,creator_user_id) VALUES(?,?,?,?,?)",id(),enterprise,"拜访客户","#69AFA3",admin);
         var result =
                 fields(
                         "id",

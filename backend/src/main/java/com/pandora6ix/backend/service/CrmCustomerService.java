@@ -35,14 +35,16 @@ public class CrmCustomerService {
             + "WHERE c.enterprise_id=?";
     private final BusinessDb db;
     private final OperationLogService logs;
+    private final ScopeService scopeService;
 
     private record CustomerKey(String source, String sourceCustomerId) {}
     private record ImportRow(int rowNumber, String name, String customerType, CustomerKey key,
             Contracts.CrmProfileDetails details, String ownerUserId) {}
 
-    public CrmCustomerService(BusinessDb db, OperationLogService logs) {
+    public CrmCustomerService(BusinessDb db, OperationLogService logs, ScopeService scopeService) {
         this.db = db;
         this.logs = logs;
+        this.scopeService = scopeService;
     }
 
     @Transactional
@@ -147,7 +149,7 @@ public class CrmCustomerService {
 
     @Transactional
     public Map<String, Object> changeOwner(IdentityService.Actor actor, String customerId, Contracts.CrmCustomerOwner command) {
-        requireAccess(actor);
+        if (!actor.has("FOUNDER")) throw BusinessException.forbidden();
         lockEnterprise(actor);
         var before = db.entity("crm_customer", actor.enterpriseId(), customerId);
         if (command.ownerUserId() != null) requireOwner(actor, command.ownerUserId());
@@ -281,16 +283,38 @@ public class CrmCustomerService {
 
     public Map<String, Object> list(IdentityService.Actor actor, String cursor, int limit, String keyword, String departmentId,
             String orgUnitId, String customerType, String source, String membershipTier, String membershipExpiry, String assignment) {
-        boolean full = actor.has("FOUNDER") || actor.has("ADMIN");
+        return list(actor,cursor,limit,keyword,departmentId,orgUnitId,customerType,source,membershipTier,membershipExpiry,assignment,null);
+    }
+
+    public Map<String,Object> capabilities(IdentityService.Actor actor) {
+        if (!CustomerRecordAccess.full(actor)) actor.business();
+        return fields("canAssignCustomer",actor.has("FOUNDER"),"canViewAll",CustomerRecordAccess.full(actor),
+                "canViewSubordinates",actor.businessRank()<3);
+    }
+
+    public Map<String, Object> list(IdentityService.Actor actor, String cursor, int limit, String keyword, String departmentId,
+            String orgUnitId, String customerType, String source, String membershipTier, String membershipExpiry, String assignment, String ownership) {
+        boolean full = CustomerRecordAccess.full(actor);
         if (!full) actor.business();
         String term = clean(keyword).toLowerCase(Locale.ROOT);
         if (term.length() > 128) throw BusinessException.invalid("客户搜索关键词最多 128 个字符。");
-        String query = CUSTOMER_QUERY;
+        String selectedScope = ownership == null || ownership.isBlank() ? (full ? "all" : "mine") : ownership;
+        if (!Set.of("all","mine","subordinates").contains(selectedScope)) throw BusinessException.invalid("客户范围无效。");
+        if (selectedScope.equals("all") && !full || selectedScope.equals("subordinates") && actor.businessRank()>=3) throw BusinessException.forbidden();
+        Set<String> owners = new TreeSet<>();
+        if (selectedScope.equals("mine")) owners.add(actor.id());
+        if (selectedScope.equals("subordinates")) owners.addAll(scopeService.managed(actor));
+        String rank = "CASE TRIM(c.membership_tier) WHEN '金卡' THEN 0 WHEN '银卡' THEN 1 WHEN '年卡' THEN 2 WHEN '演出年卡' THEN 3 ELSE 4 END";
+        if (!full) rank = "CASE WHEN CONCAT(',',COALESCE(c.granted_fields,''),',') LIKE '%,membershipTier,%' THEN ("+rank+") ELSE 4 END";
+        String query = CUSTOMER_QUERY.replace("SELECT c.*,", "SELECT "+rank+" AS membership_rank,c.*,");
         List<Object> arguments = new ArrayList<>(List.of(actor.enterpriseId()));
-        if (!full) { query += " AND c.owner_user_id=?"; arguments.add(actor.id()); }
-        String scope = actor.enterpriseId() + ":" + actor.id() + ":crm";
+        if (!selectedScope.equals("all")) {
+            if (owners.isEmpty()) query += " AND 1=0";
+            else { query += " AND c.owner_user_id IN ("+Pages.placeholders(owners)+")"; arguments.addAll(owners); }
+        }
+        String scope = actor.enterpriseId() + ":" + actor.id() + ":crm:"+selectedScope+":"+owners;
         // Employee queries cannot probe hidden values by filtering on them.
-        if (!full && java.util.stream.Stream.of(customerType,source,membershipTier,membershipExpiry,assignment).anyMatch(value -> value != null && !value.isBlank())) throw BusinessException.forbidden();
+        if (!full && java.util.stream.Stream.of(departmentId,orgUnitId,customerType,source,membershipTier,membershipExpiry,assignment).anyMatch(value -> value != null && !value.isBlank())) throw BusinessException.forbidden();
         String[] values = {clean(customerType),clean(source),clean(membershipTier),clean(membershipExpiry),clean(assignment)};
         if (!values[0].isEmpty() && !TYPES.contains(values[0]) || !values[1].isEmpty() && !SOURCES.contains(values[1])
                 || values[2].length()>128 || !values[3].isEmpty() && !Set.of("ACTIVE","EXPIRING","EXPIRED","NONE").contains(values[3])
@@ -334,17 +358,18 @@ public class CrmCustomerService {
             scope += ":" + term;
         }
         var result = Pages.sqlPage(db, query, arguments, cursor, limit, scope,
-                List.of("created_at", "id"), true, row -> full ? view(row) : fields("id", str(row,"id"), "name", str(row,"name"), "serviceInstruction", str(row,"service_instruction")));
+                List.of("membership_rank", "name", "id"), false, row -> full ? view(row) : employeeView(row));
+        result.putAll(capabilities(actor));
         if (full) result.put("membershipTiers", db.rows("SELECT DISTINCT membership_tier FROM crm_customer WHERE enterprise_id=? AND membership_tier IS NOT NULL AND membership_tier<>'' ORDER BY membership_tier",actor.enterpriseId()).stream().map(row -> str(row,"membership_tier")).toList());
         return result;
     }
 
     public Map<String, Object> detail(IdentityService.Actor actor, String customerId) {
-        boolean full = actor.has("FOUNDER") || actor.has("ADMIN");
+        boolean full = CustomerRecordAccess.full(actor);
         if (!full) actor.business();
         var row = db.optional(CUSTOMER_QUERY + " AND c.id=?", actor.enterpriseId(), customerId)
                 .orElseThrow(BusinessException::missing);
-        if (!full && !actor.id().equals(str(row,"owner_user_id"))) throw BusinessException.missing();
+        if (!full && !scopeService.readable(actor,str(row,"owner_user_id"))) throw BusinessException.missing();
         var result = view(row);
         result.put("details", fields("contactName", str(row, "contact_name"), "phone", str(row, "phone"),
                 "email", str(row, "email"), "membershipNumber", str(row, "membership_number"),
@@ -369,7 +394,13 @@ public class CrmCustomerService {
             return values;
         }).filter(record -> !record.isEmpty()).toList();
         if (!filtered.isEmpty()) allowed.put("mallRecords",filtered);
-        return fields("id", customerId,"name",str(row,"name"),"serviceInstruction",str(row,"service_instruction"),"details",allowed);
+        return fields("id", customerId,"name",str(row,"name"),"ownerUserId",str(row,"owner_user_id"),"ownerName",str(row,"owner_name"),"visibleFields",visible,"serviceInstruction",str(row,"service_instruction"),"details",allowed);
+    }
+
+    private static Map<String,Object> employeeView(Map<String,Object> row) {
+        var result=fields("id",str(row,"id"),"name",str(row,"name"),"ownerUserId",str(row,"owner_user_id"),"ownerName",str(row,"owner_name"),"serviceInstruction",str(row,"service_instruction"));
+        if (Arrays.asList(Optional.ofNullable(str(row,"granted_fields")).orElse("").split(",")).contains("membershipTier")) result.put("membershipTier",str(row,"membership_tier"));
+        return result;
     }
 
     static void requireAccess(IdentityService.Actor actor) {

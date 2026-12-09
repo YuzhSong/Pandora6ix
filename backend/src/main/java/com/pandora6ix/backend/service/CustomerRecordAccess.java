@@ -8,12 +8,17 @@ import static com.pandora6ix.backend.repository.BusinessDb.*;
 @Service
 public class CustomerRecordAccess {
     private final BusinessDb db;
-    public CustomerRecordAccess(BusinessDb db) { this.db = db; }
-    public static boolean full(IdentityService.Actor actor) { return actor.has("ADMIN") || actor.has("FOUNDER"); }
+    private final ScopeService scope;
+    public CustomerRecordAccess(BusinessDb db, ScopeService scope) { this.db = db; this.scope = scope; }
+    // Preserve the dedicated system administration console; an extra ADMIN role on an
+    // employee must not bypass the business customer's field grants or hierarchy.
+    public static boolean full(IdentityService.Actor actor) { return actor.has("FOUNDER") || actor.has("ADMIN") && actor.businessRank()==99; }
     public Map<String,Object> customer(IdentityService.Actor actor, String id, boolean lock) {
         if (!full(actor)) actor.business();
         var row = lock ? db.lock("crm_customer",actor.enterpriseId(),id) : db.entity("crm_customer",actor.enterpriseId(),id);
-        if (!full(actor) && !actor.id().equals(str(row,"owner_user_id"))) throw BusinessException.missing();
+        if (!full(actor) && !scope.readable(actor,str(row,"owner_user_id"))) throw BusinessException.missing();
+        // Managers gain read access only, never authority to record services for another owner.
+        if (lock && !full(actor) && !actor.id().equals(str(row,"owner_user_id"))) throw BusinessException.forbidden();
         return row;
     }
     public boolean allowed(IdentityService.Actor actor, Map<String,Object> row, String grant) {

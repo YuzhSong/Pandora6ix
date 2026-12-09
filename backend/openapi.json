@@ -1195,6 +1195,14 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "ownership",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -1398,6 +1406,109 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/CrmCustomerCreate"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/crm/customer-capabilities": {
+      "get": {
+        "operationId": "CrmCustomerController_capabilities",
+        "tags": [
+          "CrmCustomer"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful command/read; 201 task submission remains PENDING.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/CustomerCapabilities"
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "requestId"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Structured error; unavailable private objects use uniform 404.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Structured error; unavailable private objects use uniform 404.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Structured error; unavailable private objects use uniform 404.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Structured error; unavailable private objects use uniform 404.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Structured error; unavailable private objects use uniform 404.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Structured error; unavailable private objects use uniform 404.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Structured error; unavailable private objects use uniform 404.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
               }
             }
           }
@@ -16909,6 +17020,59 @@
         ],
         "additionalProperties": false
       },
+      "CustomerTaskAssignment": {
+        "type": "object",
+        "properties": {
+          "customerId": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "expectedCustomerVersion": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "ownerUserId": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "visibleFields": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "\\S"
+                },
+                "maxItems": 40
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "serviceInstruction": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "customerId",
+          "expectedCustomerVersion",
+          "ownerUserId"
+        ],
+        "additionalProperties": false
+      },
       "TaskCreate": {
         "type": "object",
         "properties": {
@@ -17033,6 +17197,16 @@
             "anyOf": [
               {
                 "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "customerAssignment": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CustomerTaskAssignment"
               },
               {
                 "type": "null"
@@ -18043,6 +18217,17 @@
           "taskId": {
             "type": "string",
             "format": "uuid"
+          },
+          "customerId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "companyWide": {
             "type": "boolean"
@@ -21710,6 +21895,33 @@
               "name": {
                 "type": "string"
               },
+              "ownerUserId": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "ownerName": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "visibleFields": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
               "serviceInstruction": {
                 "anyOf": [
                   {
@@ -21732,6 +21944,25 @@
           }
         ]
       },
+      "CustomerCapabilities": {
+        "type": "object",
+        "properties": {
+          "canAssignCustomer": {
+            "type": "boolean"
+          },
+          "canViewAll": {
+            "type": "boolean"
+          },
+          "canViewSubordinates": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "canAssignCustomer",
+          "canViewAll",
+          "canViewSubordinates"
+        ]
+      },
       "CrmCustomerPage": {
         "type": "object",
         "properties": {
@@ -21751,6 +21982,37 @@
                     },
                     "name": {
                       "type": "string"
+                    },
+                    "ownerUserId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "ownerName": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "membershipTier": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "serviceInstruction": {
                       "anyOf": [
@@ -21780,6 +22042,15 @@
                 "type": "null"
               }
             ]
+          },
+          "canAssignCustomer": {
+            "type": "boolean"
+          },
+          "canViewAll": {
+            "type": "boolean"
+          },
+          "canViewSubordinates": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -22573,6 +22844,9 @@
         "type": "object",
         "properties": {
           "canManage": {
+            "type": "boolean"
+          },
+          "canAssignCustomer": {
             "type": "boolean"
           },
           "collections": {

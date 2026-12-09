@@ -21,7 +21,8 @@ data class TaskCreateDto(
     val tagIds: List<String>? = null,
     val primaryTagId: String? = null,
     val recurrence: RecurrenceRule? = null,
-    val companyWide: Boolean = false
+    val companyWide: Boolean = false,
+    val customerAssignment: CustomerTaskAssignmentDto? = null
 )
 
 @Serializable
@@ -207,6 +208,7 @@ data class CompletionResultDto(
  *   非幂等命令：同一动作重试必须复用同一 Idempotency-Key，新动作用新键
  */
 class TaskRepository(private val api: ApiClient) {
+    val customers = CustomerRepository(api)
 
     /** Bounded candidate page for team browsing; the server enforces management scope. */
     suspend fun recipientCandidatePage(q: String? = null, cursor: String? = null, limit: Int = 20, enterprise: Boolean = false): RecipientPageDto {
