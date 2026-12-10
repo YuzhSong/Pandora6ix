@@ -4,7 +4,9 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.foundation.background
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.*
@@ -57,38 +59,17 @@ fun CustomerProfilesScreen(repository: CustomerRepository, onBack: () -> Unit, i
         key(id, revision) { CustomerDetails(repository, id, onBack = goBack, onRefresh = { revision++ }) }
         return
     }
-    Column(Modifier.fillMaxSize().background(PandoraTheme.colors.appBackground)) {
-        PandoraTopBar("客户档案", onBack = onBack) { TextButton(onClick = { cursor = null; backCursors = emptyList(); revision++ }) { Text("刷新") } }
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = PandoraSpacing.space16), horizontalArrangement = Arrangement.spacedBy(PandoraSpacing.space8)) {
-            caps?.let { customerScopes(it) }?.forEach { (scope, label) ->
-                FilterChip(selected = scope == ownership, onClick = { ownership = scope; cursor = null; backCursors = emptyList() }, label = { Text(label) })
-            }
-        }
-        Row(Modifier.fillMaxWidth().padding(horizontal = PandoraSpacing.space16)) {
-            OutlinedTextField(keyword, { keyword = it }, Modifier.weight(1f), label = { Text("搜索客户名称") }, singleLine = true)
-            TextButton(onClick = { search = keyword.trim(); cursor = null; backCursors = emptyList(); revision++ }) { Text("搜索") }
-        }
-        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(PandoraSpacing.space16), verticalArrangement = Arrangement.spacedBy(PandoraSpacing.space8)) {
-            if (error != null) item { PandoraEmptyState(error!!, actionText = "重试", onAction = { cursor=null; backCursors=emptyList(); revision++ }) }
-            else if (page == null) item { CircularProgressIndicator() }
-            else if (page!!.items.isEmpty()) item { PandoraEmptyState("暂无可查看的客户") }
-            items(page?.items.orEmpty(), key = { it.id }) { customer ->
-                PandoraPanel(Modifier.fillMaxWidth()) {
-                    Column(verticalArrangement = Arrangement.spacedBy(PandoraSpacing.space8)) {
-                        PandoraListItem(customer.name, onClick = { selected = customer.id })
-                        customer.membershipTier?.let { Text(it, color = PandoraTheme.colors.textSecondary) }
-                        Text("负责人：${customer.ownerName ?: "未分配"}", style = PandoraTypography.bodyMedium)
-                    }
-                }
-            }
-            item {
-                Row {
-                    TextButton(enabled = backCursors.isNotEmpty() && page != null, onClick = { cursor=backCursors.last(); backCursors=backCursors.dropLast(1) }) { Text("上一页") }
-                    TextButton(enabled = page?.nextCursor != null, onClick = { backCursors=backCursors+listOf(cursor); cursor=page?.nextCursor }) { Text("下一页") }
-                }
-            }
-        }
-    }
+    CustomerDirectoryContent(
+        CustomerDirectoryUiState(caps, ownership, keyword, page, error, backCursors.size + 1),
+        onBack = onBack,
+        onScope = { ownership=it; cursor=null; backCursors=emptyList() },
+        onKeyword = { keyword=it },
+        onSearch = { search=keyword.trim(); cursor=null; backCursors=emptyList(); revision++ },
+        onRefresh = { cursor=null; backCursors=emptyList(); revision++ },
+        onCustomer = { selected=it },
+        onPrevious = { cursor=backCursors.last(); backCursors=backCursors.dropLast(1) },
+        onNext = { backCursors=backCursors+listOf(cursor); cursor=page?.nextCursor },
+    )
 }
 
 @Composable
@@ -110,46 +91,119 @@ private fun CustomerDetails(repository: CustomerRepository, id: String, onBack: 
         } catch (cancelled: CancellationException) { throw cancelled }
         catch (failure: Exception) { profile=null; records=null; error=(failure as? ApiException)?.friendlyMessage() ?: "加载失败，请重试" }
     }
+    CustomerDetailContent(
+        CustomerDetailUiState(profile,error,section,records,full,back.size+1),
+        onBack,onRefresh,
+        onSection={section=it;cursor=null;back=emptyList()},
+        onPrevious={cursor=back.last();back=back.dropLast(1)},
+        onNext={back=back+listOf(cursor);cursor=records?.nextCursor},
+    )
+}
+
+internal data class CustomerDetailUiState(
+    val profile:CustomerProfile?,val error:String?,val section:String,val records:CustomerRecordPage?,
+    val fullAccess:Boolean,val pageIndex:Int,
+)
+
+@Composable
+internal fun CustomerDetailContent(state:CustomerDetailUiState,onBack:()->Unit,onRefresh:()->Unit,
+    onSection:(String)->Unit,onPrevious:()->Unit,onNext:()->Unit) {
     Column(Modifier.fillMaxSize().background(PandoraTheme.colors.appBackground)) {
-        PandoraTopBar("客户档案", onBack = onBack) { TextButton(onClick = onRefresh) { Text("刷新") } }
-        if (error != null) { PandoraEmptyState(error!!, actionText="重试", onAction=onRefresh); return@Column }
-        val current=profile
-        if(current==null) { CircularProgressIndicator(); return@Column }
-        val sections=buildList {
-            add("profile" to "客户资料")
-            if(current.details.containsKey("mallRecords")) add("orders" to "订单消费")
-            add("timeline" to "时间轴")
-            listOf("followups" to "跟进记录","activities" to "活动记录","entitlements" to "会员权益").forEach { if(full || "records:${it.first}" in current.visibleFields) add(it) }
+        PandoraTopBar("客户档案",onBack=onBack) { CrmAction("刷新",onRefresh,Modifier.padding(end=PandoraSpacing.space16),androidx.compose.material.icons.Icons.Default.Refresh) }
+        val failure=state.error
+        if(failure!=null) {
+            Box(Modifier.padding(PandoraSpacing.space16)) { CrmStatePanel(failure,onRetry=onRefresh) }
+        } else {
+            val current=state.profile
+            if(current==null) Box(Modifier.padding(PandoraSpacing.space16)) { CrmStatePanel("正在加载客户资料…",loading=true) }
+            else CustomerDetailLoaded(state,current,onSection,onPrevious,onNext)
         }
-        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal=PandoraSpacing.space16)) {
-            sections.forEach { (key,label) -> TextButton(onClick={section=key;cursor=null;back=emptyList()}) { Text(if(section==key) "• $label" else label) } }
+    }
+}
+
+@Composable
+private fun ColumnScope.CustomerDetailLoaded(state:CustomerDetailUiState,current:CustomerProfile,
+    onSection:(String)->Unit,onPrevious:()->Unit,onNext:()->Unit) {
+    Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal=PandoraSpacing.space16),
+        horizontalArrangement=Arrangement.spacedBy(PandoraSpacing.space8)) {
+        customerDetailSections(current,state.fullAccess).forEach { (key,label)->CrmChoice(label,state.section==key,{onSection(key)}) }
+    }
+    LazyColumn(Modifier.weight(1f),contentPadding=PaddingValues(PandoraSpacing.space16),
+        verticalArrangement=Arrangement.spacedBy(PandoraSpacing.space12)) {
+        item { CustomerProfileHeader(current) }
+        when(state.section) {
+            "profile"->item { CustomerProfileFields(current) }
+            "orders"->customerOrderItems(current)
+            else->customerRecordItems(state.records,state.section,state.pageIndex,onSection,onPrevious,onNext)
         }
-        LazyColumn(Modifier.fillMaxSize(),contentPadding=PaddingValues(PandoraSpacing.space16),verticalArrangement=Arrangement.spacedBy(PandoraSpacing.space12)) {
-            item { Text(current.name,style=PandoraTypography.titleLarge); Text("负责人：${current.ownerName ?: "未分配"}"); current.serviceInstruction?.let { Text("服务说明：$it") } }
-            if(section=="profile") item {
-                PandoraPanel(Modifier.fillMaxWidth()) { Column(verticalArrangement=Arrangement.spacedBy(PandoraSpacing.space8)) {
-                    current.customerType?.let { CustomerValue("客户类型",JsonPrimitive(it)) }
-                    current.source?.let { CustomerValue("来源",JsonPrimitive(it)) }
-                    current.details.filterKeys { it!="mallRecords" }.forEach { (key,value) -> CustomerValue(customerLabels[key] ?: key,value) }
-                } }
+    }
+}
+
+private fun customerDetailSections(profile:CustomerProfile,full:Boolean):List<Pair<String,String>> = buildList {
+    add("profile" to "客户资料")
+    if(profile.details.containsKey("mallRecords")) add("orders" to "订单消费")
+    add("timeline" to "时间轴")
+    for(section in listOf("followups" to "跟进记录","activities" to "活动记录","entitlements" to "会员权益")) {
+        if(full || "records:"+section.first in profile.visibleFields) add(section)
+    }
+}
+
+private fun androidx.compose.foundation.lazy.LazyListScope.customerOrderItems(profile:CustomerProfile) {
+    val orders=(profile.details["mallRecords"] as? JsonArray).orEmpty()
+    if(orders.isEmpty()) item { CrmStatePanel("暂无订单记录") }
+    itemsIndexed(orders) { index,order->
+        PandoraPanel(Modifier.fillMaxWidth(),tone=PandoraPanelTone.White) {
+            Column(verticalArrangement=Arrangement.spacedBy(PandoraSpacing.space12)) {
+                CrmSectionTitle("商城订单 ${index+1}")
+                val fields=order as? JsonObject
+                fields?.forEach { (key,value)->CustomerValue(key,value) }
             }
-            else if(section=="orders") {
-                val orders=current.details["mallRecords"] as? JsonArray
-                items(orders?.toList().orEmpty()) { order -> PandoraPanel(Modifier.fillMaxWidth()) { Column { (order as? JsonObject)?.forEach { (key,value)->CustomerValue(key,value) } } } }
-            } else {
-                if(records==null) item { CircularProgressIndicator() }
-                else if(records!!.items.isEmpty()) item { Text("暂无记录") }
-                items(records?.items.orEmpty()) { record -> PandoraPanel(Modifier.fillMaxWidth()) { Column(verticalArrangement=Arrangement.spacedBy(PandoraSpacing.space8)) {
-                    record.forEach { (key,value) -> customerLabels[key]?.let { CustomerValue(it,value) } }
-                    if(section=="entitlements") {
-                        val entitlement=(record["id"] as? JsonPrimitive)?.contentOrNull
-                        if(entitlement!=null) TextButton(onClick={section="entitlements/$entitlement/uses";cursor=null;back=emptyList()}) { Text("查看使用记录") }
+        }
+    }
+}
+
+private fun androidx.compose.foundation.lazy.LazyListScope.customerRecordItems(page:CustomerRecordPage?,section:String,
+    pageIndex:Int,onSection:(String)->Unit,onPrevious:()->Unit,onNext:()->Unit) {
+    if(page==null) { item { CrmStatePanel("正在加载记录…",loading=true) }; return }
+    if(page.items.isEmpty()) item { CrmStatePanel("暂无记录") }
+    items(page.items) { record->CustomerRecordCard(record,section=="entitlements",onSection) }
+    if(page.items.isNotEmpty() || pageIndex>1) item {
+        CrmPagination(pageIndex,pageIndex>1,page.nextCursor!=null,onPrevious,onNext)
+    }
+}
+
+@Composable
+private fun CustomerRecordCard(record:JsonObject,showUses:Boolean,onSection:(String)->Unit) {
+    PandoraPanel(Modifier.fillMaxWidth(),tone=PandoraPanelTone.White) {
+        Column(verticalArrangement=Arrangement.spacedBy(PandoraSpacing.space12)) {
+            record.forEach { (key,value)->
+                val label=customerLabels[key]
+                if(label!=null) CustomerValue(label,value)
+            }
+            val entitlement=(record["id"] as? JsonPrimitive)?.contentOrNull
+            if(showUses && entitlement!=null) CrmAction("查看使用记录",{onSection("entitlements/$entitlement/uses")},Modifier.fillMaxWidth())
+        }
+    }
+}
+
+@Composable
+internal fun CustomerProfileFields(profile: CustomerProfile) {
+    val basic=buildMap<String,JsonElement> {
+        profile.customerType?.let { put("customerType",JsonPrimitive(it)) }
+        profile.source?.let { put("source",JsonPrimitive(it)) }
+        profile.details.filterKeys { it!="mallRecords" && !it.startsWith("membership") }.forEach { (key,value)->put(key,value) }
+    }
+    val membership=profile.details.filterKeys { it.startsWith("membership") }
+    Column(verticalArrangement=Arrangement.spacedBy(PandoraSpacing.space16)) {
+        listOf("基本资料" to basic,"会员信息" to membership).forEach { (title,fields)->
+            if(fields.isNotEmpty()) PandoraPanel(Modifier.fillMaxWidth(),tone=PandoraPanelTone.White) {
+                Column(verticalArrangement=Arrangement.spacedBy(PandoraSpacing.space12)) {
+                    CrmSectionTitle(title)
+                    fields.entries.forEachIndexed { index, (key,value)->
+                        if(index>0) PandoraDivider()
+                        CustomerValue(customerLabels[key] ?: key,value)
                     }
-                } } }
-                item { Row {
-                    TextButton(enabled=back.isNotEmpty() && records!=null,onClick={cursor=back.last();back=back.dropLast(1)}) { Text("上一页") }
-                    TextButton(enabled=records?.nextCursor!=null,onClick={back=back+listOf(cursor);cursor=records?.nextCursor}) { Text("下一页") }
-                } }
+                }
             }
         }
     }
@@ -161,7 +215,10 @@ private fun CustomerValue(label: String, value: JsonElement) {
     val raw=(value as? JsonPrimitive)?.contentOrNull ?: return
     if(label=="是否启用") { Text(if(raw=="true") "状态：可使用" else "状态：已停用",style=PandoraTypography.bodyMedium);return }
     val display=mapOf("PERSONAL" to "个人","ENTERPRISE" to "企业","MALL" to "线上商城","TICKETING" to "票务","OFFLINE" to "线下活动","OTHER" to "其他","ACTIVE" to "有效","EXPIRED" to "已过期","SUSPENDED" to "已暂停","PHONE" to "电话","WECHAT" to "微信","IN_PERSON" to "当面沟通","EMAIL" to "邮件","VISIT" to "参访","SALON" to "沙龙","SERVICE" to "服务","BENEFIT" to "会员权益","COMPLETED" to "已完成","CANCELLED" to "已取消")[raw] ?: raw
-    Text("$label：$display",style=PandoraTypography.bodyMedium)
+    Column(verticalArrangement=Arrangement.spacedBy(PandoraSpacing.space4)) {
+        Text(label,style=PandoraTypography.caption,color=PandoraTheme.colors.textSecondary)
+        Text(display.ifBlank { "未填写" },style=PandoraTypography.bodyLarge,color=PandoraTheme.colors.textPrimary)
+    }
 }
 
 private val customerLabels=mapOf("contactName" to "联系人","phone" to "联系电话","email" to "邮箱","membershipNumber" to "会员编号","membershipTier" to "会员等级","membershipStatus" to "会员状态","membershipExpiresOn" to "会员到期日","customerType" to "客户类型","source" to "来源","occurredAt" to "发生时间","occurredOn" to "发生日期","createdAt" to "录入时间","executorName" to "执行人员","recorderName" to "录入人员","method" to "跟进方式","content" to "跟进内容","feedback" to "客户反馈","outcome" to "处理结果","nextContactAt" to "下次联系","activityType" to "活动类型","title" to "名称","note" to "说明","kind" to "类别","status" to "状态","result" to "服务结果","enabled" to "是否启用")
