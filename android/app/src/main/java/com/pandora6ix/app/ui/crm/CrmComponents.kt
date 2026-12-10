@@ -2,6 +2,7 @@ package com.pandora6ix.app.ui.crm
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
@@ -12,6 +13,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -66,19 +69,21 @@ fun LinkedCustomerButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     CrmAction("查看关联客户", onClick, modifier.fillMaxWidth(), Icons.Default.ContactPage)
 }
 
+/** Match the My page's employment-contract SettingsCard/SettingsRow tokens. */
 @Composable
 fun CustomerProfilesEntry(onClick: () -> Unit) {
-    val c=PandoraTheme.colors
-    PandoraPanel(Modifier.fillMaxWidth(),tone=PandoraPanelTone.White,onClick=onClick) {
-        Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(PandoraSpacing.space12)) {
-            Box(Modifier.size(PandoraDimensions.avatarLarge).background(c.primaryContainer,PandoraShapes.medium),contentAlignment=Alignment.Center) {
-                Icon(Icons.Default.ContactPage,null,tint=c.primary)
+    val c = PandoraTheme.colors
+    PandoraPanel(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(onClick = onClick)
+            .padding(horizontal = PandoraSpacing.space16, vertical = PandoraSpacing.space12),
+            verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(PandoraDimensions.avatarList).clip(PandoraShapes.circle).background(c.primaryContainer),
+                contentAlignment = Alignment.Center) {
+                Icon(Icons.Default.ContactPage, null, Modifier.size(PandoraDimensions.icon - 4.dp), tint = c.primary)
             }
-            Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(PandoraSpacing.space4)) {
-                Text("客户档案",style=PandoraTypography.titleSmall,color=c.textPrimary)
-                Text("客户资料与服务记录",style=PandoraTypography.bodyMedium,color=c.textSecondary)
-            }
-            Icon(Icons.AutoMirrored.Filled.ArrowForward,null,tint=c.primary)
+            Spacer(Modifier.width(PandoraSpacing.space12))
+            Text("客户档案", Modifier.weight(1f), style = PandoraTypography.bodyLarge, color = c.textPrimary)
+            Icon(Icons.Default.ChevronRight, null, Modifier.size(20.dp), tint = c.textTertiary)
         }
     }
 }
