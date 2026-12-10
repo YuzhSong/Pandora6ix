@@ -19,8 +19,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.CheckBox
-import androidx.compose.material.icons.filled.CheckBoxOutlineBlank
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ExpandLess
@@ -38,8 +36,6 @@ import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -48,6 +44,10 @@ import androidx.compose.ui.window.PopupProperties
 import com.pandora6ix.app.data.*
 import com.pandora6ix.app.mock.*
 import com.pandora6ix.app.ui.theme.*
+import com.pandora6ix.app.ui.crm.customerTaskRecipientIds
+import com.pandora6ix.app.ui.crm.toggleCustomerTaskRecipient
+import com.pandora6ix.app.ui.crm.restoreManualTaskRecipients
+import com.pandora6ix.app.ui.crm.taskDraftWithoutCustomer
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -80,7 +80,7 @@ fun TaskEntrySheet(initialDate: DemoDate, canCreatePersonal: Boolean, canCreateD
             parseHhMm(editingTask.startTime) ?: 0, parseHhMm(editingTask.endTime) ?: 60,
             editingTask.priorityLevel, editingTask.tags.sortedBy { if (it.id == editingTask.primaryTagId) 0 else 1 }.map { it.name }, editingTask.authorizedAssignments.map { it.recipientUserId }, companyWide = editingTask.companyWide)
         else
-        AppCache.readDraft(context, draftKey)?.let { s -> runCatching { AppCache.json.decodeFromString<TaskDraftDto>(s) }.getOrNull() } ?: newTaskDraft
+        taskDraftWithoutCustomer(AppCache.readDraft(context, draftKey)?.let { s -> runCatching { AppCache.json.decodeFromString<TaskDraftDto>(s) }.getOrNull() } ?: newTaskDraft)
     }
     var title by rememberSaveable { mutableStateOf(savedDraft?.title ?: "") }
     var note by rememberSaveable { mutableStateOf(savedDraft?.note ?: "") }
@@ -125,15 +125,19 @@ fun TaskEntrySheet(initialDate: DemoDate, canCreatePersonal: Boolean, canCreateD
             )
         }
     }
-    var selectedRecipientIds by remember {
-        mutableStateOf(if (canDelegate) savedDraft?.recipientIds ?: listOf() else listOfNotNull(selfRecipient?.id))
-    }
     // 任务类型由接收人推导，不再由按钮区分：仅本人且有个人任务能力 → 个人任务，否则派发任务
     var companyWide by rememberSaveable { mutableStateOf(savedDraft?.companyWide == true) }
     // 创始人创建任务无需上级审批（服务端直接发布），按钮文案区分「发布任务 / 提交审批」
     val isFounder = currentUser?.roles?.contains("FOUNDER") == true
-    var customerAssignment by remember { mutableStateOf(if(isFounder && editingTask==null) savedDraft?.customerAssignment else null) }
+    var customerAssignment by remember { mutableStateOf<CustomerTaskAssignmentDto?>(null) }
+    val pinnedOwnerId = customerAssignment?.ownerUserId?.takeIf { it.isNotBlank() }
+    var manualRecipientIds by remember {
+        mutableStateOf(restoreManualTaskRecipients(
+            if (canDelegate) savedDraft?.recipientIds.orEmpty() else listOfNotNull(selfRecipient?.id), pinnedOwnerId))
+    }
+    val selectedRecipientIds = customerTaskRecipientIds(manualRecipientIds, pinnedOwnerId)
     val kind = when {
+        customerAssignment != null -> "DELEGATED"
         selectedRecipientIds.size == 1 && selectedRecipientIds.first() == selfRecipient?.id && canCreatePersonal -> "PERSONAL"
         else -> "DELEGATED"
     }
@@ -256,9 +260,9 @@ fun TaskEntrySheet(initialDate: DemoDate, canCreatePersonal: Boolean, canCreateD
     fun submit(editScope: String? = null) {
         error = when {
             title.isBlank() -> "请填写任务名称"
-            selectedRecipientIds.isEmpty() -> "请至少选择一位接收人"
             customerAssignment!=null && kind=="DELEGATED" && customerAssignment!!.expectedCustomerVersion<0 -> "请等待客户资料加载完成"
-            customerAssignment!=null && kind=="DELEGATED" && customerAssignment!!.ownerUserId !in selectedRecipientIds -> "请从任务接收人中明确选择一位客户负责人"
+            customerAssignment!=null && kind=="DELEGATED" && customerAssignment!!.ownerUserId.isBlank() -> "请选择客户负责人"
+            selectedRecipientIds.isEmpty() -> "请至少选择一位接收人"
             editingTask != null && editVersions == null -> if (editLoadError) "加载失败，请关闭后重试" else "正在加载任务"
             repeating && repeatPreview?.isFailure == true -> repeatPreview.exceptionOrNull()?.message ?: "重复规则无效"
             repeating && !allDay && endMinute <= startMinute -> "每次的结束时间须晚于开始时间（同一天）"
@@ -322,13 +326,18 @@ fun TaskEntrySheet(initialDate: DemoDate, canCreatePersonal: Boolean, canCreateD
                 IconButton(requestClose) { Icon(Icons.Default.Close, "关闭任务填写") }
             }
             Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(PandoraSpacing.space12)) {
-                if(isFounder && kind=="DELEGATED" && editingTask==null) {
+                if(isFounder && editingTask==null) {
                     com.pandora6ix.app.ui.crm.CustomerAssignmentFields(taskRepo.customers,
-                        selectedRecipientIds.filter { it != currentUser?.id }.map { it to nameOf(it) }, customerAssignment, { customerAssignment=it })
+                        loadOwners = {
+                            val employees = taskRepo.recipientCandidates().items.filter { it.id != currentUser?.id }
+                            candidateNames.putAll(employees.associate { it.id to it.displayName })
+                            employees
+                        }, value = customerAssignment, onChange = { customerAssignment=it },
+                        onOwnerResolved = { id, name -> candidateNames[id] = name })
                 }
                 if (isFounder && kind == "DELEGATED") {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text("全公司可见", Modifier.weight(1f))
+                        Text("全公司可见", Modifier.weight(1f), style = PandoraTypography.labelLarge)
                         Switch(companyWide, { companyWide = it }, colors = com.pandora6ix.app.ui.theme.pandoraSwitchColors())
                     }
                 }
@@ -379,7 +388,7 @@ fun TaskEntrySheet(initialDate: DemoDate, canCreatePersonal: Boolean, canCreateD
                 // 星级文字含义：与审批规则一致——星级越高越优先处理
                 Text("重要程度 · $priority 星 · ${priorityLabel(priority)}", style = PandoraTypography.labelLarge)
                 Row { (1..5).forEach { level -> IconButton({ priority = level }) { Icon(if (level <= priority) Icons.Default.Star else Icons.Default.StarBorder, "$level 星", tint = if (level <= priority) PandoraTheme.colors.statusColors(priorityTone(priority)).content else PandoraTheme.colors.textTertiary) } } }
-                Text("标签", style = PandoraTypography.titleSmall)
+                Text("标签", style = PandoraTypography.labelLarge)
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(PandoraSpacing.space8), verticalAlignment = Alignment.CenterVertically) {
                     // 已选标签：业务原色 + 中性边框，主标签前置并标注；点击移除
                     tags.forEachIndexed { i, name ->
@@ -389,12 +398,15 @@ fun TaskEntrySheet(initialDate: DemoDate, canCreatePersonal: Boolean, canCreateD
                     OutlinedButton({ showTagPicker = true }, contentPadding = PaddingValues(horizontal = PandoraSpacing.space12, vertical = PandoraSpacing.space8), border = BorderStroke(1.dp, PandoraTheme.colors.border), colors = ButtonDefaults.outlinedButtonColors(contentColor = PandoraTheme.colors.textPrimary)) { Icon(Icons.Default.Add, "选择标签", Modifier.size(16.dp)); Spacer(Modifier.width(PandoraSpacing.space4)); Text("选择标签", style = PandoraTypography.bodyMedium) }
                 }
                 run {
-                Text("接收人", style = PandoraTypography.titleSmall)
+                Text("接收人", style = PandoraTypography.labelLarge)
                 if (namesFailed) TextButton({ namesRetry++ }) { Text("姓名加载失败，重试", style = PandoraTypography.labelLarge, color = PandoraTheme.colors.primary) }
                 if (selectedRecipientIds.isNotEmpty()) FlowRow(Modifier.fillMaxWidth().padding(vertical = PandoraSpacing.space2), horizontalArrangement = Arrangement.spacedBy(PandoraSpacing.space8)) {
                     selectedRecipientIds.forEach { id ->
                         if (canDelegate) {
-                            FilterChip(selected = true, onClick = { selectedRecipientIds = selectedRecipientIds - id; error = null }, label = { Text(nameOf(id), style = PandoraTypography.bodyMedium) }, colors = FilterChipDefaults.filterChipColors(containerColor = Color.Transparent, labelColor = PandoraTheme.colors.textPrimary, selectedContainerColor = PandoraTheme.colors.primaryContainer, selectedLabelColor = PandoraTheme.colors.textPrimary))
+                            TaskRecipientChip(nameOf(id), fixed = id == pinnedOwnerId, onRemove = {
+                                manualRecipientIds = toggleCustomerTaskRecipient(manualRecipientIds, id, pinnedOwnerId)
+                                error = null
+                            })
                         } else {
                             // 无派发权限：接收人锁定为本人，浅蓝底黑字展示且不可更改
                             FilterChip(selected = true, onClick = { }, enabled = false, label = { Text(nameOf(id), style = PandoraTypography.bodyMedium, color = PandoraTheme.colors.textPrimary) }, colors = FilterChipDefaults.filterChipColors(disabledContainerColor = PandoraTheme.colors.neutralContainer, disabledLabelColor = PandoraTheme.colors.textPrimary))
@@ -431,11 +443,10 @@ fun TaskEntrySheet(initialDate: DemoDate, canCreatePersonal: Boolean, canCreateD
                                                 collapsedGroups = if (groupKey in collapsedGroups) collapsedGroups - groupKey else collapsedGroups + groupKey
                                             },
                                             onTogglePerson = { candidate ->
-                                                val selected = candidate.id in selectedRecipientIds
-                                                selectedRecipientIds = if (selected) selectedRecipientIds - candidate.id else selectedRecipientIds + candidate.id
+                                                manualRecipientIds = toggleCustomerTaskRecipient(manualRecipientIds, candidate.id, pinnedOwnerId)
                                                 error = null
                                                 if (recipientQuery.isNotEmpty()) recipientQuery = ""
-                                            }
+                                            }, fixedRecipientId = pinnedOwnerId
                                         )
                                     }
                                 }
@@ -536,54 +547,6 @@ fun TaskEntrySheet(initialDate: DemoDate, canCreatePersonal: Boolean, canCreateD
     if (scopeOpen && editingTask != null) com.pandora6ix.app.ui.task.ChangeScopeDialog(
         editingTask.occurrenceDate ?: editingTask.startDate, businessTimezone,
         onSelect = { scopeOpen = false; submit(it) }, onDismiss = { scopeOpen = false })
-}
-
-@Composable
-private fun RecipientGroupRows(
-    group: RecipientOrganizationGroup,
-    collapsedGroups: Set<String>,
-    selectedIds: Set<String>,
-    onToggleGroup: (String) -> Unit,
-    onTogglePerson: (RecipientDto) -> Unit
-) {
-    val collapsed = group.key in collapsedGroups
-    Column {
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 44.dp)
-                .semantics { stateDescription = if (collapsed) "已折叠" else "已展开" }
-                .clickable { onToggleGroup(group.key) }
-                .padding(horizontal = PandoraSpacing.space12, vertical = PandoraSpacing.space8),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(if (collapsed) Icons.Default.ExpandMore else Icons.Default.ExpandLess, if (collapsed) "展开" else "收起", Modifier.size(16.dp), tint = PandoraTheme.colors.textTertiary)
-            Spacer(Modifier.width(PandoraSpacing.space4))
-            Text(group.name, Modifier.weight(1f), style = PandoraTypography.labelLarge)
-            Text("${group.memberCount} 人", style = PandoraTypography.caption, color = PandoraTheme.colors.textTertiary)
-        }
-        if (!collapsed) {
-            group.members.forEach { candidate ->
-                key(candidate.id) {
-                    val selected = candidate.id in selectedIds
-                    Row(
-                        Modifier.fillMaxWidth().heightIn(min = 44.dp).clickable { onTogglePerson(candidate) }
-                            .padding(start = PandoraSpacing.space24, end = PandoraSpacing.space12, top = PandoraSpacing.space8, bottom = PandoraSpacing.space8),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(if (selected) Icons.Default.CheckBox else Icons.Default.CheckBoxOutlineBlank, if (selected) "已选" else "未选", tint = PandoraTheme.colors.textPrimary)
-                        Column(Modifier.padding(start = PandoraSpacing.space8).weight(1f)) {
-                            Text(candidate.displayName.ifBlank { "成员 ${candidate.id.takeLast(4)}" }, style = PandoraTypography.bodyMedium)
-                            candidate.jobTitle?.takeIf { it.isNotBlank() }?.let { Text(it, style = PandoraTypography.caption, color = PandoraTheme.colors.textTertiary) }
-                        }
-                    }
-                }
-            }
-            Column(Modifier.padding(start = PandoraSpacing.space12)) {
-                group.children.forEach { child ->
-                    key(child.key) { RecipientGroupRows(child, collapsedGroups, selectedIds, onToggleGroup, onTogglePerson) }
-                }
-            }
-        }
-    }
 }
 
 /** 时间选择：左列小时 00–23、右列分钟 00–59，上下滚动或点击选择 */

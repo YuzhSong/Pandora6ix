@@ -2612,12 +2612,9 @@ private fun JournalDetailScreen(repo: JournalRepository, journalId: String, busi
                     }
                 }
             }
+            com.pandora6ix.app.ui.crm.CustomerProfilesEntry(onOpenCustomerProfiles)
             SettingsCard {
                 // 仅 FOUNDER/DEPARTMENT_MANAGER 可见标签管理入口
-                SettingsRow(icon = Icons.Default.Badge, title = "客户档案", onClick = onOpenCustomerProfiles) {
-                    Icon(Icons.Default.ChevronRight, null, Modifier.size(20.dp), tint = PandoraTheme.colors.textTertiary)
-                }
-                DashedDivider(PandoraTheme.colors.border)
                 if (canManageTags) {
                     SettingsRow(icon = Icons.Default.Label, title = "标签管理", onClick = onOpenTagManage) {
                         Icon(Icons.Default.ChevronRight, null, Modifier.size(20.dp), tint = PandoraTheme.colors.textTertiary)
@@ -2844,7 +2841,7 @@ private fun FullTaskDetail(
         onDismiss = { repeatStatus = null }, onSaved = { repeatStatus = null; stageNote = ""; onChanged() })
     Column(Modifier.fillMaxSize()) {
         PageHeader(displayTitle, null, onBack)
-        if(onOpenCustomer!=null) TextButton(onClick=onOpenCustomer) { Text("查看关联客户") }
+        if(onOpenCustomer!=null) com.pandora6ix.app.ui.crm.LinkedCustomerButton(onOpenCustomer, Modifier.padding(horizontal=PandoraSpacing.space16, vertical=PandoraSpacing.space8))
         Column(Modifier.verticalScroll(rememberScrollState()).padding(PandoraSpacing.space16), verticalArrangement = Arrangement.spacedBy(PandoraSpacing.space16)) {
             if (dto != null && item != null) {
                 Surface(Modifier.fillMaxWidth(), shape = PandoraShapes.large, color = PandoraTheme.colors.panelSurface, border = BorderStroke(PandoraDimensions.borderWidth, PandoraTheme.colors.border)) {
