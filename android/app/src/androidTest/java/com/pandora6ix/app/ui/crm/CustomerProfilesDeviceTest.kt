@@ -12,11 +12,15 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
 import com.pandora6ix.app.data.ApiClient
+import com.pandora6ix.app.data.CustomerProfile
+import com.pandora6ix.app.data.CustomerRecordPage
 import com.pandora6ix.app.data.CustomerRepository
 import com.pandora6ix.app.data.SessionStore
 import com.pandora6ix.app.ui.theme.PandoraTheme
 import com.pandora6ix.app.ui.theme.appThemes
 import java.io.File
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -31,6 +35,37 @@ class CustomerProfilesDeviceTest {
 
     @Test fun unavailableCustomerDetailHasOpaqueBackgroundAndWorkingRetryAndBack() =
         checkUnavailablePage("unavailable-customer", "crm-detail-error.png")
+
+    @Test fun timelineShowsGrantedFilterAndOpensTheOriginalRecord() {
+        val profile = CustomerProfile("customer-1", "测试客户", visibleFields = listOf("records:followups"))
+        val event = buildJsonObject {
+            put("id", "F:followup-1")
+            put("type", "FOLLOWUP")
+            put("recordId", "followup-1")
+            put("title", "确认服务时间")
+        }
+        var filter: String? = null
+        var opened: Pair<String, String>? = null
+        compose.setContent {
+            PandoraTheme {
+                CustomerDetailContent(
+                    CustomerDetailUiState(profile, null, "timeline", CustomerRecordPage(listOf(event)), false, 1),
+                    onBack = {}, onRetry = {}, onSection = {}, onPrevious = {}, onNext = {},
+                    onTimelineType = { filter = it },
+                    onEvent = { type, id -> opened = type to id },
+                )
+            }
+        }
+        compose.onNodeWithText("刷新").assertDoesNotExist()
+        compose.onNode(hasText("跟进", substring = false) and hasClickAction()).performClick()
+        compose.onNodeWithText("权益使用").assertDoesNotExist()
+        compose.onNodeWithText("订单").assertDoesNotExist()
+        compose.onNodeWithText("查看原记录").performClick()
+        compose.runOnIdle {
+            assertEquals("FOLLOWUP", filter)
+            assertEquals("FOLLOWUP" to "followup-1", opened)
+        }
+    }
 
     private fun checkUnavailablePage(customerId: String?, screenshot: String) {
         val instrumentation=InstrumentationRegistry.getInstrumentation()

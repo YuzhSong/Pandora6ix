@@ -28,16 +28,23 @@ import com.pandora6ix.app.data.ApiException
 import com.pandora6ix.app.data.RecipientDto
 import com.pandora6ix.app.data.UserRepository
 import com.pandora6ix.app.ui.calendar.RecipientOrganizationGroup
+import com.pandora6ix.app.ui.calendar.RecipientGroupRows
 import com.pandora6ix.app.ui.calendar.recipientOrganizationTree
 import com.pandora6ix.app.ui.components.PandoraEmptyState
 import com.pandora6ix.app.ui.components.PandoraPanel
+import com.pandora6ix.app.ui.components.MentionSearchField
+import com.pandora6ix.app.ui.components.mentionSearchKeyword
 import com.pandora6ix.app.ui.components.PandoraTopBar
 import com.pandora6ix.app.ui.components.RemoteAvatar
+import com.pandora6ix.app.ui.crm.CrmChoice
 import com.pandora6ix.app.ui.theme.PandoraSpacing
 import com.pandora6ix.app.ui.theme.PandoraTheme
 import com.pandora6ix.app.ui.theme.PandoraTypography
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
@@ -45,6 +52,9 @@ import kotlinx.serialization.builtins.ListSerializer
 import java.io.IOException
 
 private const val CONTRACTS_PATH = "/employment-contracts"
+private val contractExpiryLabels = mapOf(
+    "UPCOMING" to "未开始", "ACTIVE" to "有效", "EXPIRING" to "30 天内到期", "EXPIRED" to "已到期",
+)
 
 @Serializable
 private data class EmploymentContract(
@@ -55,29 +65,48 @@ private data class EmploymentContract(
     val expiry: String,
     val attachmentName: String? = null
 ) {
-    val statusLabel get() = when (expiry) {
-        "UPCOMING" -> "未开始"
-        "ACTIVE" -> "有效"
-        "EXPIRING" -> "30 天内到期"
-        "EXPIRED" -> "已到期"
-        else -> "未知"
-    }
+    val statusLabel get() = contractExpiryLabels[expiry] ?: "未知"
 }
 
+private data class EmployeeContract(val person: RecipientDto, val contract: EmploymentContract)
+
+private suspend fun loadEmployeeContracts(api: ApiClient, people: List<RecipientDto>): List<EmployeeContract> =
+    coroutineScope {
+        people.chunked(4).flatMap { batch ->
+            batch.map { person ->
+                async { personContracts(api, person.id).map { EmployeeContract(person, it) } }
+            }.awaitAll().flatten()
+        }.sortedWith(compareBy({ it.contract.endDate }, { it.person.displayName }, { it.contract.id }))
+    }
+
+private suspend fun personContracts(api: ApiClient, id: String): List<EmploymentContract> =
+    api.get("$CONTRACTS_PATH/people/$id", ListSerializer(EmploymentContract.serializer()))
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun EmploymentContractsScreen(api: ApiClient, userId: String, userRepo: UserRepository, onClose: () -> Unit) {
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
+    var selectedContractId by rememberSaveable { mutableStateOf<String?>(null) }
     var expanded by rememberSaveable { mutableStateOf(arrayListOf<String>()) }
+    var employeeSearch by rememberSaveable { mutableStateOf("") }
+    var expiry by rememberSaveable { mutableStateOf("") }
     val directoryScroll = rememberLazyListState()
-    val back = { if (selectedId == null) onClose() else selectedId = null }
+    val back = {
+        when {
+            selectedId != null -> { selectedId = null; selectedContractId = null }
+            expiry.isNotEmpty() -> expiry = ""
+            else -> onClose()
+        }
+    }
     BackHandler(onBack = back)
 
     Column(Modifier.fillMaxSize()) {
         ContractLoad({ api.get("$CONTRACTS_PATH/people", ListSerializer(RecipientDto.serializer())) },
             loadingHeader = { PandoraTopBar("劳动合同", onBack = back) }) { people ->
+            var snapshot by remember(api, people) { mutableStateOf<List<EmployeeContract>?>(null) }
             val selected = people.firstOrNull { it.id == selectedId }
             if (selected != null) {
-                key(selected.id) { PersonContracts(api, selected, back) }
+                key(selected.id) { PersonContracts(api, selected, selectedContractId, back) }
             } else {
                 PandoraTopBar("劳动合同", onBack = back)
                 val orderedPeople = remember(people, userId) { people.sortedBy { it.id != userId } }
@@ -85,15 +114,95 @@ internal fun EmploymentContractsScreen(api: ApiClient, userId: String, userRepo:
                 if (groups.isEmpty()) {
                     PandoraEmptyState("暂无可查看的人员", Modifier.fillMaxSize())
                 } else {
-                    LazyColumn(state = directoryScroll, contentPadding = PaddingValues(PandoraSpacing.space16)) {
-                        contractGroups(groups, 0, expanded, userId, userRepo, { group ->
-                            expanded = ArrayList(expanded).apply {
-                                if (!remove(group)) add(group)
+                    MentionSearchField(
+                        employeeSearch, { employeeSearch = it }, "输入 @ 搜索员工",
+                        Modifier.fillMaxWidth().padding(horizontal = PandoraSpacing.space16),
+                    ) { close ->
+                        val query = mentionSearchKeyword(employeeSearch).orEmpty()
+                        val stateContracts = snapshot?.filter { it.contract.expiry == expiry }
+                        val candidates = if (expiry.isEmpty()) orderedPeople else stateContracts.orEmpty().map { it.person }.distinctBy { it.id }
+                        if (expiry.isNotEmpty() && snapshot == null) {
+                            Text("正在加载合同…", Modifier.padding(PandoraSpacing.space12), style = PandoraTypography.bodyMedium)
+                        } else {
+                            ContractEmployeeCandidates(candidates, query) { person ->
+                                selectedContractId = stateContracts?.firstOrNull { it.person.id == person.id }?.contract?.id
+                                selectedId = person.id
+                                close()
                             }
-                        }, { selectedId = it })
+                        }
+                    }
+                    FlowRow(
+                        Modifier.fillMaxWidth().padding(horizontal = PandoraSpacing.space16, vertical = PandoraSpacing.space8),
+                        horizontalArrangement = Arrangement.spacedBy(PandoraSpacing.space8),
+                        verticalArrangement = Arrangement.spacedBy(PandoraSpacing.space8),
+                    ) {
+                        CrmChoice("全部状态", expiry.isEmpty(), { expiry = "" }, compact = true)
+                        contractExpiryLabels.forEach { (status, label) ->
+                            CrmChoice(label, expiry == status, { expiry = status }, compact = true)
+                        }
+                    }
+                    val keyword = mentionSearchKeyword(employeeSearch)
+                    if (expiry.isNotEmpty()) {
+                        ContractLoad({ snapshot ?: loadEmployeeContracts(api, people).also { snapshot = it } }) { contracts ->
+                            val matches = contracts.filter {
+                                it.contract.expiry == expiry && it.person.displayName.contains(keyword.orEmpty(), ignoreCase = true)
+                            }
+                            if (matches.isEmpty()) {
+                                PandoraEmptyState("暂无匹配的劳动合同", Modifier.fillMaxSize())
+                            } else {
+                                LazyColumn(
+                                    contentPadding = PaddingValues(PandoraSpacing.space16),
+                                    verticalArrangement = Arrangement.spacedBy(PandoraSpacing.space8),
+                                ) {
+                                    items(matches, key = { it.contract.id }) { (person, contract) ->
+                                        PandoraPanel(Modifier.fillMaxWidth(), onClick = {
+                                            selectedContractId = contract.id
+                                            selectedId = person.id
+                                        }) {
+                                            Column(verticalArrangement = Arrangement.spacedBy(PandoraSpacing.space4)) {
+                                                Text(person.displayName, style = PandoraTypography.titleSmall)
+                                                Text(contract.title, style = PandoraTypography.bodyMedium)
+                                                Text("到期日期  ${contract.endDate}", style = PandoraTypography.bodyMedium)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                        LazyColumn(state = directoryScroll, contentPadding = PaddingValues(PandoraSpacing.space16)) {
+                            contractGroups(groups, 0, expanded, userId, userRepo, { group ->
+                                expanded = ArrayList(expanded).apply {
+                                    if (!remove(group)) add(group)
+                                }
+                            }, { selectedId = it })
+                        }
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun ContractEmployeeCandidates(people: List<RecipientDto>, keyword: String, onSelect: (RecipientDto) -> Unit) {
+    val groups = remember(people, keyword) {
+        recipientOrganizationTree(people.filter { it.displayName.contains(keyword, ignoreCase = true) })
+    }
+    var collapsed by remember(groups, keyword) {
+        mutableStateOf(if (keyword.isEmpty()) groups.flatMap { it.groupKeys }.toSet() else emptySet())
+    }
+    if (groups.isEmpty()) {
+        Text("无匹配成员", Modifier.padding(PandoraSpacing.space12), style = PandoraTypography.bodyMedium)
+    }
+    groups.forEach { group ->
+        key(group.key) {
+            RecipientGroupRows(
+                group, collapsed, emptySet(),
+                onToggleGroup = { collapsed = if (it in collapsed) collapsed - it else collapsed + it },
+                onTogglePerson = onSelect,
+                singleSelection = true,
+            )
         }
     }
 }
@@ -161,7 +270,7 @@ private fun ContractMemberRow(person: RecipientDto, name: String, depth: Int, us
 }
 
 @Composable
-private fun PersonContracts(api: ApiClient, person: RecipientDto, onBack: () -> Unit) {
+private fun PersonContracts(api: ApiClient, person: RecipientDto, highlightedContractId: String?, onBack: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var previewId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -198,7 +307,7 @@ private fun PersonContracts(api: ApiClient, person: RecipientDto, onBack: () -> 
         if (selectedPreview == null) {
             PandoraTopBar(person.displayName, subtitle = "劳动合同", onBack = onBack)
         }
-        ContractLoad({ api.get("$CONTRACTS_PATH/people/${person.id}", ListSerializer(EmploymentContract.serializer())) },
+        ContractLoad({ personContracts(api, person.id) },
             loadingHeader = {
                 if (selectedPreview != null) {
                     PandoraTopBar("附件预览", onBack = { previewId = null })
@@ -224,7 +333,7 @@ private fun PersonContracts(api: ApiClient, person: RecipientDto, onBack: () -> 
                     contentPadding = PaddingValues(PandoraSpacing.space16),
                     verticalArrangement = Arrangement.spacedBy(PandoraSpacing.space12)
                 ) {
-                    items(contracts, key = { it.id }) { contract ->
+                    items(contracts.sortedBy { it.id != highlightedContractId }, key = { it.id }) { contract ->
                         ContractCard(contract, saving || pendingDownload != null, { previewId = contract.id }) {
                             val name = contract.attachmentName ?: return@ContractCard
                             downloadMessage = null

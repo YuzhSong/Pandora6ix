@@ -42,6 +42,11 @@ class CustomerRepository(private val api: ApiClient) {
     suspend fun profile(id: String): CustomerProfile = api.get("/crm/customers/${encode(id)}", CustomerProfile.serializer())
     suspend fun records(id: String, section: String, cursor: String? = null): CustomerRecordPage =
         api.get("/crm/customers/${encode(id)}/$section?limit=20" + (cursor?.let { "&cursor=${encode(it)}" } ?: ""), CustomerRecordPage.serializer())
+    suspend fun timeline(id: String, type: String, cursor: String?): CustomerRecordPage =
+        api.get("/crm/customers/${encode(id)}/timeline?limit=20&type=${encode(type)}" +
+            (cursor?.let { "&cursor=${encode(it)}" } ?: ""), CustomerRecordPage.serializer())
+    suspend fun serviceRecord(id: String, type: String, recordId: String): JsonObject =
+        api.get("/crm/customers/${encode(id)}/service-records/${encode(type)}/${encode(recordId)}", JsonObject.serializer())
 }
 
 val customerGrantOptions: List<Pair<String, String>> = listOf(
