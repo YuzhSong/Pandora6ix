@@ -27,4 +27,16 @@ class RecipientPopupPositionProviderTest {
         assertEquals(100, position.calculatePosition(IntRect(30, 500, 400, 556), IntSize(600, 700), LayoutDirection.Rtl, IntSize(300, 200)).x)
         assertEquals(0, position.calculatePosition(IntRect(0, 500, 600, 556), IntSize(600, 700), LayoutDirection.Ltr, IntSize(600, 200)).x)
     }
+
+    @Test fun topSearchPrefersBelowAndFallsBackAboveWhenKeyboardReducesSpace() {
+        val topSearch = RecipientPopupPositionProvider(gap = 8, inset = 16, preferBelow = true)
+        val window = IntSize(600, 500)
+        val popup = IntSize(500, 200)
+        assertEquals(IntOffset(30, 124), topSearch.calculatePosition(
+            IntRect(30, 60, 530, 116), window, LayoutDirection.Ltr, popup,
+        ))
+        assertEquals(IntOffset(30, 152), topSearch.calculatePosition(
+            IntRect(30, 360, 530, 416), window, LayoutDirection.Ltr, popup,
+        ))
+    }
 }
