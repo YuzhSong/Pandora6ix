@@ -11,6 +11,19 @@ import java.nio.file.Path;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ContractDocumentsTests {
+    @Test void wordPreviewPreservesTablesAndEscapesExecutableText() throws Exception {
+        byte[] bytes;
+        try(var document=new XWPFDocument();var out=new ByteArrayOutputStream()) {
+            var run=document.createParagraph().createRun();run.setBold(true);run.setText("<script>unsafe()</script>");
+            document.createTable(1,1).getRow(0).getCell(0).setText("合同条款");
+            document.write(out);bytes=out.toByteArray();
+        }
+        String html=ContractDocuments.wordHtml(bytes);
+        assertTrue(html.contains("<b>&lt;script&gt;unsafe()&lt;/script&gt;</b>"));
+        assertTrue(html.contains("<table>"));assertTrue(html.contains("合同条款"));
+        assertFalse(html.contains("<script>"));
+        assertThrows(BusinessException.class,()->ContractDocuments.wordHtml("%PDF-1.7".getBytes()));
+    }
     @Test void readsDocxAndRecognizesItsContentWithDocExtension() throws Exception {
         byte[] bytes;
         try (var document = new XWPFDocument(); var out = new ByteArrayOutputStream()) {

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createApiClient } from '../src/api/client.ts'
-import { createCrmCustomer, emptyCustomerFilters, parseCrmCustomerPage, readCrmCustomers } from '../src/api/crmCustomers.ts'
+import { changeCrmOwner, createCrmCustomer, emptyCustomerFilters, parseCrmCustomerPage, readCrmCustomers } from '../src/api/crmCustomers.ts'
 
 const customer = {
   id: 'customer-id',
@@ -11,6 +11,26 @@ const customer = {
   sourceCustomerId: 'B-1',
   createdAt: '2026-12-01T08:30:00Z',
 }
+
+test('contact allocation sends field grants and a finite expiry independently of tasks', async () => {
+  const expiry='2030-01-02T16:00:00.000Z'
+  const client=createApiClient({baseUrl:'/api/v1',fetcher:async(input,options)=>{
+    assert.equal(input,'/api/v1/crm/customers/customer-id/owner')
+    assert.equal(options?.method,'PATCH')
+    assert.deepEqual(JSON.parse(String(options?.body)),{ownerUserId:'staff',expectedVersion:0,visibleFields:['phone'],serviceInstruction:'',ownerExpiresAt:expiry})
+    return Response.json({data:{id:'customer-id',ownerUserId:'staff',version:1}})
+  }})
+  await changeCrmOwner(client,'customer-id','staff',0,['phone'],'',expiry)
+})
+
+test('revoking a contact clears its expiry in the command', async () => {
+  const client=createApiClient({baseUrl:'/api/v1',fetcher:async(_input,options)=>{
+    const body=JSON.parse(String(options?.body))
+    assert.equal(body.ownerUserId,null);assert.equal(body.ownerExpiresAt,null);assert.deepEqual(body.visibleFields,[])
+    return Response.json({data:{id:'customer-id',ownerUserId:null,version:2}})
+  }})
+  await changeCrmOwner(client,'customer-id',null,1)
+})
 
 test('customer filters accompany every paged request and preserve server membership facets', async () => {
   const filters = {...emptyCustomerFilters, customerType:'ENTERPRISE',source:'OFFLINE',membershipTier:'金卡',membershipExpiry:'EXPIRING',assignment:'ASSIGNED'}

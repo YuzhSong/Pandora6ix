@@ -132,6 +132,11 @@ def command_schemas():
             {"required": ["accountIdentifier"]},
             {"required": ["enterpriseDomain", "loginName"]},
         ]
+    schemas["CrmCustomerOwner"]["description"] = "仅创始人可独立分配联系人；ownerUserId 非空时必须提供未来的 ownerExpiresAt，空联系人表示撤销。"
+    schemas["CrmCustomerOwner"]["allOf"] = [{"if": {"required": ["ownerUserId"], "properties": {"ownerUserId": {"type": "string"}}},
+        "then": {"required": ["ownerExpiresAt"], "properties": {"ownerExpiresAt": dict(INSTANT)}}}]
+    schemas["TaskCreate"]["properties"]["customerAssignment"]["deprecated"] = True
+    schemas["TaskCreate"]["properties"]["customerAssignment"]["description"] = "不再支持；请使用独立客户联系人分配接口。非空值返回错误，不创建任务。"
     return schemas
 
 
@@ -268,12 +273,12 @@ def read_schemas():
     customer = {"id": ID, "name": STRING, "customerType": {"type": "string", "enum": ["PERSONAL", "ENTERPRISE"]},
         "source": {"type": "string", "enum": ["MALL", "TICKETING", "OFFLINE", "OTHER"]},
         "sourceCustomerId": STRING, "createdAt": INSTANT, "version": INTEGER, "departmentId": nullable(ID), "orgUnitId": nullable(ID),
-        "ownerUserId": nullable(ID), "ownerName": nullable(STRING), "membershipTier": nullable(STRING), "membershipExpiresOn": nullable(DATE)}
+        "ownerUserId": nullable(ID), "ownerName": nullable(STRING), "ownerExpiresAt": nullable(INSTANT), "membershipTier": nullable(STRING), "membershipExpiresOn": nullable(DATE)}
     schemas["CrmCustomer"] = obj(customer, customer)
     full_customer = obj({**customer, "details": ref("CrmProfileDetails"), "visibleFields": array(STRING), "serviceInstruction": nullable(STRING)}, (*customer, "details"))
-    assigned_customer = obj({"id": ID, "name": STRING, "ownerUserId": nullable(ID), "ownerName": nullable(STRING), "visibleFields": array(STRING), "serviceInstruction": nullable(STRING), "details": ref("CrmProfileDetails")}, ("id", "name", "details"))
+    assigned_customer = obj({"id": ID, "name": STRING, "ownerUserId": nullable(ID), "ownerName": nullable(STRING), "ownerExpiresAt": nullable(INSTANT), "visibleFields": array(STRING), "serviceInstruction": nullable(STRING), "details": ref("CrmProfileDetails")}, ("id", "name", "details"))
     schemas["CrmCustomerDetail"] = {"anyOf": [full_customer, assigned_customer]}
-    assigned_summary = obj({"id": ID, "name": STRING, "ownerUserId": nullable(ID), "ownerName": nullable(STRING), "membershipTier": nullable(STRING), "serviceInstruction": nullable(STRING)}, ("id", "name"))
+    assigned_summary = obj({"id": ID, "name": STRING, "ownerUserId": nullable(ID), "ownerName": nullable(STRING), "ownerExpiresAt": nullable(INSTANT), "membershipTier": nullable(STRING), "serviceInstruction": nullable(STRING)}, ("id", "name"))
     capabilities={"canAssignCustomer":BOOLEAN,"canViewAll":BOOLEAN,"canViewSubordinates":BOOLEAN}
     schemas["CustomerCapabilities"]=obj(capabilities,capabilities)
     schemas["CrmCustomerPage"] = obj({"items": array({"anyOf": [ref("CrmCustomer"), assigned_summary]}), "nextCursor": nullable(STRING), **capabilities}, ("items", "nextCursor"))
@@ -291,6 +296,7 @@ def read_schemas():
     schemas["EmploymentContractPeople"] = array(obj(contract_member, contract_member))
     schemas["MobileEmploymentContractList"] = array(obj(mobile_contract, mobile_contract))
     schemas["WordContractText"] = obj({"text": STRING}, ("text",))
+    schemas["WordContractPreview"] = obj({"html": STRING}, ("html",))
     schemas["CustomerImportResult"] = obj({"batchId": ID, "importedCount": INTEGER}, ("batchId", "importedCount"))
     activity = {"id": ID, "customerId": ID, "activityType": {"type": "string", "enum": ["VISIT", "SALON", "SERVICE", "OTHER"]},
         "title": STRING, "occurredOn": DATE, "note": nullable(STRING), "createdAt": INSTANT}
@@ -349,6 +355,7 @@ RESPONSES = {
     ("GET", "/crm/contracts"): "EmploymentContractList",
     ("GET", "/employment-contracts/people"): "EmploymentContractPeople",
     ("GET", "/employment-contracts/people/{id}"): "MobileEmploymentContractList",
+    ("GET", "/employment-contracts/{id}/word-preview"): "WordContractPreview",
     ("POST", "/crm/contracts"): "EmploymentContractView",
     ("POST", "/crm/contracts/with-attachment"): "EmploymentContractView",
     ("POST", "/admin/users/with-contract"): "User",

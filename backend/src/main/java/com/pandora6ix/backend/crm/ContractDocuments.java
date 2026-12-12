@@ -69,4 +69,55 @@ final class ContractDocuments {
         return bytes.length >= 4 && bytes[0] == 'P' && bytes[1] == 'K'
                 ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document" : "application/msword";
     }
+
+    static String wordHtml(byte[] bytes) {
+        if (isPdf(bytes)) throw BusinessException.invalid("该历史附件为 PDF，请保留原格式预览。");
+        StringBuilder body=new StringBuilder();
+        if (bytes.length>=4 && bytes[0]=='P' && bytes[1]=='K') {
+            try(var document=new XWPFDocument(new ByteArrayInputStream(bytes))) {
+                appendElements(body,document.getBodyElements(),0);
+            } catch(IOException | RuntimeException error) { throw BusinessException.invalid("Word 文件损坏或不支持预览。"); }
+        } else {
+            for(String paragraph:wordText(bytes).split("\\R",-1)) body.append("<p>").append(html(paragraph)).append("</p>");
+        }
+        return "<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
+                +"<meta http-equiv='Content-Security-Policy' content=\"default-src 'none'; img-src data:; style-src 'unsafe-inline'\">"
+                +"<style>body{margin:0;padding:24px;background:white;color:#222;font:16px/1.7 serif;overflow-wrap:anywhere}p{white-space:pre-wrap;margin:0 0 12px}table{border-collapse:collapse;max-width:100%;width:100%;margin:12px 0}td{border:1px solid #999;padding:8px;vertical-align:top}img{max-width:100%;height:auto}</style></head><body>"
+                +body+"</body></html>";
+    }
+
+    private static void appendElements(StringBuilder out,java.util.List<org.apache.poi.xwpf.usermodel.IBodyElement> elements,int depth) {
+        if(depth>20 || out.length()>4_000_000) throw BusinessException.invalid("Word 内容过大，无法预览。");
+        for(var element:elements) {
+            if(element instanceof org.apache.poi.xwpf.usermodel.XWPFParagraph paragraph) {
+                out.append("<p>");
+                for(var run:paragraph.getRuns()) {
+                    if(run.isBold())out.append("<b>");
+                    if(run.isItalic())out.append("<i>");
+                    out.append(html(run.text()));
+                    if(run.isItalic())out.append("</i>");
+                    if(run.isBold())out.append("</b>");
+                    for(var picture:run.getEmbeddedPictures()) {
+                        var data=picture.getPictureData();
+                        String mime=data.getPackagePart().getContentType();
+                        if(java.util.Set.of("image/png","image/jpeg","image/gif").contains(mime)) {
+                            out.append("<img alt='' src='data:").append(mime).append(";base64,")
+                                .append(java.util.Base64.getEncoder().encodeToString(data.getData())).append("'>");
+                        }
+                    }
+                }
+                out.append("</p>");
+            } else if(element instanceof org.apache.poi.xwpf.usermodel.XWPFTable table) {
+                out.append("<table>");
+                for(var row:table.getRows()) { out.append("<tr>"); for(var cell:row.getTableCells()) {
+                    out.append("<td>");appendElements(out,cell.getBodyElements(),depth+1);out.append("</td>");
+                }out.append("</tr>"); }
+                out.append("</table>");
+            }
+        }
+    }
+
+    private static String html(String text) {
+        return text.replace("&","&amp;").replace("<","&lt;").replace(">","&gt;").replace("\"","&quot;").replace("'","&#39;");
+    }
 }

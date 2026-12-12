@@ -112,16 +112,17 @@ export async function readCrmDetails(client: ReturnType<typeof createApiClient>,
   return { version, departmentId: departmentId ?? null, ownerUserId: ownerUserId ?? null, ownerName: ownerName ?? null,
     visibleFields: Array.isArray(result.visibleFields) && result.visibleFields.every(item => typeof item === 'string') ? result.visibleFields as string[] : [],
     serviceInstruction: typeof result.serviceInstruction === 'string' ? result.serviceInstruction : '',
+    ownerExpiresAt: typeof result.ownerExpiresAt === 'string' ? result.ownerExpiresAt : null,
     mallRecords: Array.isArray(details.mallRecords) ? details.mallRecords as Record<string, string>[] : [],
     details: Object.fromEntries(keys.map(key => [key, details[key] ?? null])) as CrmDetails }
 }
 
-export async function changeCrmOwner(client: ReturnType<typeof createApiClient>, id: string, ownerUserId: string | null, expectedVersion: number, visibleFields: string[] = [], serviceInstruction = '') {
+export async function changeCrmOwner(client: ReturnType<typeof createApiClient>, id: string, ownerUserId: string | null, expectedVersion: number, visibleFields: string[] = [], serviceInstruction = '', ownerExpiresAt: string | null = null) {
   const result = await client.request<unknown>(`/crm/customers/${encodeURIComponent(id)}/owner`, {
-    method: 'PATCH', body: { ownerUserId, expectedVersion, visibleFields, serviceInstruction },
+    method: 'PATCH', body: { ownerUserId, expectedVersion, visibleFields, serviceInstruction, ownerExpiresAt },
   })
   if (!record(result) || result.id !== id || result.ownerUserId !== ownerUserId || result.version !== expectedVersion + 1) {
-    throw new ApiError('负责人保存结果无法确认，请刷新客户档案核对。', 200, 'INVALID_RESPONSE')
+    throw new ApiError('联系人保存结果无法确认，请刷新客户资料核对。', 200, 'INVALID_RESPONSE')
   }
 }
 

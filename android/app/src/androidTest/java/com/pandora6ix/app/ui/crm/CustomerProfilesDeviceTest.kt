@@ -80,7 +80,7 @@ class CustomerProfilesDeviceTest {
             }
         }
         awaitRetry()
-        compose.onNodeWithText("客户档案").assertIsDisplayed()
+        compose.onNodeWithText("客户").assertIsDisplayed()
         assertBackgroundAndSave(screenshot)
         compose.onNodeWithText("重试").performClick()
         awaitRetry()

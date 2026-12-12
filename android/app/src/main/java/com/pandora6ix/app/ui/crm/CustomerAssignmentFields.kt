@@ -24,142 +24,6 @@ import com.pandora6ix.app.ui.calendar.recipientOrganizationTree
 import com.pandora6ix.app.ui.calendar.TaskRecipientChip
 import kotlinx.coroutines.CancellationException
 
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-fun CustomerAssignmentFields(repository: CustomerRepository, loadOwners: suspend () -> List<RecipientDto>,
-    value: CustomerTaskAssignmentDto?, onChange: (CustomerTaskAssignmentDto?) -> Unit,
-    onOwnerResolved: (String, String) -> Unit = { _, _ -> },
-) {
-    var open by remember { mutableStateOf(value != null) }
-    var picker by remember { mutableStateOf(false) }
-    var keyword by remember { mutableStateOf("") }
-    var search by remember { mutableStateOf("") }
-    var cursor by remember { mutableStateOf<String?>(null) }
-    var page by remember { mutableStateOf<CustomerPage?>(null) }
-    var profile by remember { mutableStateOf<CustomerProfile?>(null) }
-    var error by remember { mutableStateOf<String?>(null) }
-    var revision by remember { mutableIntStateOf(0) }
-    var fieldsOpen by remember { mutableStateOf(false) }
-    var owners by remember { mutableStateOf<List<RecipientDto>>(emptyList()) }
-    var ownersLoading by remember { mutableStateOf(false) }
-    var ownersError by remember { mutableStateOf<String?>(null) }
-    var ownersRevision by remember { mutableIntStateOf(0) }
-    val currentLoadOwners by rememberUpdatedState(loadOwners)
-    val currentOnOwnerResolved by rememberUpdatedState(onOwnerResolved)
-    LaunchedEffect(open, ownersRevision) {
-        if (!open) return@LaunchedEffect
-        ownersLoading = true; ownersError = null
-        try { owners = currentLoadOwners() }
-        catch (cancelled: CancellationException) { throw cancelled }
-        catch (failure: Exception) { ownersError = (failure as? ApiException)?.friendlyMessage() ?: "加载员工失败" }
-        finally { ownersLoading = false }
-    }
-    LaunchedEffect(picker, search, cursor, revision) {
-        if (!picker) return@LaunchedEffect
-        page = null; error = null
-        try { page = repository.list("all", cursor, search) }
-        catch (cancelled: CancellationException) { throw cancelled }
-        catch (failure: Exception) { error = (failure as? ApiException)?.friendlyMessage() ?: "加载客户失败" }
-    }
-    LaunchedEffect(value?.customerId, revision) {
-        profile = null
-        val id = value?.customerId ?: return@LaunchedEffect
-        try {
-            val loaded = repository.profile(id)
-            if (!loaded.ownerUserId.isNullOrBlank() && !loaded.ownerName.isNullOrBlank()) {
-                currentOnOwnerResolved(loaded.ownerUserId, loaded.ownerName)
-            }
-            profile = loaded
-        }
-        catch (cancelled: CancellationException) { throw cancelled }
-        catch (failure: Exception) { error = (failure as? ApiException)?.friendlyMessage() ?: "加载客户失败" }
-    }
-    val current = profile
-    if (open && value != null && current != null) LaunchedEffect(current.id, current.version) {
-        val hydrated = hydrateCustomerAssignment(value, current)
-        if (hydrated != value) onChange(hydrated)
-    }
-    CustomerAssignmentPanel(
-        AssignmentPresentation(open,picker,keyword,page,current,error,value,fieldsOpen,owners,ownersLoading,ownersError),
-        AssignmentActions(
-            toggleOpen={open=!open},
-            togglePicker={picker=!picker;cursor=null;revision++},
-            refresh={error=null;revision++},
-            remove={onChange(null);profile=null},
-            keyword={keyword=it},
-            search={search=keyword.trim();cursor=null;revision++},
-            firstPage=if(cursor!=null) ({cursor=null}) else null,
-            nextPage=if(page?.nextCursor!=null) ({cursor=page?.nextCursor}) else null,
-            select={customer->profile=null;picker=false;onChange(CustomerTaskAssignmentDto(customer.id,-1,"",emptyList()))},
-            toggleFields={fieldsOpen=!fieldsOpen},
-            change={onChange(it)},
-            retryOwners={ownersRevision++},
-        ),
-    )
-}
-
-private data class AssignmentPresentation(
-    val open:Boolean,val picker:Boolean,val keyword:String,val page:CustomerPage?,
-    val profile:CustomerProfile?,val error:String?,val value:CustomerTaskAssignmentDto?,
-    val fieldsOpen:Boolean,val recipients:List<RecipientDto>,
-    val ownersLoading:Boolean,val ownersError:String?,
-)
-private data class AssignmentActions(
-    val toggleOpen:()->Unit,val togglePicker:()->Unit,val refresh:()->Unit,val remove:()->Unit,
-    val keyword:(String)->Unit,val search:()->Unit,val firstPage:(()->Unit)?,val nextPage:(()->Unit)?,
-    val select:(CustomerSummary)->Unit,val toggleFields:()->Unit,val change:(CustomerTaskAssignmentDto)->Unit,
-    val retryOwners:()->Unit,
-)
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun CustomerAssignmentPanel(state:AssignmentPresentation,actions:AssignmentActions) {
-    PandoraPanel(Modifier.fillMaxWidth(),tone=PandoraPanelTone.White) {
-        Column(verticalArrangement=Arrangement.spacedBy(PandoraSpacing.space16)) {
-            AssignmentSectionTitle("客户分配")
-            CrmAction(if(state.open) "收起客户分配" else "分配客户（可选）",actions.toggleOpen,
-                Modifier.fillMaxWidth(),if(state.open) Icons.Default.ExpandLess else Icons.Default.PersonAdd)
-            if(state.open) CustomerAssignmentBody(state,actions)
-        }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun CustomerAssignmentBody(state:AssignmentPresentation,actions:AssignmentActions) {
-    val value=state.value
-    val profile=state.profile
-    CrmAction(profile?.name ?: "选择客户",actions.togglePicker,Modifier.fillMaxWidth(),Icons.Default.ContactPage,primary=value==null)
-    if(value!=null) FlowRow(horizontalArrangement=Arrangement.spacedBy(PandoraSpacing.space8),verticalArrangement=Arrangement.spacedBy(PandoraSpacing.space8)) {
-        CrmAction("刷新客户资料",actions.refresh,icon=Icons.Default.Refresh)
-        CrmAction("移除客户",actions.remove,icon=Icons.Default.Close,destructive=true)
-    }
-    if(state.picker) CustomerAssignmentPicker(state,actions)
-    if(value!=null && profile!=null) CustomerAssignmentEditor(value,state.recipients,state.fieldsOpen,actions.toggleFields,actions.change,
-        state.ownersLoading,state.ownersError,actions.retryOwners, profile.ownerUserId,profile.ownerName)
-    else if(value!=null && state.error==null) CrmStatePanel("正在加载客户资料…",loading=true)
-    val failure=state.error
-    if(failure!=null) CrmStatePanel(failure,onRetry=actions.refresh)
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun CustomerAssignmentPicker(state:AssignmentPresentation,actions:AssignmentActions) {
-    PandoraDivider()
-    CustomerAssignmentSearch(state.keyword,actions.keyword,actions.search)
-    val page=state.page
-    if(page==null) {
-        if(state.error==null) CrmStatePanel("正在查找客户…",loading=true)
-    } else if(page.items.isEmpty()) Text("没有匹配的客户",color=PandoraTheme.colors.textSecondary)
-    else page.items.forEach { customer->CustomerSummaryCard(customer,{actions.select(customer)}) }
-    FlowRow(horizontalArrangement=Arrangement.spacedBy(PandoraSpacing.space8),verticalArrangement=Arrangement.spacedBy(PandoraSpacing.space8)) {
-        val first=actions.firstPage
-        val next=actions.nextPage
-        if(first!=null) CrmAction("返回第一页",first)
-        if(next!=null) CrmAction("下一页",next)
-    }
-}
-
 /** Presentation is shared with the device fixture; payload updates stay in the caller. */
 @Composable
 internal fun CustomerAssignmentEditor(
@@ -171,15 +35,15 @@ internal fun CustomerAssignmentEditor(
     val c = PandoraTheme.colors
     Column(verticalArrangement = Arrangement.spacedBy(PandoraSpacing.space16)) {
         PandoraDivider()
-        AssignmentSectionTitle("客户负责人")
+        AssignmentSectionTitle("客户联系人")
         if (!assignedOwnerId.isNullOrBlank()) {
             val name = assignedOwnerName?.takeIf { it.isNotBlank() }
                 ?: recipients.firstOrNull { it.id == assignedOwnerId }?.displayName?.takeIf { it.isNotBlank() }
-                ?: "负责人姓名暂不可用"
+                ?: "联系人姓名暂不可用"
             TaskRecipientChip(name, fixed = true, onRemove = {})
         } else CustomerOwnerGroups(value, recipients, ownersLoading, ownersError, onRetryOwners, onChange)
         if (assignedOwnerId.isNullOrBlank() && !ownersLoading && ownersError == null && value.ownerUserId.isNotBlank() && recipients.none { it.id == value.ownerUserId }) {
-            Text("原负责人已不在可分配员工中，请重新选择。", style = PandoraTypography.bodyMedium, color = c.error)
+            Text("原联系人已不在可分配员工中，请重新选择。", style = PandoraTypography.bodyMedium, color = c.error)
         }
         AssignmentSectionTitle("服务说明")
         PandoraTextField(value.serviceInstruction.orEmpty(), { onChange(value.copy(serviceInstruction = it)) },
@@ -190,7 +54,7 @@ internal fun CustomerAssignmentEditor(
             if (fieldsOpen) Icons.Default.ExpandLess else Icons.Default.ExpandMore)
         if (fieldsOpen) {
             customerGrantSections.forEach { (title, options) ->
-                Text(title, style = PandoraTypography.caption, color = c.textSecondary)
+                Text(title, style = PandoraTypography.labelLarge, color = c.textPrimary)
                 Column(verticalArrangement = Arrangement.spacedBy(PandoraSpacing.space8)) {
                     options.forEach { (field, label) ->
                         CrmSelectionRow(label, field in value.visibleFields, radio = false) {

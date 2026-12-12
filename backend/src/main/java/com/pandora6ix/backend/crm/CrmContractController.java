@@ -100,6 +100,13 @@ class CrmContractController {
         return pdf(contracts.mobileDownload(identities.current(), id));
     }
 
+    @GetMapping("/employment-contracts/{id}/word-preview")
+    public ResponseEntity<Object> mobileWordPreview(@PathVariable String id) {
+        var attachment=contracts.mobileDownload(identities.current(),id);
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore().cachePrivate())
+                .body(Map.of("html",ContractDocuments.wordHtml(attachment.bytes())));
+    }
+
     private ResponseEntity<byte[]> pdf(CrmContracts.Download attachment) {
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore().cachePrivate())
