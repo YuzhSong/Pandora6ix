@@ -2,7 +2,6 @@ package com.pandora6ix.app.ui.crm
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
@@ -13,7 +12,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
@@ -69,25 +67,6 @@ fun LinkedCustomerButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     CrmAction("查看关联客户", onClick, modifier.fillMaxWidth(), Icons.Default.ContactPage)
 }
 
-/** Match the My page's employment-contract SettingsCard/SettingsRow tokens. */
-@Composable
-fun CustomerProfilesEntry(onClick: () -> Unit) {
-    val c = PandoraTheme.colors
-    PandoraPanel(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
-        Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(onClick = onClick)
-            .padding(horizontal = PandoraSpacing.space16, vertical = PandoraSpacing.space12),
-            verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(PandoraDimensions.avatarList).clip(PandoraShapes.circle).background(c.primaryContainer),
-                contentAlignment = Alignment.Center) {
-                Icon(Icons.Default.ContactPage, null, Modifier.size(PandoraDimensions.icon - 4.dp), tint = c.primary)
-            }
-            Spacer(Modifier.width(PandoraSpacing.space12))
-            Text("客户档案", Modifier.weight(1f), style = PandoraTypography.bodyLarge, color = c.textPrimary)
-            Icon(Icons.Default.ChevronRight, null, Modifier.size(20.dp), tint = c.textTertiary)
-        }
-    }
-}
-
 @Composable
 internal fun CrmChoice(label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val c = PandoraTheme.colors
@@ -133,7 +112,7 @@ internal fun CrmSelectionRow(label: String, selected: Boolean, radio: Boolean, o
 }
 
 @Composable
-internal fun CustomerSummaryCard(customer: CustomerSummary, onClick: () -> Unit) {
+internal fun CustomerSummaryCard(customer: CustomerSummary, onClick: () -> Unit, onAllocate: (() -> Unit)? = null) {
     val c = PandoraTheme.colors
     PandoraPanel(Modifier.fillMaxWidth(), tone = PandoraPanelTone.White, onClick = onClick) {
         Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(PandoraSpacing.space12)) {
@@ -153,8 +132,9 @@ internal fun CustomerSummaryCard(customer: CustomerSummary, onClick: () -> Unit)
         Row(Modifier.fillMaxWidth().padding(top = PandoraSpacing.space12), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(PandoraSpacing.space8)) {
             Icon(Icons.Default.PersonOutline, null, Modifier.size(PandoraDimensions.iconSmall), tint = c.textSecondary)
-            Text("负责人：${customer.ownerName ?: "未分配"}", Modifier.weight(1f), style = PandoraTypography.bodyMedium, color = c.textSecondary)
-            Text("查看档案", style = PandoraTypography.labelLarge, color = c.primary)
+            Text(customer.ownerName?.let {"联系人：$it"} ?: "无联系人", Modifier.weight(1f), style = PandoraTypography.bodyMedium, color = c.textSecondary)
+            if (onAllocate != null) CrmAction("分配客户", onAllocate, icon = Icons.Default.PersonAdd)
+            else Text("查看档案", style = PandoraTypography.labelLarge, color = c.primary)
         }
     }
 }
@@ -173,11 +153,11 @@ internal fun CustomerProfileHeader(profile: CustomerProfile) {
             (profile.details["membershipTier"] as? JsonPrimitive)?.contentOrNull?.let { PandoraStatusChip(it, StatusTone.INFO) }
             Row(horizontalArrangement = Arrangement.spacedBy(PandoraSpacing.space8), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.PersonOutline, null, Modifier.size(PandoraDimensions.iconSmall), tint = c.textSecondary)
-                Text("负责人：${profile.ownerName ?: "未分配"}", style = PandoraTypography.bodyMedium, color = c.textSecondary)
+                Text(profile.ownerName?.let {"联系人：$it"} ?: "无联系人", style = PandoraTypography.bodyMedium, color = c.textSecondary)
             }
             profile.serviceInstruction?.takeIf { it.isNotBlank() }?.let {
                 PandoraDivider()
-                Text("服务说明", style = PandoraTypography.caption, color = c.textSecondary)
+                Text("服务说明", style = PandoraTypography.labelLarge, color = c.textPrimary)
                 Text(it, style = PandoraTypography.bodyLarge)
             }
         }

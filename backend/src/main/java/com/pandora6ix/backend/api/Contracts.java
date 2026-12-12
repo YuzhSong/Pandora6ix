@@ -39,8 +39,12 @@ public final class Contracts {
     public record CrmCustomerDepartment(@NotNull @Min(0) Long expectedVersion, @Size(min = 1, max = 36) String departmentId) {}
 
     public record CrmCustomerOwner(@NotNull @Min(0) Long expectedVersion, @Size(min = 1, max = 36) String ownerUserId,
-            @Size(max = 40) List<String> visibleFields, @Size(max = 2000) String serviceInstruction) {
-        public CrmCustomerOwner(Long version, String owner) { this(version, owner, List.of(), null); }
+            @Size(max = 40) List<String> visibleFields, @Size(max = 2000) String serviceInstruction,
+            java.time.OffsetDateTime ownerExpiresAt) {
+        public CrmCustomerOwner(Long version, String owner) { this(version, owner, List.of(), null, null); }
+        public CrmCustomerOwner(Long version, String owner, List<String> fields, String instruction) {
+            this(version,owner,fields,instruction,null);
+        }
     }
 
     public record EmploymentContract(@Size(max = 36) String employeeUserId,

@@ -5,8 +5,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,10 +28,12 @@ internal fun CustomerDirectoryContent(
     state: CustomerDirectoryUiState, onBack: () -> Unit, onScope: (String) -> Unit,
     onKeyword: (String) -> Unit, onSearch: () -> Unit, onRefresh: () -> Unit,
     onCustomer: (String) -> Unit, onPrevious: () -> Unit, onNext: () -> Unit,
+    onCreate: (() -> Unit)? = null,
+    onAllocate: ((String) -> Unit)? = null,
 ) {
     Column(Modifier.fillMaxSize().background(PandoraTheme.colors.appBackground)) {
-        PandoraTopBar("客户档案", onBack = onBack) {
-            CrmAction("刷新", onRefresh, Modifier.padding(end = PandoraSpacing.space16), Icons.Default.Refresh)
+        PandoraTopBar("客户", onBack = onBack) {
+            if (onCreate != null) OutlinedIconButton(onCreate) { Icon(Icons.Default.Add, "新增客户") }
         }
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(PandoraSpacing.space16),
             verticalArrangement = Arrangement.spacedBy(PandoraSpacing.space16)) {
@@ -67,7 +70,10 @@ internal fun CustomerDirectoryContent(
                             Text("本页 ${state.page.items.size} 位", style = PandoraTypography.caption, color = PandoraTheme.colors.textSecondary)
                         }
                     }
-                    items(state.page.items, key = { it.id }) { customer -> CustomerSummaryCard(customer, { onCustomer(customer.id) }) }
+                    items(state.page.items, key = { it.id }) { customer ->
+                        CustomerSummaryCard(customer, { onCustomer(customer.id) },
+                            onAllocate = onAllocate?.let { allocate -> { allocate(customer.id) } })
+                    }
                 }
             }
             if (state.page != null && (state.page.items.isNotEmpty() || state.pageIndex > 1)) item {

@@ -41,71 +41,25 @@ class CrmThemeDeviceTest {
             put("membershipTier","金卡"); put("membershipNumber","M-2026-010"); put("phone","13800000000"); put("email","sample@example.test")
         })
 
-    @Test fun compactSearchAndOwnerFirstRecipientSelection() {
-        var keyword by mutableStateOf("")
-        var value by mutableStateOf(CustomerTaskAssignmentDto("sample",1,"",emptyList()))
-        var manual by mutableStateOf(emptyList<String>())
-        var searches = 0
+    @Test fun founderCanAllocateDirectlyFromTheListAndEmployeeCannot() {
+        var founder by mutableStateOf(true)
+        var allocated:String?=null
+        var opened:String?=null
         compose.setContent {
             PandoraTheme(appThemes.first()) {
-                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(PandoraSpacing.space16),
-                    verticalArrangement = Arrangement.spacedBy(PandoraSpacing.space8)) {
-                    CustomerAssignmentSearch(keyword, { keyword = it }, { searches++ })
-                    Column(Modifier.testTag("assignment-editor")) {
-                        CustomerAssignmentEditor(value,ownerCandidates, false, {}, { value = it })
-                    }
-                    customerTaskRecipientIds(manual, value.ownerUserId).forEach { id ->
-                        TaskRecipientChip(id, id == value.ownerUserId,
-                            { manual = toggleCustomerTaskRecipient(manual, id, value.ownerUserId) }, Modifier.testTag("recipient-$id"))
-                    }
-                    PandoraButton("添加其他接收人", { manual = toggleCustomerTaskRecipient(manual, "other", value.ownerUserId) })
-                }
+                CustomerDirectoryContent(
+                    CustomerDirectoryUiState(CustomerCapabilities(founder,founder,false),if(founder)"all" else "mine","",
+                        CustomerPage(listOf(customer)),null,1),
+                    onBack={},onScope={},onKeyword={},onSearch={},onRefresh={},onCustomer={opened=it},onPrevious={},onNext={},
+                    onCreate=if(founder) ({}) else null,onAllocate=if(founder) ({allocated=it}) else null)
             }
         }
-        compose.onNodeWithText("客户名称").assertDoesNotExist()
-        val search = compose.onNodeWithContentDescription("搜索客户")
-        search.assertHeightIsEqualTo(48.dp).assertWidthIsEqualTo(48.dp).performClick()
-        compose.onNodeWithText("搜索客户").performTextInput("张")
-        compose.onNode(hasSetTextAction() and hasText("张")).performImeAction()
-        compose.runOnIdle { assertEquals(2, searches) }
-        compose.onNodeWithText("从本次任务接收人中选择一位").assertDoesNotExist()
-        compose.onNodeWithText("请先选择任务接收人").assertDoesNotExist()
-        compose.onNodeWithContentDescription("服务说明").assertTextEquals("")
-        expandOwnerGroups()
-        compose.onNodeWithText("李明").performScrollTo().performClick()
-        compose.onNodeWithTag("recipient-first").performScrollTo().assertIsNotEnabled()
-        compose.onNodeWithText("添加其他接收人").performScrollTo().performClick()
-        compose.onNodeWithTag("recipient-other").performScrollTo().assertIsEnabled()
-        compose.onNodeWithText("王芳").performScrollTo().performClick()
-        compose.onNodeWithTag("recipient-first").assertDoesNotExist()
-        compose.onNodeWithTag("recipient-second").performScrollTo().assertIsNotEnabled()
-        compose.onNodeWithTag("recipient-other").performScrollTo().performClick()
-        compose.runOnIdle { assertEquals(listOf("second"),customerTaskRecipientIds(manual,value.ownerUserId)) }
-    }
-
-    @Test fun existingCustomerOwnerIsDisplayedAndLockedWithoutRequiringCandidateMembership() {
-        val value = CustomerTaskAssignmentDto("sample", 1, "first", emptyList())
-        var manual by mutableStateOf(emptyList<String>())
-        compose.setContent {
-            PandoraTheme(appThemes.first()) {
-                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(PandoraSpacing.space16)) {
-                    CustomerAssignmentEditor(value, ownerCandidates.filter { it.id != "first" }, false, {}, {},
-                        assignedOwnerId = "first", assignedOwnerName = "李明")
-                    customerTaskRecipientIds(manual, value.ownerUserId).forEach { id ->
-                        TaskRecipientChip(id, id == value.ownerUserId,
-                            { manual = toggleCustomerTaskRecipient(manual, id, value.ownerUserId) }, Modifier.testTag("recipient-$id"))
-                    }
-                    PandoraButton("添加其他接收人", { manual = listOf("other") })
-                }
-            }
-        }
-        compose.onNodeWithText("李明").assertIsNotEnabled()
-        compose.onNodeWithText("王芳").assertDoesNotExist()
-        compose.onNodeWithText("客户服务部").assertDoesNotExist()
-        compose.onNodeWithTag("recipient-first").performScrollTo().assertIsNotEnabled()
-        compose.onNodeWithText("添加其他接收人").performScrollTo().performClick()
-        compose.onNodeWithTag("recipient-other").performScrollTo().assertIsEnabled()
-        compose.onNodeWithTag("recipient-first").assertIsNotEnabled()
+        compose.onNodeWithText("刷新").assertDoesNotExist()
+        compose.onNodeWithContentDescription("新增客户").assertIsDisplayed()
+        compose.onNodeWithText("分配客户").performScrollTo().performClick()
+        compose.runOnIdle {assertEquals("sample",allocated);assertNull(opened);founder=false}
+        compose.onNodeWithText("分配客户").assertDoesNotExist()
+        compose.onNodeWithContentDescription("新增客户").assertDoesNotExist()
     }
 
     @Test fun allThemesRenderBoundedDirectoryAndLinkedCustomerActions() {
@@ -128,7 +82,6 @@ class CrmThemeDeviceTest {
                                 onCustomer={assertEquals("sample",it);opened++},onPrevious={},onNext={})
                             else Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(PandoraSpacing.space16),
                                 verticalArrangement=Arrangement.spacedBy(PandoraSpacing.space16)) {
-                                CustomerProfilesEntry({opened++})
                                 CustomerProfileHeader(profile)
                                 LinkedCustomerButton({opened++})
                                 CustomerProfileFields(profile)
@@ -145,11 +98,10 @@ class CrmThemeDeviceTest {
             compose.onNode(hasText("张女士") and hasClickAction()).performScrollTo().performClick()
             save("${candidate.key}-directory")
             compose.runOnIdle { detail=true }
-            compose.onNodeWithText("客户档案").performClick()
             compose.onNodeWithText("查看关联客户").performScrollTo().assertHeightIsAtLeast(48.dp).performClick()
             save("${candidate.key}-detail")
         }
-        compose.runOnIdle { assertEquals(appThemes.size*3,opened);assertEquals(appThemes.size,searched);detail=false;narrow=true;fontScale=1.5f }
+        compose.runOnIdle { assertEquals(appThemes.size*2,opened);assertEquals(appThemes.size,searched);detail=false;narrow=true;fontScale=1.5f }
         compose.onNodeWithText("搜索").assertIsDisplayed()
         assertInsideViewport(compose.onNodeWithText("搜索"))
         save("narrow-large-text-directory")

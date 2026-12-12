@@ -129,7 +129,7 @@ public class TaskService
 
     @Transactional
     public Map<String, Object> create(IdentityService.Actor a, Contracts.TaskCreate c) {
-        if (c.customerAssignment()!=null && (!a.has("FOUNDER") || c.kind()!=TaskKind.DELEGATED)) throw BusinessException.forbidden();
+        if (c.customerAssignment()!=null) throw BusinessException.invalid("请在公司客户页面独立分配联系人。");
         if (c.recurrence() == null) return createOne(a, c, null, null, true);
         a.business();
         var dates = RecurrenceDates.generate(c.startDate(), c.endDate(), c.recurrence());
@@ -185,13 +185,6 @@ public class TaskService
         }
         boolean founder = a.has("FOUNDER");
         String customerId = null;
-        if (c.customerAssignment()!=null) {
-            var customer=c.customerAssignment();
-            if (!founder || c.kind()!=TaskKind.DELEGATED) throw BusinessException.forbidden();
-            if (!recipients.contains(customer.ownerUserId())) throw BusinessException.invalid("客户负责人必须是任务接收人。");
-            customers.changeOwner(a,customer.customerId(),new Contracts.CrmCustomerOwner(customer.expectedCustomerVersion(),customer.ownerUserId(),customer.visibleFields(),customer.serviceInstruction()));
-            customerId=customer.customerId();
-        }
         String supervisor = null;
         if (!founder) {
             var user = db.entity("app_user", a.enterpriseId(), a.id());
@@ -341,8 +334,8 @@ public class TaskService
         var v = view(task);
         String linkedCustomer=str(task,"customer_id");
         if(linkedCustomer!=null && !a.has("FOUNDER")) {
-            var customer=db.optional("SELECT owner_user_id FROM crm_customer WHERE enterprise_id=? AND id=?",a.enterpriseId(),linkedCustomer);
-            if(customer.isEmpty() || !scope.readable(a,str(customer.get(),"owner_user_id"))) v.remove("customerId");
+            var customer=db.optional("SELECT owner_user_id,owner_expires_at FROM crm_customer WHERE enterprise_id=? AND id=?",a.enterpriseId(),linkedCustomer);
+            if(customer.isEmpty() || !CustomerContactExpiry.active(customer.get()) || !scope.readable(a,str(customer.get(),"owner_user_id"))) v.remove("customerId");
         }
         v.put("taskId", v.get("id"));
         v.put("kind", v.remove("taskKind"));

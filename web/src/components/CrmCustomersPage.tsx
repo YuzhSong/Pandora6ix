@@ -89,6 +89,14 @@ function CustomerResults({ keyword, refreshKey, onChanged, initialSelected, filt
 }
 
 export function CrmCustomersPage({ refreshKey, people, onViewed }: { refreshKey: object; units: OrgUnit[]; people: Person[]; onViewed?:(customer:{id:string;name:string})=>void }) {
+  const [canCreate,setCanCreate]=useState(false)
+  useEffect(()=>{
+    const controller=new AbortController()
+    void apiClient.request<{canAssignCustomer:boolean}>('/crm/customer-capabilities',{signal:controller.signal})
+      .then(result=>{if(!controller.signal.aborted)setCanCreate(result.canAssignCustomer===true)})
+      .catch(()=>{if(!controller.signal.aborted)setCanCreate(false)})
+    return ()=>controller.abort()
+  },[refreshKey])
   const [draft, setDraft] = useState('')
   const [keyword, setKeyword] = useState('')
   const [revision, setRevision] = useState(0)
@@ -123,7 +131,7 @@ export function CrmCustomersPage({ refreshKey, people, onViewed }: { refreshKey:
       <h2 id="crm-customers-title">客户管理</h2>
       <div className="customer-import-actions">
         <a className="button secondary" href="#customer-import">批量导入</a>
-        <button className="button primary" type="button" onClick={() => { setNotice(''); setAdding(true) }}>新增客户</button>
+        {canCreate&&<button className="button primary" type="button" onClick={() => { setNotice(''); setAdding(true) }}>新增客户</button>}
       </div>
     </div>
     <div className="crm-directory-toolbar">

@@ -20,10 +20,12 @@ import com.pandora6ix.app.data.*
 import com.pandora6ix.app.ui.components.*
 import com.pandora6ix.app.ui.theme.*
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.serialization.json.*
 
 @Composable
-fun CustomerProfilesScreen(repository: CustomerRepository, onBack: () -> Unit, initialCustomerId: String? = null) {
+fun CustomerProfilesScreen(repository: CustomerRepository, onBack: () -> Unit, initialCustomerId: String? = null,
+    taskRepo: TaskRepository? = null, businessTimezone: String? = null) {
     var selected by rememberSaveable { mutableStateOf(initialCustomerId) }
     var ownership by rememberSaveable { mutableStateOf("") }
     var keyword by rememberSaveable { mutableStateOf("") }
@@ -34,6 +36,16 @@ fun CustomerProfilesScreen(repository: CustomerRepository, onBack: () -> Unit, i
     var caps by remember { mutableStateOf<CustomerCapabilities?>(null) }
     var page by remember { mutableStateOf<CustomerPage?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
+    var creating by rememberSaveable { mutableStateOf(false) }
+    var allocationTarget by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(repository) { while (true) { delay(30_000); revision++ } }
+    LaunchedEffect(page) {
+        val next=page?.items?.mapNotNull { item->item.ownerExpiresAt?.let { time->
+            runCatching {java.time.OffsetDateTime.parse(time).toInstant().toEpochMilli()}.getOrNull()
+        } }?.minOrNull() ?: return@LaunchedEffect
+        delay((next-System.currentTimeMillis()).coerceAtLeast(0))
+        page=null;revision++
+    }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(lifecycle) {
         val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_RESUME) revision++ }
@@ -55,8 +67,20 @@ fun CustomerProfilesScreen(repository: CustomerRepository, onBack: () -> Unit, i
     val goBack = { if (selected != null && initialCustomerId == null) selected = null else onBack() }
     BackHandler(onBack = goBack)
     val id = selected
+    val contactTarget = allocationTarget
+    if (contactTarget != null && taskRepo != null) {
+        key(contactTarget) {
+            CustomerContactRoute(repository,taskRepo,contactTarget,businessTimezone,
+                {allocationTarget=null},{allocationTarget=null;revision++})
+        }
+        return
+    }
+    if (creating) {
+        CustomerCreateScreen(repository, onBack = { creating = false }, onSaved = { creating = false; selected = it; revision++ })
+        return
+    }
     if (id != null) {
-        key(id, revision) { CustomerDetails(repository, id, onBack = goBack, onRefresh = { revision++ }) }
+        key(id) { CustomerDetails(repository, id, goBack, { revision++ }, taskRepo, businessTimezone,revision) }
         return
     }
     CustomerDirectoryContent(
@@ -69,11 +93,14 @@ fun CustomerProfilesScreen(repository: CustomerRepository, onBack: () -> Unit, i
         onCustomer = { selected=it },
         onPrevious = { cursor=backCursors.last(); backCursors=backCursors.dropLast(1) },
         onNext = { backCursors=backCursors+listOf(cursor); cursor=page?.nextCursor },
+        onCreate = if (caps?.canAssignCustomer == true) ({ creating = true }) else null,
+        onAllocate = if (caps?.canAssignCustomer == true && taskRepo!=null) ({ allocationTarget=it }) else null,
     )
 }
 
 @Composable
-private fun CustomerDetails(repository: CustomerRepository, id: String, onBack: () -> Unit, onRefresh: () -> Unit) {
+private fun CustomerDetails(repository: CustomerRepository, id: String, onBack: () -> Unit, onRefresh: () -> Unit,
+    taskRepo: TaskRepository?, businessTimezone: String?,revision:Int) {
     var profile by remember { mutableStateOf<CustomerProfile?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var section by rememberSaveable { mutableStateOf("profile") }
@@ -81,15 +108,32 @@ private fun CustomerDetails(repository: CustomerRepository, id: String, onBack: 
     var records by remember { mutableStateOf<CustomerRecordPage?>(null) }
     var back by remember { mutableStateOf<List<String?>>(emptyList()) }
     var full by remember { mutableStateOf(false) }
-    LaunchedEffect(repository, id, section, cursor) {
+    var canAssign by remember { mutableStateOf(false) }
+    var allocating by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(repository, id, section, cursor, revision, allocating) {
+        if(allocating)return@LaunchedEffect
         profile=null; records=null; error=null
         try {
-            full=repository.capabilities().canViewAll
+            val capabilities=repository.capabilities()
+            full=capabilities.canViewAll
+            canAssign=capabilities.canAssignCustomer
             val current=repository.profile(id)
             profile=current
             if (section !in listOf("profile","orders")) records=repository.records(id,section,cursor)
         } catch (cancelled: CancellationException) { throw cancelled }
         catch (failure: Exception) { profile=null; records=null; error=(failure as? ApiException)?.friendlyMessage() ?: "加载失败，请重试" }
+    }
+    LaunchedEffect(profile?.ownerExpiresAt) {
+        val expires=profile?.ownerExpiresAt ?: return@LaunchedEffect
+        val until=runCatching {java.time.OffsetDateTime.parse(expires).toInstant().toEpochMilli()-System.currentTimeMillis()}.getOrNull() ?: return@LaunchedEffect
+        delay(until.coerceAtLeast(0))
+        if(!full) {profile=null;records=null;error="联系人有效期已结束"}
+        onRefresh()
+    }
+    val loaded=profile
+    if (allocating && loaded != null && taskRepo != null && canAssign) {
+        CustomerContactScreen(repository,taskRepo,loaded,businessTimezone,{ allocating=false },{ allocating=false;onRefresh() })
+        return
     }
     CustomerDetailContent(
         CustomerDetailUiState(profile,error,section,records,full,back.size+1),
@@ -97,6 +141,7 @@ private fun CustomerDetails(repository: CustomerRepository, id: String, onBack: 
         onSection={section=it;cursor=null;back=emptyList()},
         onPrevious={cursor=back.last();back=back.dropLast(1)},
         onNext={back=back+listOf(cursor);cursor=records?.nextCursor},
+        onAllocate=if(canAssign && taskRepo!=null && profile!=null) ({allocating=true}) else null,
     )
 }
 
@@ -107,9 +152,10 @@ internal data class CustomerDetailUiState(
 
 @Composable
 internal fun CustomerDetailContent(state:CustomerDetailUiState,onBack:()->Unit,onRefresh:()->Unit,
-    onSection:(String)->Unit,onPrevious:()->Unit,onNext:()->Unit) {
+    onSection:(String)->Unit,onPrevious:()->Unit,onNext:()->Unit,onAllocate:(()->Unit)?=null) {
     Column(Modifier.fillMaxSize().background(PandoraTheme.colors.appBackground)) {
-        PandoraTopBar("客户档案",onBack=onBack) { CrmAction("刷新",onRefresh,Modifier.padding(end=PandoraSpacing.space16),androidx.compose.material.icons.Icons.Default.Refresh) }
+        PandoraTopBar("客户",onBack=onBack)
+        if(onAllocate!=null) Box(Modifier.padding(horizontal=PandoraSpacing.space16)) { CrmAction("分配联系人",onAllocate,Modifier.fillMaxWidth()) }
         val failure=state.error
         if(failure!=null) {
             Box(Modifier.padding(PandoraSpacing.space16)) { CrmStatePanel(failure,onRetry=onRefresh) }
