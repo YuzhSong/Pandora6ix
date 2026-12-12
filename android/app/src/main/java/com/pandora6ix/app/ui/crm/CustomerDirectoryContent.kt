@@ -5,11 +5,11 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -26,7 +26,7 @@ internal data class CustomerDirectoryUiState(
 @Composable
 internal fun CustomerDirectoryContent(
     state: CustomerDirectoryUiState, onBack: () -> Unit, onScope: (String) -> Unit,
-    onKeyword: (String) -> Unit, onSearch: () -> Unit, onRefresh: () -> Unit,
+    onKeyword: (String) -> Unit, onRetry: () -> Unit,
     onCustomer: (String) -> Unit, onPrevious: () -> Unit, onNext: () -> Unit,
     onCreate: (() -> Unit)? = null,
     onAllocate: ((String) -> Unit)? = null,
@@ -40,12 +40,20 @@ internal fun CustomerDirectoryContent(
             item {
                 PandoraPanel(Modifier.fillMaxWidth(), tone = PandoraPanelTone.White) {
                     Column(verticalArrangement = Arrangement.spacedBy(PandoraSpacing.space16)) {
-                        CrmSectionTitle("查找客户")
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(PandoraSpacing.space8)) {
-                            PandoraTextField(state.keyword, onKeyword, Modifier.weight(1f),
-                                label = { Text("客户名称") }, singleLine = true,
-                                leadingIcon = { Icon(Icons.Default.Search, null) })
-                            CrmAction("搜索", onSearch, primary = true)
+                        MentionSearchField(state.keyword, onKeyword, "@ 检索客户", Modifier.fillMaxWidth()) { close ->
+                            when {
+                                state.error != null -> CrmStatePanel(state.error, onRetry = onRetry)
+                                state.page == null -> CrmStatePanel("正在加载客户…", loading = true)
+                                state.page.items.isEmpty() -> CrmStatePanel("无匹配客户")
+                                else -> state.page.items.forEach { customer ->
+                                    TextButton(onClick = { close(); onCustomer(customer.id) }, Modifier.fillMaxWidth()) {
+                                        Text(customer.name, Modifier.fillMaxWidth(), color = PandoraTheme.colors.textPrimary)
+                                    }
+                                }
+                            }
+                            if (state.page != null && (state.pageIndex > 1 || state.page.nextCursor != null)) {
+                                CrmPagination(state.pageIndex, state.pageIndex > 1, state.page.nextCursor != null, onPrevious, onNext)
+                            }
                         }
                         state.capabilities?.let { capabilities ->
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(PandoraSpacing.space8),
@@ -59,9 +67,11 @@ internal fun CustomerDirectoryContent(
                 }
             }
             when {
-                state.error != null -> item { CrmStatePanel(state.error, onRetry = onRefresh) }
+                state.error != null -> item { CrmStatePanel(state.error, onRetry = onRetry) }
                 state.page == null -> item { CrmStatePanel("正在加载客户档案…", loading = true) }
-                state.page.items.isEmpty() -> item { CrmStatePanel("暂无可查看的客户") }
+                state.page.items.isEmpty() -> item {
+                    CrmStatePanel(if (mentionSearchKeyword(state.keyword).isNullOrEmpty()) "暂无可查看的客户" else "未找到匹配的客户")
+                }
                 else -> {
                     item {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -71,7 +81,7 @@ internal fun CustomerDirectoryContent(
                         }
                     }
                     items(state.page.items, key = { it.id }) { customer ->
-                        CustomerSummaryCard(customer, { onCustomer(customer.id) },
+                        CustomerSummaryCard(customer, { onKeyword(""); onCustomer(customer.id) },
                             onAllocate = onAllocate?.let { allocate -> { allocate(customer.id) } })
                     }
                 }

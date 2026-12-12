@@ -5,14 +5,15 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.ScrollState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -29,7 +30,7 @@ fun CustomerProfilesScreen(repository: CustomerRepository, onBack: () -> Unit, i
     var selected by rememberSaveable { mutableStateOf(initialCustomerId) }
     var ownership by rememberSaveable { mutableStateOf("") }
     var keyword by rememberSaveable { mutableStateOf("") }
-    var search by rememberSaveable { mutableStateOf("") }
+    val search = mentionSearchKeyword(keyword)
     var revision by remember { mutableIntStateOf(0) }
     var cursor by remember { mutableStateOf<String?>(null) }
     var backCursors by remember { mutableStateOf<List<String?>>(emptyList()) }
@@ -53,14 +54,15 @@ fun CustomerProfilesScreen(repository: CustomerRepository, onBack: () -> Unit, i
         onDispose { lifecycle.removeObserver(observer) }
     }
     LaunchedEffect(repository, ownership, cursor, search, revision) {
-        page = null; caps = null; error = null
+        page = null; error = null
         try {
+            if (!search.isNullOrEmpty() && cursor == null) delay(250)
             val capabilities = repository.capabilities()
             caps = capabilities
             val scopes = customerScopes(capabilities)
             if (scopes.none { it.first == ownership }) {
                 ownership = scopes.first().first; cursor = null; backCursors = emptyList()
-            } else page = repository.list(ownership, cursor, search)
+            } else page = repository.list(ownership, cursor, search.orEmpty())
         } catch (cancelled: CancellationException) { throw cancelled }
         catch (failure: Exception) { error = (failure as? ApiException)?.friendlyMessage() ?: "加载客户失败，请重试" }
     }
@@ -87,9 +89,16 @@ fun CustomerProfilesScreen(repository: CustomerRepository, onBack: () -> Unit, i
         CustomerDirectoryUiState(caps, ownership, keyword, page, error, backCursors.size + 1),
         onBack = onBack,
         onScope = { ownership=it; cursor=null; backCursors=emptyList() },
-        onKeyword = { keyword=it },
-        onSearch = { search=keyword.trim(); cursor=null; backCursors=emptyList(); revision++ },
-        onRefresh = { cursor=null; backCursors=emptyList(); revision++ },
+        onKeyword = {
+            if (mentionSearchKeyword(it) != search) {
+                page = null
+                error = null
+                cursor = null
+                backCursors = emptyList()
+            }
+            keyword = it
+        },
+        onRetry = { cursor=null; backCursors=emptyList(); revision++ },
         onCustomer = { selected=it },
         onPrevious = { cursor=backCursors.last(); backCursors=backCursors.dropLast(1) },
         onNext = { backCursors=backCursors+listOf(cursor); cursor=page?.nextCursor },
@@ -99,7 +108,7 @@ fun CustomerProfilesScreen(repository: CustomerRepository, onBack: () -> Unit, i
 }
 
 @Composable
-private fun CustomerDetails(repository: CustomerRepository, id: String, onBack: () -> Unit, onRefresh: () -> Unit,
+private fun CustomerDetails(repository: CustomerRepository, id: String, onBack: () -> Unit, onRetry: () -> Unit,
     taskRepo: TaskRepository?, businessTimezone: String?,revision:Int) {
     var profile by remember { mutableStateOf<CustomerProfile?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -110,7 +119,9 @@ private fun CustomerDetails(repository: CustomerRepository, id: String, onBack: 
     var full by remember { mutableStateOf(false) }
     var canAssign by remember { mutableStateOf(false) }
     var allocating by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(repository, id, section, cursor, revision, allocating) {
+    var timelineType by rememberSaveable { mutableStateOf("") }
+    var event by remember { mutableStateOf<Pair<String, String>?>(null) }
+    LaunchedEffect(repository, id, section, cursor, revision, allocating, timelineType) {
         if(allocating)return@LaunchedEffect
         profile=null; records=null; error=null
         try {
@@ -118,31 +129,47 @@ private fun CustomerDetails(repository: CustomerRepository, id: String, onBack: 
             full=capabilities.canViewAll
             canAssign=capabilities.canAssignCustomer
             val current=repository.profile(id)
+            if (section == "timeline" && timelineTypes(current, full).none { it.first == timelineType }) {
+                timelineType = ""
+                cursor = null
+                back = emptyList()
+                return@LaunchedEffect
+            }
             profile=current
-            if (section !in listOf("profile","orders")) records=repository.records(id,section,cursor)
+            records = when (section) {
+                "profile", "orders" -> null
+                "timeline" -> repository.timeline(id, timelineType, cursor)
+                else -> repository.records(id, section, cursor)
+            }
         } catch (cancelled: CancellationException) { throw cancelled }
-        catch (failure: Exception) { profile=null; records=null; error=(failure as? ApiException)?.friendlyMessage() ?: "加载失败，请重试" }
+        catch (failure: Exception) { profile=null; records=null; event=null; error=(failure as? ApiException)?.friendlyMessage() ?: "加载失败，请重试" }
     }
     LaunchedEffect(profile?.ownerExpiresAt) {
         val expires=profile?.ownerExpiresAt ?: return@LaunchedEffect
         val until=runCatching {java.time.OffsetDateTime.parse(expires).toInstant().toEpochMilli()-System.currentTimeMillis()}.getOrNull() ?: return@LaunchedEffect
         delay(until.coerceAtLeast(0))
-        if(!full) {profile=null;records=null;error="联系人有效期已结束"}
-        onRefresh()
+        if(!full) {profile=null;records=null;event=null;error="联系人有效期已结束"}
+        onRetry()
     }
     val loaded=profile
     if (allocating && loaded != null && taskRepo != null && canAssign) {
-        CustomerContactScreen(repository,taskRepo,loaded,businessTimezone,{ allocating=false },{ allocating=false;onRefresh() })
+        CustomerContactScreen(repository,taskRepo,loaded,businessTimezone,{ allocating=false },{ allocating=false;onRetry() })
         return
     }
     CustomerDetailContent(
         CustomerDetailUiState(profile,error,section,records,full,back.size+1),
-        onBack,onRefresh,
+        onBack,onRetry,
         onSection={section=it;cursor=null;back=emptyList()},
         onPrevious={cursor=back.last();back=back.dropLast(1)},
         onNext={back=back+listOf(cursor);cursor=records?.nextCursor},
         onAllocate=if(canAssign && taskRepo!=null && profile!=null) ({allocating=true}) else null,
+        timelineType = timelineType,
+        onTimelineType = { if (it != timelineType) { timelineType = it; cursor = null; back = emptyList() } },
+        onEvent = { type, recordId -> event = type to recordId },
     )
+    event?.let { (type, recordId) ->
+        CustomerTimelineDetail(repository, id, type, recordId) { event = null }
+    }
 }
 
 internal data class CustomerDetailUiState(
@@ -151,28 +178,43 @@ internal data class CustomerDetailUiState(
 )
 
 @Composable
-internal fun CustomerDetailContent(state:CustomerDetailUiState,onBack:()->Unit,onRefresh:()->Unit,
-    onSection:(String)->Unit,onPrevious:()->Unit,onNext:()->Unit,onAllocate:(()->Unit)?=null) {
+internal fun CustomerDetailContent(state:CustomerDetailUiState,onBack:()->Unit,onRetry:()->Unit,
+    onSection:(String)->Unit,onPrevious:()->Unit,onNext:()->Unit,
+    timelineType: String = "", onTimelineType: (String) -> Unit = {}, onEvent: ((String, String) -> Unit)? = null,
+    onAllocate:(()->Unit)?=null) {
+    val sectionScroll = rememberScrollState()
+    val timelineScroll = rememberScrollState()
     Column(Modifier.fillMaxSize().background(PandoraTheme.colors.appBackground)) {
         PandoraTopBar("客户",onBack=onBack)
         if(onAllocate!=null) Box(Modifier.padding(horizontal=PandoraSpacing.space16)) { CrmAction("分配联系人",onAllocate,Modifier.fillMaxWidth()) }
         val failure=state.error
         if(failure!=null) {
-            Box(Modifier.padding(PandoraSpacing.space16)) { CrmStatePanel(failure,onRetry=onRefresh) }
+            Box(Modifier.padding(PandoraSpacing.space16)) { CrmStatePanel(failure,onRetry=onRetry) }
         } else {
             val current=state.profile
             if(current==null) Box(Modifier.padding(PandoraSpacing.space16)) { CrmStatePanel("正在加载客户资料…",loading=true) }
-            else CustomerDetailLoaded(state,current,onSection,onPrevious,onNext)
+            else CustomerDetailLoaded(state,current,onSection,onPrevious,onNext,timelineType,onTimelineType,onEvent,
+                sectionScroll,timelineScroll)
         }
     }
 }
 
 @Composable
 private fun ColumnScope.CustomerDetailLoaded(state:CustomerDetailUiState,current:CustomerProfile,
-    onSection:(String)->Unit,onPrevious:()->Unit,onNext:()->Unit) {
-    Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal=PandoraSpacing.space16),
-        horizontalArrangement=Arrangement.spacedBy(PandoraSpacing.space8)) {
-        customerDetailSections(current,state.fullAccess).forEach { (key,label)->CrmChoice(label,state.section==key,{onSection(key)}) }
+    onSection:(String)->Unit,onPrevious:()->Unit,onNext:()->Unit,
+    timelineType: String, onTimelineType: (String) -> Unit, onEvent: ((String, String) -> Unit)?,
+    sectionScroll: ScrollState, timelineScroll: ScrollState) {
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(sectionScroll)
+            .padding(horizontal = PandoraSpacing.space16, vertical = PandoraSpacing.space4),
+        horizontalArrangement = Arrangement.spacedBy(PandoraSpacing.space8),
+    ) {
+        customerDetailSections(current,state.fullAccess).forEach { (key,label)->
+            CrmChoice(label, state.section == key, { onSection(key) }, compact = true)
+        }
+    }
+    if (state.section == "timeline") {
+        CrmTimelineFilters(timelineTypes(current, state.fullAccess), timelineType, timelineScroll, onTimelineType)
     }
     LazyColumn(Modifier.weight(1f),contentPadding=PaddingValues(PandoraSpacing.space16),
         verticalArrangement=Arrangement.spacedBy(PandoraSpacing.space12)) {
@@ -180,7 +222,7 @@ private fun ColumnScope.CustomerDetailLoaded(state:CustomerDetailUiState,current
         when(state.section) {
             "profile"->item { CustomerProfileFields(current) }
             "orders"->customerOrderItems(current)
-            else->customerRecordItems(state.records,state.section,state.pageIndex,onSection,onPrevious,onNext)
+            else->customerRecordItems(state.records,state.section,state.pageIndex,onSection,onPrevious,onNext,onEvent)
         }
     }
 }
@@ -208,11 +250,100 @@ private fun androidx.compose.foundation.lazy.LazyListScope.customerOrderItems(pr
     }
 }
 
+private val timelineLabels = mapOf(
+    "" to "全部", "FOLLOWUP" to "跟进", "ACTIVITY" to "活动", "SERVICE" to "权益使用", "ORDER" to "订单",
+)
+
+private fun timelineTypes(profile: CustomerProfile, full: Boolean): List<Pair<String, String>> {
+    val grants = mapOf(
+        "FOLLOWUP" to "records:followups", "ACTIVITY" to "records:activities",
+        "SERVICE" to "records:entitlements", "ORDER" to "mall:下单时间",
+    )
+    return timelineLabels.filterKeys { it.isEmpty() || full || grants[it] in profile.visibleFields }.toList()
+}
+
+@Composable
+private fun CrmTimelineFilters(types: List<Pair<String, String>>, selected: String, scroll: ScrollState, onSelect: (String) -> Unit) {
+    if (types.size <= 1) return
+    Row(
+        Modifier.fillMaxWidth().background(PandoraTheme.colors.panelSurface)
+            .horizontalScroll(scroll).padding(horizontal = PandoraSpacing.space16, vertical = PandoraSpacing.space4),
+        horizontalArrangement = Arrangement.spacedBy(PandoraSpacing.space8),
+    ) {
+        types.forEach { (type, label) -> CrmChoice(label, type == selected, { onSelect(type) }, compact = true) }
+    }
+}
+
+@Composable
+private fun CustomerTimelineCard(record: JsonObject, onEvent: ((String, String) -> Unit)?) {
+    val type = (record["type"] as? JsonPrimitive)?.contentOrNull
+    val recordId = (record["recordId"] as? JsonPrimitive)?.contentOrNull
+    PandoraPanel(Modifier.fillMaxWidth(), tone = PandoraPanelTone.White) {
+        Column(verticalArrangement = Arrangement.spacedBy(PandoraSpacing.space8)) {
+            CrmSectionTitle(timelineLabels[type] ?: "客户记录")
+            listOf("title", "occurredAt", "executorName", "note").forEach { key ->
+                record[key]?.let { CustomerValue(customerLabels.getValue(key), it) }
+            }
+            if (type != null && recordId != null && onEvent != null && type in timelineLabels && type.isNotEmpty()) {
+                CrmAction("查看原记录", { onEvent(type, recordId) })
+            }
+        }
+    }
+}
+
+@Composable
+private fun CustomerTimelineDetail(
+    repository: CustomerRepository, customerId: String, type: String, recordId: String, onClose: () -> Unit,
+) {
+    var record by remember { mutableStateOf<JsonObject?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var retry by remember { mutableIntStateOf(0) }
+    LaunchedEffect(repository, customerId, type, recordId, retry) {
+        record = null
+        error = null
+        try {
+            record = repository.serviceRecord(customerId, type, recordId)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            error = (failure as? ApiException)?.friendlyMessage() ?: "加载原记录失败，请重试"
+        }
+    }
+    Dialog(onDismissRequest = onClose) {
+        PandoraPanel(Modifier.fillMaxWidth(), tone = PandoraPanelTone.White) {
+            LazyColumn(
+                Modifier.fillMaxHeight(0.7f),
+                verticalArrangement = Arrangement.spacedBy(PandoraSpacing.space12),
+            ) {
+                item { CrmSectionTitle("${timelineLabels[type]}详情") }
+                val failure = error
+                val current = record
+                when {
+                    failure != null -> item { CrmStatePanel(failure, onRetry = { retry++ }) }
+                    current == null -> item { CrmStatePanel("正在加载原记录…", loading = true) }
+                    else -> {
+                        val fields = (current["orderRecord"] as? JsonObject) ?: current
+                        val visible = fields.entries.filter { (key, value) ->
+                            value != JsonNull && (type == "ORDER" || key in customerLabels)
+                        }
+                        if (visible.isEmpty()) item { CrmStatePanel("暂无可查看的记录内容") }
+                        items(visible) { (key, value) -> CustomerValue(customerLabels[key] ?: key, value) }
+                    }
+                }
+                item { CrmAction("返回时间轴", onClose, Modifier.fillMaxWidth()) }
+            }
+        }
+    }
+}
+
 private fun androidx.compose.foundation.lazy.LazyListScope.customerRecordItems(page:CustomerRecordPage?,section:String,
-    pageIndex:Int,onSection:(String)->Unit,onPrevious:()->Unit,onNext:()->Unit) {
+    pageIndex:Int,onSection:(String)->Unit,onPrevious:()->Unit,onNext:()->Unit,onEvent: ((String, String) -> Unit)?) {
     if(page==null) { item { CrmStatePanel("正在加载记录…",loading=true) }; return }
     if(page.items.isEmpty()) item { CrmStatePanel("暂无记录") }
-    items(page.items) { record->CustomerRecordCard(record,section=="entitlements",onSection) }
+    items(page.items) { record ->
+        if (section == "timeline") CustomerTimelineCard(record, onEvent)
+        else CustomerRecordCard(record, section == "entitlements", onSection)
+    }
     if(page.items.isNotEmpty() || pageIndex>1) item {
         CrmPagination(pageIndex,pageIndex>1,page.nextCursor!=null,onPrevious,onNext)
     }

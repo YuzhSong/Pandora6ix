@@ -6,7 +6,9 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.window.PopupPositionProvider
 
-internal class RecipientPopupPositionProvider(private val gap: Int, private val inset: Int) : PopupPositionProvider {
+internal class RecipientPopupPositionProvider(
+    private val gap: Int, private val inset: Int, private val preferBelow: Boolean = false,
+) : PopupPositionProvider {
     override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize): IntOffset {
         val maxLeft = (windowSize.width - popupContentSize.width).coerceAtLeast(0)
         val minX = inset.coerceAtMost(maxLeft)
@@ -15,6 +17,9 @@ internal class RecipientPopupPositionProvider(private val gap: Int, private val 
         val maxTop = (windowSize.height - popupContentSize.height).coerceAtLeast(0)
         val minY = inset.coerceAtMost(maxTop)
         val maxY = (maxTop - inset).coerceAtLeast(minY)
-        return IntOffset(anchorX.coerceIn(minX, maxX), (anchorBounds.top - popupContentSize.height - gap).coerceIn(minY, maxY))
+        val above = anchorBounds.top - popupContentSize.height - gap
+        val below = anchorBounds.bottom + gap
+        val y = if (preferBelow && (below <= maxY || above < minY)) below else above
+        return IntOffset(anchorX.coerceIn(minX, maxX), y.coerceIn(minY, maxY))
     }
 }

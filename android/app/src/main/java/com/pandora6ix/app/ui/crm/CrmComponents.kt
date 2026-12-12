@@ -68,7 +68,9 @@ fun LinkedCustomerButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
 }
 
 @Composable
-internal fun CrmChoice(label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+internal fun CrmChoice(
+    label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, compact: Boolean = false,
+) {
     val c = PandoraTheme.colors
     Surface(
         modifier = modifier.defaultMinSize(minHeight = PandoraDimensions.touchTarget)
@@ -80,9 +82,11 @@ internal fun CrmChoice(label: String, selected: Boolean, onClick: () -> Unit, mo
             else BorderStroke(if (LocalAppTheme.current.art != null) PandoraDimensions.focusWidth else PandoraDimensions.borderWidth,
                 if (LocalAppTheme.current.art != null) c.cardBorder else c.inputBorder),
     ) {
-        Row(Modifier.padding(horizontal = PandoraSpacing.space12, vertical = PandoraSpacing.space12),
+        val padding = if (compact) PaddingValues(horizontal = PandoraSpacing.space8, vertical = PandoraSpacing.space4)
+            else PaddingValues(PandoraSpacing.space12)
+        Row(Modifier.padding(padding),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(PandoraSpacing.space8)) {
-            if (selected) Icon(Icons.Default.Check, null, Modifier.size(PandoraDimensions.iconSmall), tint = c.primary)
+            if (selected && !compact) Icon(Icons.Default.Check, null, Modifier.size(PandoraDimensions.iconSmall), tint = c.primary)
             Text(label, style = PandoraTypography.labelLarge)
         }
     }

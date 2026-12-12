@@ -1,0 +1,69 @@
+package com.pandora6ix.app.ui.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupProperties
+import com.pandora6ix.app.ui.calendar.RecipientPopupPositionProvider
+import com.pandora6ix.app.ui.theme.*
+
+internal fun mentionSearchKeyword(input: String): String? {
+    val normalized = input.replace('＠', '@')
+    return normalized.substringAfter('@', missingDelimiterValue = "").trim().takeIf { '@' in normalized }
+}
+
+@Composable
+internal fun MentionSearchField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    modifier: Modifier = Modifier,
+    candidates: @Composable ColumnScope.(onSelect: () -> Unit) -> Unit,
+) {
+    var open by remember { mutableStateOf(false) }
+    var width by remember { mutableIntStateOf(0) }
+    val density = LocalDensity.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    val position = remember(density) {
+        with(density) { RecipientPopupPositionProvider(8.dp.roundToPx(), 8.dp.roundToPx(), preferBelow = true) }
+    }
+    val close = { open = false; onValueChange(""); keyboard?.hide(); Unit }
+    Box(modifier.onSizeChanged { width = it.width }) {
+        PandoraTextField(
+            value,
+            { input -> onValueChange(input); open = mentionSearchKeyword(input) != null },
+            Modifier.fillMaxWidth(),
+            placeholder = { Text(placeholder) },
+            singleLine = true,
+        )
+        if (open && width > 0 && mentionSearchKeyword(value) != null) {
+            Popup(position, onDismissRequest = close, properties = PopupProperties(focusable = false)) {
+                Column(
+                    Modifier.width(with(density) { width.toDp() }).heightIn(max = 280.dp)
+                        .clip(PandoraShapes.medium).background(PandoraTheme.colors.primaryContainer)
+                        .border(1.dp, PandoraTheme.colors.border, PandoraShapes.medium)
+                        .padding(vertical = PandoraSpacing.space4),
+                ) {
+                    Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+                        candidates(close)
+                    }
+                    TextButton(close, Modifier.fillMaxWidth()) {
+                        Text("完成", style = PandoraTypography.bodyMedium, color = PandoraTheme.colors.textPrimary)
+                    }
+                }
+            }
+        }
+    }
+}

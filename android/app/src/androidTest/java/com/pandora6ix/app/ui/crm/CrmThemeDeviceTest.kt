@@ -50,7 +50,7 @@ class CrmThemeDeviceTest {
                 CustomerDirectoryContent(
                     CustomerDirectoryUiState(CustomerCapabilities(founder,founder,false),if(founder)"all" else "mine","",
                         CustomerPage(listOf(customer)),null,1),
-                    onBack={},onScope={},onKeyword={},onSearch={},onRefresh={},onCustomer={opened=it},onPrevious={},onNext={},
+                    onBack={},onScope={},onKeyword={},onRetry={},onCustomer={opened=it},onPrevious={},onNext={},
                     onCreate=if(founder) ({}) else null,onAllocate=if(founder) ({allocated=it}) else null)
             }
         }
@@ -78,7 +78,7 @@ class CrmThemeDeviceTest {
                             if(!detail) CustomerDirectoryContent(
                                 CustomerDirectoryUiState(CustomerCapabilities(true,true,true),"subordinates","",
                                     CustomerPage(listOf(customer),"next"),null,1),
-                                onBack={},onScope={},onKeyword={},onSearch={searched++},onRefresh={},
+                                onBack={},onScope={},onKeyword={ if (it == "@") searched++ },onRetry={},
                                 onCustomer={assertEquals("sample",it);opened++},onPrevious={},onNext={})
                             else Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(PandoraSpacing.space16),
                                 verticalArrangement=Arrangement.spacedBy(PandoraSpacing.space16)) {
@@ -93,7 +93,7 @@ class CrmThemeDeviceTest {
         }
         appThemes.forEach { candidate ->
             compose.runOnIdle { theme=candidate;detail=false }
-            compose.onNodeWithText("搜索").assertHeightIsAtLeast(48.dp).performClick()
+            compose.onNodeWithText("@ 检索客户").assertHeightIsAtLeast(48.dp).performTextInput("@")
             compose.onNodeWithText("下属负责的客户").assertIsSelected()
             compose.onNode(hasText("张女士") and hasClickAction()).performScrollTo().performClick()
             save("${candidate.key}-directory")
@@ -102,8 +102,8 @@ class CrmThemeDeviceTest {
             save("${candidate.key}-detail")
         }
         compose.runOnIdle { assertEquals(appThemes.size*2,opened);assertEquals(appThemes.size,searched);detail=false;narrow=true;fontScale=1.5f }
-        compose.onNodeWithText("搜索").assertIsDisplayed()
-        assertInsideViewport(compose.onNodeWithText("搜索"))
+        compose.onNodeWithText("@ 检索客户").assertIsDisplayed()
+        assertInsideViewport(compose.onNodeWithText("@ 检索客户"))
         save("narrow-large-text-directory")
     }
 

@@ -30,3 +30,11 @@
 5. 默认 APK 访问云端 `https://www.rainycode.cn/api/v1`。Word 预览使用新增后端接口，联系人期限也依赖新版后端契约；只安装 APK 不能完成这两项功能的线上联调。预览接口已在本地鉴权测试通过，尚未完成线上手机端验证。
 
 产物：`android/app/build/outputs/apk/debug/app-debug.apk`、`backend/target/backend-0.0.1-SNAPSHOT.jar`、`web/dist/`。
+
+## PR #90 合入 dev 的冲突验证
+
+- 将目标分支 `dev`（`c89d722`）合入 `Android-swj`（原 `91d9177`），保留目标分支的 @ 客户检索、时间轴原记录查看、合同检索与状态筛选，同时保留本变更的独立分配、有效期、新增入口和手动刷新删除。
+- 手工整合 `CustomerDirectoryContent.kt`、`CustomerProfilesScreen.kt`、`CrmThemeDeviceTest.kt`；统一重试回调签名，修正移除“我的”入口后的测试计数。联系人到期或读取失败时同时清除原记录弹窗。
+- `:app:assembleDebug :app:testDebugUnitTest :app:compileAvatarQaAndroidTestKotlin` 成功（38 秒）；211 项单元测试全部通过。
+- 本变更与 `improve-android-customer-contract-workflows` 的 OpenSpec 严格校验均通过。没有执行手机测试。
+- 本地合并结果暂存供提交，未自动 commit、push 或合并 GitHub PR。
