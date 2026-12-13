@@ -4,6 +4,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material3.OutlinedIconButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -24,9 +28,13 @@ internal fun CustomerDirectoryContent(
     state: CustomerDirectoryUiState, onBack: () -> Unit, onScope: (String) -> Unit,
     onKeyword: (String) -> Unit, onRetry: () -> Unit,
     onCustomer: (String) -> Unit, onPrevious: () -> Unit, onNext: () -> Unit,
+    onCreate: (() -> Unit)? = null,
+    onAllocate: ((String) -> Unit)? = null,
 ) {
     Column(Modifier.fillMaxSize().background(PandoraTheme.colors.appBackground)) {
-        PandoraTopBar("客户档案", onBack = onBack)
+        PandoraTopBar("客户", onBack = onBack) {
+            if (onCreate != null) OutlinedIconButton(onCreate) { Icon(Icons.Default.Add, "新增客户") }
+        }
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(PandoraSpacing.space16),
             verticalArrangement = Arrangement.spacedBy(PandoraSpacing.space16)) {
             item {
@@ -73,7 +81,8 @@ internal fun CustomerDirectoryContent(
                         }
                     }
                     items(state.page.items, key = { it.id }) { customer ->
-                        CustomerSummaryCard(customer, { onKeyword(""); onCustomer(customer.id) })
+                        CustomerSummaryCard(customer, { onKeyword(""); onCustomer(customer.id) },
+                            onAllocate = onAllocate?.let { allocate -> { allocate(customer.id) } })
                     }
                 }
             }

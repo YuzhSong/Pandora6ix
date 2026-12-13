@@ -142,7 +142,7 @@ private fun CrmDetail(record: CrmRecord) {
                 Column(verticalArrangement = Arrangement.spacedBy(PandoraSpacing.space8)) {
                     Text(record.label, style = PandoraTypography.titleLarge)
                     Text("类型：${kindLabel(record.kind)}")
-                    Text("负责人：${record.ownerName}")
+                    Text("联系人：${record.ownerName}")
                     record.category?.let { Text("分类：$it") }
                     record.contact?.let { Text("联系方式：$it") }
                     record.customerName?.let { Text("客户：$it") }

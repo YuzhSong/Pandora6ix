@@ -49,7 +49,7 @@ public class CrmCustomerService {
 
     @Transactional
     public Map<String, Object> importCustomers(IdentityService.Actor actor, Contracts.CustomerImport command) {
-        requireAccess(actor);
+        if (!actor.has("FOUNDER")) throw BusinessException.forbidden();
         var errors = new ArrayList<Map<String, Object>>();
         var rows = validateRows(command.rows(), errors);
         if (!errors.isEmpty()) throw rowErrors(422, "CRM_INVALID_ROWS", "请修正无效的客户行。", errors);
@@ -95,7 +95,7 @@ public class CrmCustomerService {
 
     @Transactional
     public Map<String, Object> create(IdentityService.Actor actor, Contracts.CrmCustomerCreate command) {
-        requireAccess(actor);
+        if (!actor.has("FOUNDER")) throw BusinessException.forbidden();
         if (command.ownerUserId() != null) throw BusinessException.invalid("录入客户时不能分配员工，请创建后单独授权。");
         var details = normalizeDetails(command.details());
         var key = new CustomerKey(command.source(), command.sourceCustomerId().toUpperCase(Locale.ROOT));
@@ -150,15 +150,19 @@ public class CrmCustomerService {
     @Transactional
     public Map<String, Object> changeOwner(IdentityService.Actor actor, String customerId, Contracts.CrmCustomerOwner command) {
         if (!actor.has("FOUNDER")) throw BusinessException.forbidden();
+        if (command.ownerUserId()!=null && (command.ownerExpiresAt()==null || !command.ownerExpiresAt().isAfter(OffsetDateTime.now()))) {
+            throw BusinessException.invalid("请选择未来的联系人有效期。");
+        }
         lockEnterprise(actor);
         var before = db.entity("crm_customer", actor.enterpriseId(), customerId);
         if (command.ownerUserId() != null) requireOwner(actor, command.ownerUserId());
         var visible = command.ownerUserId() == null ? List.<String>of() : CustomerFieldGrants.validate(command.visibleFields());
         BusinessException.checkVersion(db.update(
-                "UPDATE crm_customer SET owner_user_id=?,granted_fields=?,service_instruction=?,version=version+1 WHERE enterprise_id=? AND id=? AND version=?",
-                command.ownerUserId(), String.join(",", visible), command.ownerUserId() == null ? null : command.serviceInstruction(), actor.enterpriseId(), customerId, command.expectedVersion()));
-        logs.record(actor, customerId, "CRM_CUSTOMER", "CRM", "UPDATE", "WEB", "调整客户负责人",
-                fields("ownerUserId", str(before, "owner_user_id")), fields("ownerUserId", command.ownerUserId(), "visibleFields", visible));
+                "UPDATE crm_customer SET owner_user_id=?,granted_fields=?,service_instruction=?,owner_expires_at=?,version=version+1 WHERE enterprise_id=? AND id=? AND version=?",
+                command.ownerUserId(), String.join(",", visible), command.ownerUserId() == null ? null : command.serviceInstruction(),
+                command.ownerUserId()==null ? null : command.ownerExpiresAt(), actor.enterpriseId(), customerId, command.expectedVersion()));
+        logs.record(actor, customerId, "CRM_CUSTOMER", "CRM", "UPDATE", "WEB", "调整客户联系人",
+                fields("ownerUserId", str(before, "owner_user_id")), fields("ownerUserId", command.ownerUserId(), "visibleFields", visible,"ownerExpiresAt",command.ownerExpiresAt()));
         return detail(actor, customerId);
     }
 
@@ -296,6 +300,7 @@ public class CrmCustomerService {
             String orgUnitId, String customerType, String source, String membershipTier, String membershipExpiry, String assignment, String ownership) {
         boolean full = CustomerRecordAccess.full(actor);
         if (!full) actor.business();
+        CustomerContactExpiry.clear(db,actor.enterpriseId());
         String term = clean(keyword).toLowerCase(Locale.ROOT);
         if (term.length() > 128) throw BusinessException.invalid("客户搜索关键词最多 128 个字符。");
         String selectedScope = ownership == null || ownership.isBlank() ? (full ? "all" : "mine") : ownership;
@@ -308,6 +313,7 @@ public class CrmCustomerService {
         if (!full) rank = "CASE WHEN CONCAT(',',COALESCE(c.granted_fields,''),',') LIKE '%,membershipTier,%' THEN ("+rank+") ELSE 4 END";
         String query = CUSTOMER_QUERY.replace("SELECT c.*,", "SELECT "+rank+" AS membership_rank,c.*,");
         List<Object> arguments = new ArrayList<>(List.of(actor.enterpriseId()));
+        if (!full) query += " AND c.owner_expires_at>CURRENT_TIMESTAMP";
         if (!selectedScope.equals("all")) {
             if (owners.isEmpty()) query += " AND 1=0";
             else { query += " AND c.owner_user_id IN ("+Pages.placeholders(owners)+")"; arguments.addAll(owners); }
@@ -367,9 +373,10 @@ public class CrmCustomerService {
     public Map<String, Object> detail(IdentityService.Actor actor, String customerId) {
         boolean full = CustomerRecordAccess.full(actor);
         if (!full) actor.business();
+        CustomerContactExpiry.clear(db,actor.enterpriseId());
         var row = db.optional(CUSTOMER_QUERY + " AND c.id=?", actor.enterpriseId(), customerId)
                 .orElseThrow(BusinessException::missing);
-        if (!full && !scopeService.readable(actor,str(row,"owner_user_id"))) throw BusinessException.missing();
+        if (!full && (!CustomerContactExpiry.active(row) || !scopeService.readable(actor,str(row,"owner_user_id")))) throw BusinessException.missing();
         var result = view(row);
         result.put("details", fields("contactName", str(row, "contact_name"), "phone", str(row, "phone"),
                 "email", str(row, "email"), "membershipNumber", str(row, "membership_number"),
@@ -394,11 +401,11 @@ public class CrmCustomerService {
             return values;
         }).filter(record -> !record.isEmpty()).toList();
         if (!filtered.isEmpty()) allowed.put("mallRecords",filtered);
-        return fields("id", customerId,"name",str(row,"name"),"ownerUserId",str(row,"owner_user_id"),"ownerName",str(row,"owner_name"),"visibleFields",visible,"serviceInstruction",str(row,"service_instruction"),"details",allowed);
+        return fields("id", customerId,"name",str(row,"name"),"ownerUserId",str(row,"owner_user_id"),"ownerName",str(row,"owner_name"),"ownerExpiresAt",str(row,"owner_expires_at"),"visibleFields",visible,"serviceInstruction",str(row,"service_instruction"),"details",allowed);
     }
 
     private static Map<String,Object> employeeView(Map<String,Object> row) {
-        var result=fields("id",str(row,"id"),"name",str(row,"name"),"ownerUserId",str(row,"owner_user_id"),"ownerName",str(row,"owner_name"),"serviceInstruction",str(row,"service_instruction"));
+        var result=fields("id",str(row,"id"),"name",str(row,"name"),"ownerUserId",str(row,"owner_user_id"),"ownerName",str(row,"owner_name"),"ownerExpiresAt",str(row,"owner_expires_at"),"serviceInstruction",str(row,"service_instruction"));
         if (Arrays.asList(Optional.ofNullable(str(row,"granted_fields")).orElse("").split(",")).contains("membershipTier")) result.put("membershipTier",str(row,"membership_tier"));
         return result;
     }
@@ -413,6 +420,7 @@ public class CrmCustomerService {
                 "departmentId", str(row, "effective_department_id"),
                 "orgUnitId", str(row, "org_unit_id"),
                 "ownerUserId", str(row, "owner_user_id"), "ownerName", str(row, "owner_name"),
+                "ownerExpiresAt",str(row,"owner_expires_at"),
                 "membershipTier", str(row, "membership_tier"), "membershipExpiresOn", str(row, "membership_expires_on"),
                 "createdAt", ((OffsetDateTime) row.get("created_at")).toInstant().toString(), "version", number(row, "version"));
     }

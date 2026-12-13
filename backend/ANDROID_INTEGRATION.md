@@ -95,6 +95,14 @@
 2026-10-13 基线为 39 项测试。本轮新增审批与真实闭环验证结果见 [VALIDATION.md](VALIDATION.md)。后端 HTTP 验证不等于 Android 应用已经接入或通过真机验收。
 ## CRM 客户档案（二期第一版联调）
 
+### 2026-12-12 公司客户与限时联系人
+
+移动端入口改为公司页“客户”，与任务创建独立。仅创始人可新增/导入客户及分配联系人；员工按本人和直接/间接下属的有效分配读取获授权字段。
+
+`PATCH /crm/customers/{id}/owner` 分配时除 `expectedVersion`、`ownerUserId`、`visibleFields`、`serviceInstruction` 外，必须提供未来的 ISO-8601 `ownerExpiresAt`；撤销时 `ownerUserId`、`ownerExpiresAt` 为 null。到期后员工列表、详情、业务记录及历史任务客户链接均失去权限，客户回到无联系人状态。升级迁移按已确认策略撤销所有旧无期限分配，须由创始人重新分配。
+
+任务创建不再支持非空 `customerAssignment`，旧命令返回错误且不创建任务或修改客户。Word 合同从 `GET /employment-contracts/{id}/word-preview` 获得已鉴权的 HTML 内容，下载仍走 `/employment-contracts/{id}/attachment`，保持原始 Word 格式；历史 PDF 保留原件。
+
 管理员通过 Web 导入客户后，管理员和创始人可以使用现有 Bearer 会话调用 `GET /api/v1/crm/customers?limit=20`。客户端在下一页传入响应中的 `nextCursor`，直到它为 `null`。使用 `GET /api/v1/crm/customers/{id}` 查看详情。
 
 每条档案返回 `id`、`name`、`customerType`（`PERSONAL` 或 `ENTERPRISE`）、`source`（`MALL`、`TICKETING`、`OFFLINE` 或 `OTHER`）、`sourceCustomerId`、`createdAt` 和 `version`。列表与详情只返回当前企业的数据。其他角色返回 403，跨企业或不存在的档案返回 404。接口使用标准 JSON 信封，详见 [OpenAPI](openapi.json)。

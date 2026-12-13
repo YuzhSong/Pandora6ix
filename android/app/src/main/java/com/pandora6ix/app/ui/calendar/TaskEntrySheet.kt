@@ -44,9 +44,6 @@ import androidx.compose.ui.window.PopupProperties
 import com.pandora6ix.app.data.*
 import com.pandora6ix.app.mock.*
 import com.pandora6ix.app.ui.theme.*
-import com.pandora6ix.app.ui.crm.customerTaskRecipientIds
-import com.pandora6ix.app.ui.crm.toggleCustomerTaskRecipient
-import com.pandora6ix.app.ui.crm.restoreManualTaskRecipients
 import com.pandora6ix.app.ui.crm.taskDraftWithoutCustomer
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
@@ -129,15 +126,10 @@ fun TaskEntrySheet(initialDate: DemoDate, canCreatePersonal: Boolean, canCreateD
     var companyWide by rememberSaveable { mutableStateOf(savedDraft?.companyWide == true) }
     // 创始人创建任务无需上级审批（服务端直接发布），按钮文案区分「发布任务 / 提交审批」
     val isFounder = currentUser?.roles?.contains("FOUNDER") == true
-    var customerAssignment by remember { mutableStateOf<CustomerTaskAssignmentDto?>(null) }
-    val pinnedOwnerId = customerAssignment?.ownerUserId?.takeIf { it.isNotBlank() }
-    var manualRecipientIds by remember {
-        mutableStateOf(restoreManualTaskRecipients(
-            if (canDelegate) savedDraft?.recipientIds.orEmpty() else listOfNotNull(selfRecipient?.id), pinnedOwnerId))
+    var selectedRecipientIds by remember {
+        mutableStateOf(if (canDelegate) savedDraft?.recipientIds.orEmpty() else listOfNotNull(selfRecipient?.id))
     }
-    val selectedRecipientIds = customerTaskRecipientIds(manualRecipientIds, pinnedOwnerId)
     val kind = when {
-        customerAssignment != null -> "DELEGATED"
         selectedRecipientIds.size == 1 && selectedRecipientIds.first() == selfRecipient?.id && canCreatePersonal -> "PERSONAL"
         else -> "DELEGATED"
     }
@@ -212,9 +204,9 @@ fun TaskEntrySheet(initialDate: DemoDate, canCreatePersonal: Boolean, canCreateD
     }
     var tags by rememberSaveable { mutableStateOf(savedDraft?.tags ?: listOf<String>()) }
     // 草稿实时落盘（缓存目录）：提交成功或明确放弃时清除
-    LaunchedEffect(kind, title, note, allDay, startKey, endKey, startMinute, endMinute, priority, tags, selectedRecipientIds, repeatRule, customRepeat, companyWide, customerAssignment) {
+    LaunchedEffect(kind, title, note, allDay, startKey, endKey, startMinute, endMinute, priority, tags, selectedRecipientIds, repeatRule, customRepeat, companyWide) {
         if (editingTask != null) return@LaunchedEffect
-        val draft = TaskDraftDto(kind, title, note, allDay, startKey, endKey, startMinute, endMinute, priority, tags, selectedRecipientIds, repeatRule, customRepeat, companyWide, if(kind=="DELEGATED" && isFounder) customerAssignment else null)
+        val draft = TaskDraftDto(kind, title, note, allDay, startKey, endKey, startMinute, endMinute, priority, tags, selectedRecipientIds, repeatRule, customRepeat, companyWide)
         AppCache.writeDraft(context, draftKey, AppCache.json.encodeToString(TaskDraftDto.serializer(), draft))
     }
     var showTagPicker by rememberSaveable { mutableStateOf(false) }
@@ -224,8 +216,8 @@ fun TaskEntrySheet(initialDate: DemoDate, canCreatePersonal: Boolean, canCreateD
     var timePickTarget by rememberSaveable { mutableStateOf<String?>(null) }
     var datePickTarget by rememberSaveable { mutableStateOf<String?>(null) }
     // 进入弹层时的状态快照：退出时仅在实际改动（相对进入时）才提示保存，草稿恢复的未修改内容不算改动
-    val initialState = remember { listOf(kind, title, note, startKey, endKey, allDay, startMinute, endMinute, priority, tags, selectedRecipientIds, repeatRule, customRepeat, companyWide, customerAssignment) }
-    val dirty = listOf(kind, title, note, startKey, endKey, allDay, startMinute, endMinute, priority, tags, selectedRecipientIds, repeatRule, customRepeat, companyWide, customerAssignment) != initialState
+    val initialState = remember { listOf(kind, title, note, startKey, endKey, allDay, startMinute, endMinute, priority, tags, selectedRecipientIds, repeatRule, customRepeat, companyWide) }
+    val dirty = listOf(kind, title, note, startKey, endKey, allDay, startMinute, endMinute, priority, tags, selectedRecipientIds, repeatRule, customRepeat, companyWide) != initialState
     val latestDirty by rememberUpdatedState(dirty)
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true, confirmValueChange = { value ->
         if (value == SheetValue.Hidden && latestDirty) { confirmExit = true; false } else true
@@ -260,8 +252,6 @@ fun TaskEntrySheet(initialDate: DemoDate, canCreatePersonal: Boolean, canCreateD
     fun submit(editScope: String? = null) {
         error = when {
             title.isBlank() -> "请填写任务名称"
-            customerAssignment!=null && kind=="DELEGATED" && customerAssignment!!.expectedCustomerVersion<0 -> "请等待客户资料加载完成"
-            customerAssignment!=null && kind=="DELEGATED" && customerAssignment!!.ownerUserId.isBlank() -> "请选择客户负责人"
             selectedRecipientIds.isEmpty() -> "请至少选择一位接收人"
             editingTask != null && editVersions == null -> if (editLoadError) "加载失败，请关闭后重试" else "正在加载任务"
             repeating && repeatPreview?.isFailure == true -> repeatPreview.exceptionOrNull()?.message ?: "重复规则无效"
@@ -304,8 +294,7 @@ fun TaskEntrySheet(initialDate: DemoDate, canCreatePersonal: Boolean, canCreateD
                         tagIds = tagIds.ifEmpty { null },
                         primaryTagId = tagIds.firstOrNull(),
                         recurrence = repeatRule,
-                        companyWide = companyWide && kind == "DELEGATED",
-                        customerAssignment = if(isFounder && kind=="DELEGATED") customerAssignment else null
+                        companyWide = companyWide && kind == "DELEGATED"
                     ),
                     idempotencyKey
                 )
@@ -326,15 +315,6 @@ fun TaskEntrySheet(initialDate: DemoDate, canCreatePersonal: Boolean, canCreateD
                 IconButton(requestClose) { Icon(Icons.Default.Close, "关闭任务填写") }
             }
             Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(PandoraSpacing.space12)) {
-                if(isFounder && editingTask==null) {
-                    com.pandora6ix.app.ui.crm.CustomerAssignmentFields(taskRepo.customers,
-                        loadOwners = {
-                            val employees = taskRepo.recipientCandidates().items.filter { it.id != currentUser?.id }
-                            candidateNames.putAll(employees.associate { it.id to it.displayName })
-                            employees
-                        }, value = customerAssignment, onChange = { customerAssignment=it },
-                        onOwnerResolved = { id, name -> candidateNames[id] = name })
-                }
                 if (isFounder && kind == "DELEGATED") {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text("全公司可见", Modifier.weight(1f), style = PandoraTypography.labelLarge)
@@ -403,8 +383,8 @@ fun TaskEntrySheet(initialDate: DemoDate, canCreatePersonal: Boolean, canCreateD
                 if (selectedRecipientIds.isNotEmpty()) FlowRow(Modifier.fillMaxWidth().padding(vertical = PandoraSpacing.space2), horizontalArrangement = Arrangement.spacedBy(PandoraSpacing.space8)) {
                     selectedRecipientIds.forEach { id ->
                         if (canDelegate) {
-                            TaskRecipientChip(nameOf(id), fixed = id == pinnedOwnerId, onRemove = {
-                                manualRecipientIds = toggleCustomerTaskRecipient(manualRecipientIds, id, pinnedOwnerId)
+                            TaskRecipientChip(nameOf(id), fixed = false, onRemove = {
+                                selectedRecipientIds = selectedRecipientIds - id
                                 error = null
                             })
                         } else {
@@ -443,10 +423,10 @@ fun TaskEntrySheet(initialDate: DemoDate, canCreatePersonal: Boolean, canCreateD
                                                 collapsedGroups = if (groupKey in collapsedGroups) collapsedGroups - groupKey else collapsedGroups + groupKey
                                             },
                                             onTogglePerson = { candidate ->
-                                                manualRecipientIds = toggleCustomerTaskRecipient(manualRecipientIds, candidate.id, pinnedOwnerId)
+                                                selectedRecipientIds = if(candidate.id in selectedRecipientIds) selectedRecipientIds-candidate.id else selectedRecipientIds+candidate.id
                                                 error = null
                                                 if (recipientQuery.isNotEmpty()) recipientQuery = ""
-                                            }, fixedRecipientId = pinnedOwnerId
+                                            }
                                         )
                                     }
                                 }

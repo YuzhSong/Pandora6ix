@@ -3,6 +3,10 @@ package com.pandora6ix.app.ui.contracts
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.result.contract.ActivityResultContract
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -16,6 +20,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -277,14 +282,14 @@ private fun PersonContracts(api: ApiClient, person: RecipientDto, highlightedCon
     var pendingDownload by rememberSaveable { mutableStateOf<String?>(null) }
     var saving by remember { mutableStateOf(false) }
     var downloadMessage by remember { mutableStateOf<String?>(null) }
-    val download = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
+    val download = rememberLauncherForActivityResult(ContractCreateDocument()) { uri ->
         val id = pendingDownload
         pendingDownload = null
         if (uri != null && id != null) {
             saving = true
             scope.launch {
                 try {
-                    val bytes = contractPdf(api, id)
+                    val bytes = contractAttachment(api, id)
                     withContext(Dispatchers.IO) {
                         val output = context.contentResolver.openOutputStream(uri)
                             ?: throw IOException("无法打开保存位置")
@@ -305,7 +310,7 @@ private fun PersonContracts(api: ApiClient, person: RecipientDto, highlightedCon
     Column(Modifier.fillMaxSize()) {
         val selectedPreview = previewId
         if (selectedPreview == null) {
-            PandoraTopBar(person.displayName, subtitle = "劳动合同", onBack = onBack)
+            PandoraTopBar(person.displayName, onBack = onBack)
         }
         ContractLoad({ personContracts(api, person.id) },
             loadingHeader = {
@@ -317,7 +322,9 @@ private fun PersonContracts(api: ApiClient, person: RecipientDto, highlightedCon
             if (selectedPreview != null) {
                 val closePreview = { previewId = null }
                 if (preview != null) {
-                    ContractPdfPreview(preview.attachmentName.orEmpty(), { contractPdf(api, preview.id) }, closePreview)
+                    if(preview.attachmentName.orEmpty().endsWith(".pdf",ignoreCase=true)) {
+                        ContractPdfPreview(preview.attachmentName.orEmpty(), { contractAttachment(api, preview.id) }, closePreview)
+                    } else ContractWordPreview(api,preview.id,preview.attachmentName.orEmpty(),closePreview)
                 } else {
                     BackHandler(onBack = closePreview)
                     PandoraTopBar("合同附件", onBack = closePreview)
@@ -339,7 +346,7 @@ private fun PersonContracts(api: ApiClient, person: RecipientDto, highlightedCon
                             downloadMessage = null
                             pendingDownload = contract.id
                             try {
-                                download.launch(if (name.endsWith(".pdf", ignoreCase = true)) name else "$name.pdf")
+                                download.launch(name)
                             } catch (_: android.content.ActivityNotFoundException) {
                                 pendingDownload = null
                                 downloadMessage = "设备无法打开文件保存界面"
@@ -362,17 +369,30 @@ private fun ContractCard(contract: EmploymentContract, saving: Boolean, onPrevie
             Text("状态  ${contract.statusLabel}", style = PandoraTypography.bodyMedium)
             Text("附件  ${contract.attachmentName ?: "暂无附件"}", style = PandoraTypography.bodyMedium)
             if (contract.attachmentName != null) {
-                Row {
-                    TextButton(onClick = onPreview) { Text("预览") }
-                    TextButton(onClick = onDownload, enabled = !saving) { Text("下载") }
+                Row(horizontalArrangement = Arrangement.spacedBy(PandoraSpacing.space12)) {
+                    OutlinedButton(onClick = onPreview) { Text("预览") }
+                    OutlinedButton(onClick = onDownload, enabled = !saving) { Text("下载") }
                 }
             }
         }
     }
 }
 
-private suspend fun contractPdf(api: ApiClient, id: String): ByteArray =
+private suspend fun contractAttachment(api: ApiClient, id: String): ByteArray =
     api.getBytes("$CONTRACTS_PATH/$id/attachment") ?: throw IOException("附件不存在或无权访问")
+
+internal fun contractMediaType(name:String):String = when {
+    name.endsWith(".docx",ignoreCase=true)->"application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    name.endsWith(".doc",ignoreCase=true)->"application/msword"
+    name.endsWith(".pdf",ignoreCase=true)->"application/pdf"
+    else->"application/octet-stream"
+}
+
+private class ContractCreateDocument:ActivityResultContract<String,Uri?>() {
+    override fun createIntent(context:Context,input:String):Intent = Intent(Intent.ACTION_CREATE_DOCUMENT)
+        .addCategory(Intent.CATEGORY_OPENABLE).setType(contractMediaType(input)).putExtra(Intent.EXTRA_TITLE,input)
+    override fun parseResult(resultCode:Int,intent:Intent?):Uri? = if(resultCode==android.app.Activity.RESULT_OK) intent?.data else null
+}
 
 @Composable
 internal fun <T : Any> ContractLoad(

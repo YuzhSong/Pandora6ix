@@ -915,7 +915,7 @@ fun PandoraApp(
                         EmploymentContractsScreen(api, signedInUser.id, userRepo) { showEmploymentContracts = false }
                     }
                     showCustomerProfiles -> key(signedInUser.id) {
-                        com.pandora6ix.app.ui.crm.CustomerProfilesScreen(taskRepo.customers, onBack = { showCustomerProfiles = false })
+                        com.pandora6ix.app.ui.crm.CustomerProfilesScreen(taskRepo.customers, onBack = { showCustomerProfiles = false }, taskRepo = taskRepo, businessTimezone = signedInUser.businessTimezone)
                     }
                     BuildConfig.BUILD_TYPE == "dev2" && crmDirectory != null ->
                         CrmScreen(api, crmDirectory!!, onBack = { crmDirectory = null })
@@ -983,7 +983,8 @@ fun PandoraApp(
                                 onRetry = { calRetry++ },
                                 notice = calNotice,
                                 onOpenSummary = { showTaskSummary = true },
-                                onOpenContacts = { showContacts = true }
+                                onOpenContacts = { showContacts = true },
+                                onOpenCustomers = { showCustomerProfiles = true }
                             )
                         },
                         logs = {
@@ -1004,8 +1005,7 @@ fun PandoraApp(
                                 },
                                 onOpenEmploymentContracts = { showEmploymentContracts = true },
                                 onOpenSettings = { showSettings = true },
-                                onOpenCrm = { crmDirectory = it },
-                                onOpenCustomerProfiles = { showCustomerProfiles = true }
+                                onOpenCrm = { crmDirectory = it }
                             )
                         }
                     )
@@ -2417,7 +2417,7 @@ private fun JournalDetailScreen(repo: JournalRepository, journalId: String, busi
         }
     }
 }
-@Composable private fun ProfileScreen(user: UserDto, notificationsEnabled: Boolean, showReviewCenter: Boolean, pendingReviewCount: Int, canManageTags: Boolean, userRepo: UserRepository, scrollState: ScrollState, onOpenTagManage: () -> Unit, onOpenReviews: () -> Unit, onOpenEmploymentContracts: () -> Unit, onOpenSettings: () -> Unit, onOpenCrm: (CrmDirectory) -> Unit, onOpenCustomerProfiles: () -> Unit) {
+@Composable private fun ProfileScreen(user: UserDto, notificationsEnabled: Boolean, showReviewCenter: Boolean, pendingReviewCount: Int, canManageTags: Boolean, userRepo: UserRepository, scrollState: ScrollState, onOpenTagManage: () -> Unit, onOpenReviews: () -> Unit, onOpenEmploymentContracts: () -> Unit, onOpenSettings: () -> Unit, onOpenCrm: (CrmDirectory) -> Unit) {
     val context = LocalContext.current
     val avatarScope = rememberCoroutineScope()
     val prefs = remember(user.id) { context.getSharedPreferences("profile_avatar_" + user.id, Context.MODE_PRIVATE) }
@@ -2612,7 +2612,6 @@ private fun JournalDetailScreen(repo: JournalRepository, journalId: String, busi
                     }
                 }
             }
-            com.pandora6ix.app.ui.crm.CustomerProfilesEntry(onOpenCustomerProfiles)
             SettingsCard {
                 // 仅 FOUNDER/DEPARTMENT_MANAGER 可见标签管理入口
                 if (canManageTags) {

@@ -3,13 +3,15 @@ package com.pandora6ix.app.data
 import java.net.URLEncoder
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.encodeToString
 
 @Serializable
 data class CustomerCapabilities(val canAssignCustomer: Boolean = false, val canViewAll: Boolean = false, val canViewSubordinates: Boolean = false)
 
 @Serializable
 data class CustomerSummary(val id: String, val name: String, val ownerUserId: String? = null,
-    val ownerName: String? = null, val membershipTier: String? = null, val serviceInstruction: String? = null)
+    val ownerName: String? = null, val membershipTier: String? = null, val serviceInstruction: String? = null,
+    val ownerExpiresAt: String? = null)
 
 @Serializable
 data class CustomerPage(val items: List<CustomerSummary> = emptyList(), val nextCursor: String? = null)
@@ -18,7 +20,15 @@ data class CustomerPage(val items: List<CustomerSummary> = emptyList(), val next
 data class CustomerProfile(val id: String, val name: String, val version: Long = 0,
     val ownerUserId: String? = null, val ownerName: String? = null, val customerType: String? = null,
     val source: String? = null, val visibleFields: List<String> = emptyList(),
-    val serviceInstruction: String? = null, val details: JsonObject = JsonObject(emptyMap()))
+    val serviceInstruction: String? = null, val details: JsonObject = JsonObject(emptyMap()), val ownerExpiresAt: String? = null)
+
+@Serializable
+data class CustomerContactCommand(val expectedVersion: Long, val ownerUserId: String?, val visibleFields: List<String>,
+    val serviceInstruction: String? = null, val ownerExpiresAt: String? = null)
+
+@Serializable
+data class CustomerCreateCommand(val name: String, val customerType: String, val source: String,
+    val sourceCustomerId: String, val details: JsonObject)
 
 @Serializable
 data class CustomerRecordPage(val items: List<JsonObject> = emptyList(), val nextCursor: String? = null)
@@ -40,6 +50,10 @@ class CustomerRepository(private val api: ApiClient) {
         api.get("/crm/customers?ownership=${encode(ownership)}&limit=20&keyword=${encode(keyword)}" +
             (cursor?.let { "&cursor=${encode(it)}" } ?: ""), CustomerPage.serializer())
     suspend fun profile(id: String): CustomerProfile = api.get("/crm/customers/${encode(id)}", CustomerProfile.serializer())
+    suspend fun assign(id: String, command: CustomerContactCommand): CustomerProfile =
+        api.patch("/crm/customers/${encode(id)}/owner", api.json.encodeToString(command), CustomerProfile.serializer())
+    suspend fun create(command: CustomerCreateCommand): CustomerProfile =
+        api.post("/crm/customers", api.json.encodeToString(command), CustomerProfile.serializer())
     suspend fun records(id: String, section: String, cursor: String? = null): CustomerRecordPage =
         api.get("/crm/customers/${encode(id)}/$section?limit=20" + (cursor?.let { "&cursor=${encode(it)}" } ?: ""), CustomerRecordPage.serializer())
     suspend fun timeline(id: String, type: String, cursor: String?): CustomerRecordPage =

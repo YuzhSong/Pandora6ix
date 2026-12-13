@@ -16,7 +16,7 @@ class CustomerTaskMigrationTests {
         jdbc.update("INSERT INTO app_user(id,enterprise_id,login_name,password_hash,display_name) VALUES('u','e','user','unused','User')");
         jdbc.update("INSERT INTO enterprise_tag(id,enterprise_id,name,color_hex,creator_user_id) VALUES('old','e','与客户开会','#123456','u')");
         var flyway=Flyway.configure().dataSource(source).locations("classpath:db/migration","classpath:db/app").load();
-        assertEquals(1,flyway.migrate().migrationsExecuted);
+        assertEquals(2,flyway.migrate().migrationsExecuted);
         assertEquals(0,flyway.migrate().migrationsExecuted);
         assertEquals("#123456",jdbc.queryForObject("SELECT color_hex FROM enterprise_tag WHERE id='old'",String.class));
         assertEquals(2,jdbc.queryForObject("SELECT COUNT(*) FROM enterprise_tag WHERE enterprise_id='e'",Integer.class));

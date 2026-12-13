@@ -15356,6 +15356,118 @@
           }
         }
       }
+    },
+    "/employment-contracts/{id}/word-preview": {
+      "get": {
+        "operationId": "CrmContractController_mobileWordPreview",
+        "tags": [
+          "CrmContract"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful command/read; 201 task submission remains PENDING.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/WordContractPreview"
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "requestId"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Structured error; unavailable private objects use uniform 404.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Structured error; unavailable private objects use uniform 404.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Structured error; unavailable private objects use uniform 404.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Structured error; unavailable private objects use uniform 404.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Structured error; unavailable private objects use uniform 404.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Structured error; unavailable private objects use uniform 404.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Structured error; unavailable private objects use uniform 404.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -15650,12 +15762,49 @@
                 "type": "null"
               }
             ]
+          },
+          "ownerExpiresAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
           "expectedVersion"
         ],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "description": "仅创始人可独立分配联系人；ownerUserId 非空时必须提供未来的 ownerExpiresAt，空联系人表示撤销。",
+        "allOf": [
+          {
+            "if": {
+              "required": [
+                "ownerUserId"
+              ],
+              "properties": {
+                "ownerUserId": {
+                  "type": "string"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "ownerExpiresAt"
+              ],
+              "properties": {
+                "ownerExpiresAt": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            }
+          }
+        ]
       },
       "EmploymentContract": {
         "type": "object",
@@ -17211,7 +17360,9 @@
               {
                 "type": "null"
               }
-            ]
+            ],
+            "deprecated": true,
+            "description": "不再支持；请使用独立客户联系人分配接口。非空值返回错误，不创建任务。"
           }
         },
         "required": [
@@ -21707,6 +21858,17 @@
               }
             ]
           },
+          "ownerExpiresAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "membershipTier": {
             "anyOf": [
               {
@@ -21741,6 +21903,7 @@
           "orgUnitId",
           "ownerUserId",
           "ownerName",
+          "ownerExpiresAt",
           "membershipTier",
           "membershipExpiresOn"
         ]
@@ -21827,6 +21990,17 @@
                   }
                 ]
               },
+              "ownerExpiresAt": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
               "membershipTier": {
                 "anyOf": [
                   {
@@ -21880,6 +22054,7 @@
               "orgUnitId",
               "ownerUserId",
               "ownerName",
+              "ownerExpiresAt",
               "membershipTier",
               "membershipExpiresOn",
               "details"
@@ -21910,6 +22085,17 @@
                 "anyOf": [
                   {
                     "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "ownerExpiresAt": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
                   },
                   {
                     "type": "null"
@@ -21998,6 +22184,17 @@
                       "anyOf": [
                         {
                           "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "ownerExpiresAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
                         },
                         {
                           "type": "null"
@@ -22357,6 +22554,17 @@
         },
         "required": [
           "text"
+        ]
+      },
+      "WordContractPreview": {
+        "type": "object",
+        "properties": {
+          "html": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "html"
         ]
       },
       "CustomerImportResult": {

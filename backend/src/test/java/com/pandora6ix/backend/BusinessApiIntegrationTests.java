@@ -99,53 +99,37 @@ class BusinessApiIntegrationTests {
         request("GET",path,managerToken,null,200);
     }
 
-    @Test void customerTaskDispatchIsAtomicIdempotentAndDoesNotGrantOtherRecipients() throws Exception {
-        var customer=request("POST","/crm/customers",founderToken,fields("name","Task customer","customerType","PERSONAL","source","OTHER","sourceCustomerId","task-customer","details",fields("phone","123456","email","secret@example.test")),201);
-        String id=str(customer,"id"),path="/crm/customers/"+id;
+    @Test void obsoleteCustomerTaskAssignmentIsRejectedWithoutSideEffects() throws Exception {
+        var customer=request("POST","/crm/customers",founderToken,fields("name","Standalone","customerType","PERSONAL","source","OTHER","sourceCustomerId","standalone"),201);
         var body=taskBody("DELEGATED",List.of(employee,peer),List.of(),null);
-        body.put("customerAssignment",fields("customerId",id,"expectedCustomerVersion",0,"ownerUserId",employee,"visibleFields",List.of("phone"),"serviceInstruction","Arrange visit"));
-        request("POST","/tasks",managerToken,body,403);
-        assertNull(db.entity("crm_customer",enterprise,id).get("owner_user_id"));
-        var broken=new LinkedHashMap<>(body);broken.put("tagIds",List.of("unknown"));broken.put("primaryTagId","unknown");
-        request("POST","/tasks",founderToken,broken,422);
-        assertEquals(0,number(db.entity("crm_customer",enterprise,id),"version"));
-        String rollbackConstraint="CRM_ROLLBACK_"+UUID.randomUUID().toString().replace("-","");
-        db.update("ALTER TABLE task ADD CONSTRAINT "+rollbackConstraint+" CHECK(title<>'CRM rollback fixture')");
-        try {
-            var persistenceFailure=new LinkedHashMap<>(body);persistenceFailure.put("title","CRM rollback fixture");
-            request("POST","/tasks",founderToken,persistenceFailure,409);
-            assertEquals(0,number(db.entity("crm_customer",enterprise,id),"version"));
-            assertNull(db.entity("crm_customer",enterprise,id).get("owner_user_id"));
-        } finally { db.update("ALTER TABLE task DROP CONSTRAINT "+rollbackConstraint); }
-        String key=UUID.randomUUID().toString();
-        var task=request("POST","/tasks",founderToken,body,201,"Idempotency-Key",key);
-        assertEquals(task,request("POST","/tasks",founderToken,body,201,"Idempotency-Key",key));
-        assertEquals(id,task.get("customerId"));assertEquals(1,number(db.entity("crm_customer",enterprise,id),"version"));
-        assertEquals(id,request("GET","/tasks/"+task.get("id"),employeeToken,null,200).get("customerId"));
-        assertFalse(request("GET","/tasks/"+task.get("id"),peerToken,null,200).containsKey("customerId"));
-        request("GET",path,peerToken,null,404);
-        assertEquals(Set.of("phone"),((Map<?,?>)request("GET",path,employeeToken,null,200).get("details")).keySet());
-        request("PATCH",path+"/owner",founderToken,fields("expectedVersion",1,"ownerUserId",peer,"visibleFields",List.of()),200);
-        assertFalse(request("GET","/tasks/"+task.get("id"),employeeToken,null,200).containsKey("customerId"));
-        request("GET",path,employeeToken,null,404);
-        request("POST","/tasks",founderToken,body,409,"Idempotency-Key",UUID.randomUUID().toString());
+        body.put("customerAssignment",fields("customerId",customer.get("id"),"expectedCustomerVersion",0,"ownerUserId",employee,"visibleFields",List.of("phone")));
+        request("POST","/tasks",founderToken,body,422);
+        body.put("recurrence",fields("frequency","DAILY","interval",1));
+        request("POST","/tasks/recurring",founderToken,body,422);
+        assertNull(db.entity("crm_customer",enterprise,str(customer,"id")).get("owner_user_id"));
+        assertEquals(0,number(db.entity("crm_customer",enterprise,str(customer,"id")),"version"));
     }
 
-    @Test void recurringCustomerTasksAssignOnceAndKeepReferencesOnEveryOccurrence() throws Exception {
-        var customer=request("POST","/crm/customers",founderToken,fields("name","Recurring customer","customerType","PERSONAL","source","OTHER","sourceCustomerId","recurring-customer"),201);
-        String id=str(customer,"id");
-        var body=taskBody("DELEGATED",List.of(employee),List.of(),null);
-        body.put("startDate",today.plusDays(1).toString());body.put("endDate",today.plusDays(3).toString());
-        body.put("recurrence",fields("frequency","DAILY","interval",1));
-        body.put("customerAssignment",fields("customerId",id,"expectedCustomerVersion",0,"ownerUserId",employee,"visibleFields",List.of("records:followups")));
-        var task=request("POST","/tasks/recurring",founderToken,body,201,"Idempotency-Key",UUID.randomUUID().toString());
-        var occurrences=db.rows("SELECT customer_id FROM task WHERE enterprise_id=? AND series_id=?",enterprise,task.get("seriesId"));
-        assertEquals(3,occurrences.size());assertTrue(occurrences.stream().allMatch(row->id.equals(row.get("customer_id"))));
-        assertEquals(1,number(db.entity("crm_customer",enterprise,id),"version"));
-        // Business staff with an additional administrator role still obey customer grants.
-        db.update("INSERT INTO user_role(enterprise_id,user_id,role_code) VALUES(?,?,'ADMIN')",enterprise,peer);
-        request("GET","/crm/customers/"+id,peerToken,null,404);
-        assertEquals(false,request("GET","/crm/customer-capabilities",peerToken,null,200).get("canAssignCustomer"));
+    @Test void expiringContactRevokesEmployeeAndIndirectManagerAndAllowsReallocation() throws Exception {
+        var create=fields("name","Expiring","customerType","PERSONAL","source","OTHER","sourceCustomerId","expiry","details",fields("phone","13800000000","email","hidden@example.test"));
+        request("POST","/crm/customers",employeeToken,create,403);
+        request("POST","/crm/customers",adminToken,create,403);
+        var customer=request("POST","/crm/customers",founderToken,create,201);
+        String id=str(customer,"id"),path="/crm/customers/"+id;
+        request("PATCH",path+"/owner",founderToken,fields("expectedVersion",0,"ownerUserId",employee,"ownerExpiresAt",null),422);
+        request("PATCH",path+"/owner",founderToken,fields("expectedVersion",0,"ownerUserId",employee,"ownerExpiresAt",OffsetDateTime.now(ZoneOffset.UTC).minusSeconds(1).toString()),422);
+        request("PATCH",path+"/owner",employeeToken,fields("expectedVersion",0,"ownerUserId",employee),403);
+        request("PATCH",path+"/owner",founderToken,fields("expectedVersion",0,"ownerUserId",employee,"visibleFields",List.of("phone","records:followups")),200);
+        assertEquals(Set.of("phone"),((Map<?,?>)request("GET",path,employeeToken,null,200).get("details")).keySet());
+        request("GET",path,managerToken,null,200);
+        db.update("UPDATE crm_customer SET owner_expires_at=? WHERE enterprise_id=? AND id=?",OffsetDateTime.now(ZoneOffset.UTC).minusSeconds(1),enterprise,id);
+        request("GET",path+"/followups",employeeToken,null,404);
+        request("GET",path,managerToken,null,404);
+        assertTrue(items(request("GET","/crm/customers?ownership=mine",employeeToken,null,200)).isEmpty());
+        var expired=request("GET",path,founderToken,null,200);
+        assertNull(expired.get("ownerUserId"));assertNull(expired.get("ownerExpiresAt"));
+        request("PATCH",path+"/owner",founderToken,fields("expectedVersion",expired.get("version"),"ownerUserId",peer,"visibleFields",List.of("email")),200);
+        request("GET",path,employeeToken,null,404);request("GET",path,peerToken,null,200);
     }
 
     @Test void personalDailyItemsPersistAndStayPrivateAcrossAccounts() throws Exception {
@@ -741,7 +725,7 @@ class BusinessApiIntegrationTests {
     }
 
     @Test void customerServiceWorkspaceGrantsIdempotencyAndMixedTimeline() throws Exception {
-        var customer=request("POST","/crm/customers",adminToken,fields("name","Service Case","customerType","PERSONAL","source","MALL","sourceCustomerId","service-case","details",fields("mallRecords",List.of(fields("下单时间","2026-01-01 12:00:00","商品信息","Secret product","订单编号","0001","订单金额","199")))),201);
+        var customer=request("POST","/crm/customers",founderToken,fields("name","Service Case","customerType","PERSONAL","source","MALL","sourceCustomerId","service-case","details",fields("mallRecords",List.of(fields("下单时间","2026-01-01 12:00:00","商品信息","Secret product","订单编号","0001","订单金额","199")))),201);
         String path="/crm/customers/"+customer.get("id");
         request("PATCH",path+"/owner",founderToken,fields("expectedVersion",0,"ownerUserId",employee,"visibleFields",List.of("records:followups","records:activities","records:entitlements")),200);
         var context=request("GET",path+"/service-context",employeeToken,null,200);
@@ -781,8 +765,8 @@ class BusinessApiIntegrationTests {
     }
 
     @Test void customerServiceReferencesCannotCrossCustomerOrEnterprise() throws Exception {
-        var first=request("POST","/crm/customers",adminToken,fields("name","First","customerType","PERSONAL","source","MALL","sourceCustomerId","service-first"),201);
-        var second=request("POST","/crm/customers",adminToken,fields("name","Second","customerType","PERSONAL","source","MALL","sourceCustomerId","service-second"),201);
+        var first=request("POST","/crm/customers",founderToken,fields("name","First","customerType","PERSONAL","source","MALL","sourceCustomerId","service-first"),201);
+        var second=request("POST","/crm/customers",founderToken,fields("name","Second","customerType","PERSONAL","source","MALL","sourceCustomerId","service-second"),201);
         String a="/crm/customers/"+first.get("id"), b="/crm/customers/"+second.get("id");
         for(String path:List.of(a,b))request("PATCH",path+"/owner",founderToken,fields("expectedVersion",0,"ownerUserId",employee,"visibleFields",List.of("records:followups","records:activities","records:entitlements")),200);
         var activity=request("POST",b+"/activities",employeeToken,fields("activityType","VISIT","title","Visit","occurredOn","2026-01-01"),201);
@@ -799,7 +783,7 @@ class BusinessApiIntegrationTests {
     }
 
     @Test void managersArrangeEmployeesExecuteAndDisabledRightsKeepHistory() throws Exception {
-        var customer=request("POST","/crm/customers",adminToken,fields("name","Workflow","customerType","PERSONAL","source","OTHER","sourceCustomerId","workflow"),201);
+        var customer=request("POST","/crm/customers",founderToken,fields("name","Workflow","customerType","PERSONAL","source","OTHER","sourceCustomerId","workflow"),201);
         String c="/crm/customers/"+customer.get("id");
         request("PATCH",c+"/owner",founderToken,fields("expectedVersion",0,"ownerUserId",employee,"visibleFields",List.of("records:followups","records:activities","records:entitlements")),200);
         request("PATCH",c+"/owner",founderToken,fields("expectedVersion",1,"ownerUserId",admin,"visibleFields",List.of("records:followups")),422);
@@ -843,7 +827,7 @@ class BusinessApiIntegrationTests {
 
     @Test void managementOrderIndexDuplicateHintsAndPlanVersions() throws Exception {
         var row=fields("rowNumber",2,"name","Duplicate hint","customerType","PERSONAL","source","OTHER","sourceCustomerId","index-test","details",fields("phone","13800000091","membershipNumber","MB-91","mallRecords",List.of(fields("订单编号","o-1","商品信息","Goods","下单时间","2026-01-01 12:00:00"),fields("订单编号","o-2","商品信息","Undated"))));
-        var customer=new LinkedHashMap<>(row);customer.remove("rowNumber");var created=request("POST","/crm/customers",adminToken,customer,201);String c="/crm/customers/"+created.get("id");
+        var customer=new LinkedHashMap<>(row);customer.remove("rowNumber");var created=request("POST","/crm/customers",founderToken,customer,201);String c="/crm/customers/"+created.get("id");
         request("POST","/admin/crm/customer-imports/check",employeeToken,fields("rows",List.of(row)),403);
         var check=request("POST","/admin/crm/customer-imports/check",adminToken,fields("rows",List.of(row)),200);
         assertEquals(1,((List<?>)check.get("matches")).size());
@@ -866,8 +850,8 @@ class BusinessApiIntegrationTests {
     }
 
     @Test void customerTimelineBoardPagesCustomersAndScopesMonthEvents() throws Exception {
-        var customer=request("POST","/crm/customers",adminToken,fields("name","Board member","customerType","PERSONAL","source","OTHER","sourceCustomerId","board-member","details",fields("mallRecords",List.of(fields("订单编号","board-1","商品信息","January order","下单时间","2026-01-02 10:00:00"),fields("订单编号","board-2","商品信息","February order","下单时间","2026-02-01 10:00:00")))),201);
-        request("POST","/crm/customers",adminToken,fields("name","Empty member","customerType","PERSONAL","source","OTHER","sourceCustomerId","empty-board"),201);
+        var customer=request("POST","/crm/customers",founderToken,fields("name","Board member","customerType","PERSONAL","source","OTHER","sourceCustomerId","board-member","details",fields("mallRecords",List.of(fields("订单编号","board-1","商品信息","January order","下单时间","2026-01-02 10:00:00"),fields("订单编号","board-2","商品信息","February order","下单时间","2026-02-01 10:00:00")))),201);
+        request("POST","/crm/customers",founderToken,fields("name","Empty member","customerType","PERSONAL","source","OTHER","sourceCustomerId","empty-board"),201);
         request("GET","/admin/crm/customer-timeline?month=2026-01",employeeToken,null,403);
         request("GET","/admin/crm/customer-timeline?month=invalid",adminToken,null,422);
         var page=request("GET","/admin/crm/customer-timeline?month=2026-01&limit=1",adminToken,null,200);
@@ -917,7 +901,7 @@ class BusinessApiIntegrationTests {
         request("PATCH", path + "/owner", founderToken, fields("expectedVersion", 0,"ownerUserId", employee,"visibleFields", List.of("mallRecords")), 422);
         request("PATCH", path + "/owner", founderToken, fields("expectedVersion", 0,"ownerUserId", employee,"visibleFields", List.of("phone","mall:收货地址"),"serviceInstruction","Deliver service"), 200);
         var partial = request("GET", path, employeeToken, null, 200);
-        assertEquals(Set.of("id","name","ownerUserId","ownerName","visibleFields","serviceInstruction","details"), partial.keySet());
+        assertEquals(Set.of("id","name","ownerUserId","ownerName","ownerExpiresAt","visibleFields","serviceInstruction","details"), partial.keySet());
         var details = (Map<?,?>) partial.get("details");
         assertEquals(Set.of("phone","mallRecords"), details.keySet());
         assertEquals(List.of(Map.of("收货地址","private")), details.get("mallRecords"));
@@ -936,11 +920,11 @@ class BusinessApiIntegrationTests {
     void customerFiltersAreCombinedAcrossPagesAndCannotProbeHiddenEmployeeFields() throws Exception {
         LocalDate today = LocalDate.now(java.time.ZoneId.of("Asia/Shanghai"));
         String route = "/crm/customers";
-        var a = request("POST", route, adminToken, fields("name","Filter A","customerType","PERSONAL","source","MALL","sourceCustomerId","filter-a",
+        var a = request("POST", route, founderToken, fields("name","Filter A","customerType","PERSONAL","source","MALL","sourceCustomerId","filter-a",
                 "details",fields("membershipTier","Gold","membershipExpiresOn",today.plusDays(5).toString())),201);
-        var b = request("POST", route, adminToken, fields("name","Filter B","customerType","ENTERPRISE","source","OFFLINE","sourceCustomerId","filter-b",
+        var b = request("POST", route, founderToken, fields("name","Filter B","customerType","ENTERPRISE","source","OFFLINE","sourceCustomerId","filter-b",
                 "details",fields("membershipTier","Silver","membershipExpiresOn",today.minusDays(1).toString())),201);
-        var c = request("POST", route, adminToken, fields("name","Filter C","customerType","PERSONAL","source","MALL","sourceCustomerId","filter-c",
+        var c = request("POST", route, founderToken, fields("name","Filter C","customerType","PERSONAL","source","MALL","sourceCustomerId","filter-c",
                 "details",fields("membershipTier","Gold")),201);
         request("PATCH",route+"/"+a.get("id")+"/owner",founderToken,fields("expectedVersion",0,"ownerUserId",employee),200);
         var combined = request("GET",route+"?customerType=PERSONAL&source=MALL&membershipTier=Gold&membershipExpiry=EXPIRING&assignment=ASSIGNED",adminToken,null,200);
@@ -973,7 +957,7 @@ class BusinessApiIntegrationTests {
         request("POST", imports, employeeToken, initial, 403);
         assertTrue(items(request("GET", customers, employeeToken, null, 200)).isEmpty());
         request("GET", customers, null, null, 401);
-        var receipt = request("POST", imports, adminToken, initial, 201);
+        var receipt = request("POST", imports, founderToken, initial, 201);
         assertEquals(2, receipt.get("importedCount"));
         var page = request("GET", customers + "?limit=1", founderToken, null, 200);
         assertEquals(1, items(page).size());
@@ -1014,12 +998,12 @@ class BusinessApiIntegrationTests {
 
         var newCustomer = fields("rowNumber", 8, "name", "Uncommitted customer", "customerType", "PERSONAL",
                 "source", "MALL", "sourceCustomerId", "M-2046");
-        var duplicate = request("POST", imports, adminToken, fields("rows", List.of(newCustomer, first)), 409);
+        var duplicate = request("POST", imports, founderToken, fields("rows", List.of(newCustomer, first)), 409);
         assertEquals("CRM_DUPLICATE_CUSTOMERS", duplicate.get("code"));
         assertEquals(2, items(fields("items", duplicate.get("fieldErrors"))).getFirst().get("rowNumber"));
         var invalid = new LinkedHashMap<>(newCustomer);
         invalid.put("details", fields("membershipExpiresOn", "2027-02-29"));
-        var invalidBatch = request("POST", imports, adminToken, fields("rows", List.of(invalid)), 422);
+        var invalidBatch = request("POST", imports, founderToken, fields("rows", List.of(invalid)), 422);
         assertEquals(8, items(fields("items", invalidBatch.get("fieldErrors"))).getFirst().get("rowNumber"));
         assertEquals(2, items(request("GET", customers, adminToken, null, 200)).size());
         var audit = items(request("GET", "/admin/operation-logs?module=CRM&action=IMPORT", adminToken, null, 200));
@@ -1035,6 +1019,8 @@ class BusinessApiIntegrationTests {
         request("GET", customers + "/" + id, otherAdmin, null, 404);
         assertTrue(items(request("GET", customers, otherAdmin, null, 200)).isEmpty());
         assertTrue(items(request("GET", customers + "?keyword=example", otherAdmin, null, 200)).isEmpty());
+        request("POST", imports, otherAdmin, initial, 403);
+        db.update("INSERT INTO user_role(enterprise_id,user_id,role_code) VALUES(?,?,'FOUNDER')",other.get("id"),other.get("adminUserId"));
         request("POST", imports, otherAdmin, initial, 201);
     }
 
@@ -1055,12 +1041,12 @@ class BusinessApiIntegrationTests {
             var first = executor.submit(() -> {
                 ready.countDown();
                 start.await(10, TimeUnit.SECONDS);
-                return raw("POST", imports, adminToken, fields("rows", List.of(firstOnly, shared)));
+                return raw("POST", imports, founderToken, fields("rows", List.of(firstOnly, shared)));
             });
             var second = executor.submit(() -> {
                 ready.countDown();
                 start.await(10, TimeUnit.SECONDS);
-                return raw("POST", imports, adminToken, fields("rows", List.of(secondOnly, shared)));
+                return raw("POST", imports, founderToken, fields("rows", List.of(secondOnly, shared)));
             });
             assertTrue(ready.await(10, TimeUnit.SECONDS));
             start.countDown();
@@ -1089,10 +1075,10 @@ class BusinessApiIntegrationTests {
         String customer = customers + "/" + str(created, "id");
         assertEquals(0, created.get("version"));
         assertEquals("A-1", created.get("sourceCustomerId"));
-        assertEquals("CRM_DUPLICATE_CUSTOMERS", request("POST", customers, adminToken, profile, 409).get("code"));
+        assertEquals("CRM_DUPLICATE_CUSTOMERS", request("POST", customers, founderToken, profile, 409).get("code"));
         var importRow = new LinkedHashMap<>(profile);
         importRow.put("rowNumber", 2);
-        assertEquals("CRM_DUPLICATE_CUSTOMERS", request("POST", "/admin/crm/customer-imports", adminToken,
+        assertEquals("CRM_DUPLICATE_CUSTOMERS", request("POST", "/admin/crm/customer-imports", founderToken,
                 fields("rows", List.of(importRow)), 409).get("code"));
 
         var edit = fields("name", "Updated customer", "customerType", "ENTERPRISE", "expectedVersion", 0);
@@ -1244,6 +1230,10 @@ class BusinessApiIntegrationTests {
         mvc.perform(MockMvcRequestBuilders.multipart(org.springframework.http.HttpMethod.PUT, "/api/v1/crm/contracts/" + id + "/attachment")
                 .file(word).param("version", "0").header("Authorization", "Bearer " + adminToken))
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk());
+        var preview=request("GET","/employment-contracts/"+id+"/word-preview",employeeToken,null,200);
+        assertTrue(str(preview,"html").contains("编制报告"));
+        request("GET","/employment-contracts/"+id+"/word-preview",peerToken,null,404);
+        request("GET","/employment-contracts/"+id+"/word-preview",null,null,401);
         var missing = existingContract(fields("employeeUserId", peer, "title", "附件待补齐", "signerName", "待入职签约人", "startDate", today, "endDate", today.plusYears(1)));
         var filtered = json.readTree(raw("GET", "/crm/contracts?q=附件待补齐&hasAttachment=false", adminToken, null).body()).path("data");
         assertEquals(1, filtered.size());
@@ -1349,7 +1339,7 @@ class BusinessApiIntegrationTests {
         var logs = db.rows("SELECT after_values FROM operation_log WHERE object_id=?", contract.get("id"));
         assertEquals(3, logs.size());
         assertTrue(logs.stream().noneMatch(row -> str(row, "after_values").contains("Fictional")));
-        request("POST", "/crm/customers", adminToken, fields("name", "Demo customer", "customerType", "PERSONAL",
+        request("POST", "/crm/customers", founderToken, fields("name", "Demo customer", "customerType", "PERSONAL",
                 "source", "OTHER", "sourceCustomerId", "LOG-CUSTOMER-1"), 201, "X-Client-Source", "WEB");
         String auditPath = "/admin/operation-logs";
         var contractLogs = items(request("GET", auditPath + "?module=CONTRACT_MANAGEMENT", adminToken, null, 200));
@@ -1384,7 +1374,7 @@ class BusinessApiIntegrationTests {
         String customers = "/crm/customers";
         var profile = fields("name", "Mall Member", "customerType", "PERSONAL", "source", "MALL", "sourceCustomerId", "department-a",
                 "details", fields("contactName", "Contact"));
-        var first = request("POST", customers, adminToken, profile, 201);
+        var first = request("POST", customers, founderToken, profile, 201);
         String id = str(first, "id"), update = customers + "/" + id + "/department";
         assertEquals(id, items(request("GET", customers + "?departmentId=unassigned", adminToken, null, 200)).getFirst().get("id"));
         request("PATCH", update, employeeToken, fields("expectedVersion", 0, "departmentId", department), 403);
@@ -1402,7 +1392,7 @@ class BusinessApiIntegrationTests {
 
         profile.put("sourceCustomerId", "department-b");
         profile.put("departmentId", department);
-        var second = request("POST", customers, adminToken, profile, 201);
+        var second = request("POST", customers, founderToken, profile, 201);
         assertEquals(department, second.get("departmentId"));
         String group = customers + "?departmentId=" + department;
         var page = request("GET", group + "&limit=1", adminToken, null, 200);
@@ -1433,6 +1423,13 @@ class BusinessApiIntegrationTests {
     private Map<String, Object> request(
             String method, String path, String token, Object body, int expected, String... headers)
             throws Exception {
+        // Existing allocation fixtures now explicitly supply a finite period. Negative tests send null.
+        if(method.equals("PATCH") && path.endsWith("/owner") && body instanceof Map<?,?> command
+                && command.get("ownerUserId")!=null && !command.containsKey("ownerExpiresAt")) {
+            var finite=new LinkedHashMap<String,Object>((Map<String,Object>)command);
+            finite.put("ownerExpiresAt",OffsetDateTime.now(ZoneOffset.UTC).plusDays(2).toString());
+            body=finite;
+        }
         var result = raw(method, path, token, body, headers);
         assertEquals(expected, result.status(), result.body());
         if (expected == 204) return Map.of();

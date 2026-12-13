@@ -15,8 +15,9 @@ public class CustomerRecordAccess {
     public static boolean full(IdentityService.Actor actor) { return actor.has("FOUNDER") || actor.has("ADMIN") && actor.businessRank()==99; }
     public Map<String,Object> customer(IdentityService.Actor actor, String id, boolean lock) {
         if (!full(actor)) actor.business();
+        CustomerContactExpiry.clear(db,actor.enterpriseId());
         var row = lock ? db.lock("crm_customer",actor.enterpriseId(),id) : db.entity("crm_customer",actor.enterpriseId(),id);
-        if (!full(actor) && !scope.readable(actor,str(row,"owner_user_id"))) throw BusinessException.missing();
+        if (!full(actor) && (!CustomerContactExpiry.active(row) || !scope.readable(actor,str(row,"owner_user_id")))) throw BusinessException.missing();
         // Managers gain read access only, never authority to record services for another owner.
         if (lock && !full(actor) && !actor.id().equals(str(row,"owner_user_id"))) throw BusinessException.forbidden();
         return row;

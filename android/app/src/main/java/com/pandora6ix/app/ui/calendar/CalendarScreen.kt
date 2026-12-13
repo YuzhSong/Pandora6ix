@@ -80,7 +80,8 @@ fun CalendarScreen(
     onRetry: () -> Unit = {},
     notice: String? = null,
     onOpenSummary: () -> Unit = {},
-    onOpenContacts: () -> Unit = {}
+    onOpenContacts: () -> Unit = {},
+    onOpenCustomers: () -> Unit = {}
 ) {
     var menu by rememberSaveable { mutableStateOf(false) }
     var adding by rememberSaveable { mutableStateOf(false) }
@@ -110,26 +111,36 @@ fun CalendarScreen(
     val colors = PandoraTheme.colors
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
-            Row(Modifier.fillMaxWidth().heightIn(min = PandoraDimensions.touchTarget).padding(horizontal = PandoraSpacing.space8), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().heightIn(min = PandoraDimensions.touchTarget)
+                .horizontalScroll(rememberScrollState()).padding(horizontal = PandoraSpacing.space4),
+                horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Box {
-                    TextButton({ menu = true }, colors = ButtonDefaults.textButtonColors(contentColor = colors.textPrimary)) {
-                        Text(mode.label, style = PandoraTypography.titleMedium)
-                        Icon(Icons.Default.ArrowDropDown, "选择视图")
+                    TextButton({ menu = true }, contentPadding = PaddingValues(horizontal = PandoraSpacing.space4),
+                        colors = ButtonDefaults.textButtonColors(contentColor = colors.textPrimary)) {
+                        Text(mode.label, style = PandoraTypography.titleMedium, maxLines = 1, softWrap = false)
+                        Icon(Icons.Default.ArrowDropDown, "选择视图",Modifier.size(PandoraDimensions.iconSmall + 2.dp))
                     }
                     PandoraDropdownMenu(menu, { menu = false }) {
                         CalendarMode.entries.forEach { option -> DropdownMenuItem({ Text(option.label) }, { menu = false; onChangeModeRecenter(option) }) }
                     }
                 }
-                Spacer(Modifier.weight(1f))
-                TextButton(onOpenContacts, colors = ButtonDefaults.textButtonColors(contentColor = colors.primary)) {
+                TextButton(onOpenCustomers, contentPadding = PaddingValues(horizontal = PandoraSpacing.space4),
+                    colors = ButtonDefaults.textButtonColors(contentColor = colors.primary)) {
+                    Icon(Icons.Default.ContactPage, null, Modifier.size(PandoraDimensions.iconSmall + 2.dp))
+                    Spacer(Modifier.width(PandoraSpacing.space4))
+                    Text("客户", style = PandoraTypography.labelLarge, maxLines = 1, softWrap = false)
+                }
+                TextButton(onOpenContacts, contentPadding = PaddingValues(horizontal = PandoraSpacing.space4),
+                    colors = ButtonDefaults.textButtonColors(contentColor = colors.primary)) {
                     Icon(Icons.Default.Contacts, null, Modifier.size(PandoraDimensions.iconSmall + 2.dp))
                     Spacer(Modifier.width(PandoraSpacing.space4))
-                    Text("通讯录", style = PandoraTypography.labelLarge)
+                    Text("通讯录", style = PandoraTypography.labelLarge, maxLines = 1, softWrap = false)
                 }
-                TextButton(onOpenSummary, colors = ButtonDefaults.textButtonColors(contentColor = colors.primary)) {
+                TextButton(onOpenSummary, contentPadding = PaddingValues(horizontal = PandoraSpacing.space4),
+                    colors = ButtonDefaults.textButtonColors(contentColor = colors.primary)) {
                     Icon(Icons.Default.Checklist, null, Modifier.size(PandoraDimensions.iconSmall + 2.dp))
                     Spacer(Modifier.width(PandoraSpacing.space4))
-                    Text("任务汇总", style = PandoraTypography.labelLarge)
+                    Text("任务汇总", style = PandoraTypography.labelLarge, maxLines = 1, softWrap = false)
                 }
             }
             val weekStart = mondayOfWeek(cursor)
