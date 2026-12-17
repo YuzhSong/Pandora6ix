@@ -186,6 +186,7 @@ internal fun CustomerCreateScreen(repository:CustomerRepository,onBack:()->Unit,
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CustomerProfileInputs(values:MutableMap<String,String>,busy:Boolean) {
+    var choosingDate by remember { mutableStateOf(false) }
     PandoraPanel(Modifier.fillMaxWidth()) {
         Column(verticalArrangement=Arrangement.spacedBy(PandoraSpacing.space12)) {
             Text("联系与会员信息",style=PandoraTypography.labelLarge)
@@ -197,9 +198,21 @@ private fun CustomerProfileInputs(values:MutableMap<String,String>,busy:Boolean)
                             CrmChoice(text,values[field].orEmpty()==key,{if(!busy)values[field]=key})
                         }
                     }
+                } else if(field=="membershipExpiresOn") {
+                    CrmAction(
+                        values[field]?.takeIf { it.isNotBlank() } ?: "选择会员到期日",
+                        { if(!busy) choosingDate=true }, Modifier.fillMaxWidth(), enabled=!busy,
+                    )
                 } else PandoraTextField(values[field].orEmpty(),{values[field]=it},Modifier.fillMaxWidth(),label={Text(label)},singleLine=true,enabled=!busy)
             }
         }
+    }
+    if(choosingDate) {
+        val current=runCatching { LocalDate.parse(values["membershipExpiresOn"]) }.getOrNull() ?: LocalDate.now()
+        DateWheelDialog(DemoDate(current.year,current.monthValue,current.dayOfMonth),{choosingDate=false},{chosen ->
+            values["membershipExpiresOn"]=LocalDate.of(chosen.year,chosen.month,chosen.day).toString()
+            choosingDate=false
+        })
     }
 }
 

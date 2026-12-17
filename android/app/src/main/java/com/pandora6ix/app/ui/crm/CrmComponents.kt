@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import com.pandora6ix.app.data.CustomerSummary
 import com.pandora6ix.app.data.CustomerProfile
@@ -70,6 +71,7 @@ fun LinkedCustomerButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
 @Composable
 internal fun CrmChoice(
     label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, compact: Boolean = false,
+    labelStyle: TextStyle = PandoraTypography.labelLarge,
 ) {
     val c = PandoraTheme.colors
     Surface(
@@ -87,7 +89,7 @@ internal fun CrmChoice(
         Row(Modifier.padding(padding),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(PandoraSpacing.space8)) {
             if (selected && !compact) Icon(Icons.Default.Check, null, Modifier.size(PandoraDimensions.iconSmall), tint = c.primary)
-            Text(label, style = PandoraTypography.labelLarge)
+            Text(label, style = labelStyle)
         }
     }
 }

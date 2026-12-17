@@ -1,9 +1,11 @@
 package com.pandora6ix.app.ui.crm
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.OutlinedIconButton
@@ -22,7 +24,6 @@ internal data class CustomerDirectoryUiState(
     val page: CustomerPage?, val error: String?, val pageIndex: Int,
 )
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun CustomerDirectoryContent(
     state: CustomerDirectoryUiState, onBack: () -> Unit, onScope: (String) -> Unit,
@@ -56,10 +57,15 @@ internal fun CustomerDirectoryContent(
                             }
                         }
                         state.capabilities?.let { capabilities ->
-                            FlowRow(horizontalArrangement = Arrangement.spacedBy(PandoraSpacing.space8),
-                                verticalArrangement = Arrangement.spacedBy(PandoraSpacing.space8)) {
+                            Row(
+                                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(PandoraSpacing.space8),
+                            ) {
                                 customerScopes(capabilities).forEach { (scope, label) ->
-                                    CrmChoice(label, scope == state.ownership, { onScope(scope) })
+                                    CrmChoice(
+                                        label, scope == state.ownership, { onScope(scope) },
+                                        compact = true, labelStyle = PandoraTypography.caption,
+                                    )
                                 }
                             }
                         }
