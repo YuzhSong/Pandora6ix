@@ -10,7 +10,7 @@ import { readCrmDetails } from '../api/crmCustomers.ts'
 import { errorMessage } from '../api/feedback.ts'
 import { notifyServiceAccessDenied, recordTypes, serviceMethods, servicePath, serviceTime, useServiceQuery } from '../api/customerService.ts'
 import type { ServiceContext, ServicePage, ServiceProfile, ServiceRecord, TimelineRecord } from '../api/customerService.ts'
-import { customerSources, customerTypes, membershipStatuses } from '../data/customerImport.ts'
+import { customerSources, customerTypes } from '../data/customerImport.ts'
 import { mallHeaders } from '../data/mallCustomerImport.ts'
 import { CustomerAllocationDialog } from './CustomerAllocationDialog.tsx'
 import { Icon } from './Icon.tsx'
@@ -41,7 +41,7 @@ export function CustomerWorkspace({id,name,onClose,onChanged,embedded=false,open
  function navigate(next:Section){if(!discard())return;setEditor(null);dirty.current=false;setSection(next)}
  function saved(){setEditor(null);dirty.current=false;onDirtyChange?.(false);setRevision(v=>v+1);setNotice('客户信息已更新。');onChanged?.()}
  async function allocate(){setAllocationBusy(true);setNotice('');try{setAllocation(await readCrmDetails(apiClient,id,new AbortController().signal))}catch(error){setNotice(errorMessage(error))}finally{setAllocationBusy(false)}}
- const body=<><header className="service-workspace-head"><div><span className="service-eyebrow">客户详情</span><h2 id={`customer-workspace-${id}`}>{current?.name||name}</h2>{current&&<div className="service-identity-facts"><span>{customerTypes[current.customerType as keyof typeof customerTypes]||current.customerType}</span>{current.details.membershipTier&&<span>{String(current.details.membershipTier)}</span>}{current.details.phone&&<span>{String(current.details.phone)}</span>}</div>}</div><button className="button secondary" disabled={allocationBusy} onClick={close}>返回客户列表<Icon name="close" size={16}/></button></header>
+ const body=<><header className="service-workspace-head"><div><span className="service-eyebrow">客户详情</span><h2 id={`customer-workspace-${id}`}>{current?.name||name}</h2>{current&&<div className="service-identity-facts"><span>{customerTypes[current.customerType as keyof typeof customerTypes]||current.customerType}</span>{typeof current.details.isMember==='boolean'&&<span>{current.details.isMember?'会员':'非会员'}</span>}{current.details.phone&&<span>{String(current.details.phone)}</span>}</div>}</div><button className="button secondary" disabled={allocationBusy} onClick={close}>返回客户列表<Icon name="close" size={16}/></button></header>
  {openCustomers.length>1&&<nav className="service-customer-tabs" aria-label="已打开客户">{openCustomers.map(customer=><button key={customer.id} aria-current={customer.id===id?'page':undefined} onClick={()=>{if(customer.id!==id&&discard())onSelect?.(customer.id)}}>{customer.name}</button>)}</nav>}
  {accessDenied||context.error||profile.error?<><State error={accessDenied?'记录暂不可访问，分配或授权可能已调整，请重新加载客户。':context.error||profile.error}/><button className="button secondary" onClick={()=>{setAccessDenied(false);setEditor(null);setRevision(v=>v+1)}}>重新加载</button></>:!current||!grants?<State/>:<><div className="service-workspace-summary"><div className="service-summary-copy"><span>服务说明</span><p>{current.serviceInstruction||'—'}</p></div><div className="service-next-contact"><span>下次联系</span><p>{grants.nextContactAt?serviceTime(grants.nextContactAt):'暂无安排'}</p></div><div className="service-quick-actions"><button className="button primary" onClick={()=>setArranging(true)}>安排联系</button><button className="button secondary" onClick={()=>setEditingProfile(true)}>编辑资料</button>{grants.canAssignCustomer&&<button className="button secondary" disabled={allocationBusy} onClick={()=>void allocate()}>{current.ownerUserId?'调整分配与授权':'分配与授权'}</button>}</div></div>
  <div className={`service-workspace-main${focused?' service-workspace-focused':''}`}>{!focused&&<ServiceNavigation section={section} onSelect={navigate}/>}<div className="service-workspace-body">{notice&&<p role="status" className="service-notice">{notice}</p>}
@@ -62,12 +62,12 @@ function ProfileSection({profile}:{profile:ServiceProfile}) {
   if(profile.sourceCustomerId)basic.push(['来源客户编号',profile.sourceCustomerId])
   for(const [key,label]of Object.entries({contactName:'联系人',phone:'联系电话',email:'电子邮箱'}))if(Object.hasOwn(profile.details,key))basic.push([label,String(profile.details[key]||'—')])
   const member:[string,string][]=[]
-  for(const [key,label]of Object.entries({membershipNumber:'会员编号',membershipTier:'会员等级',membershipStatus:'会员状态',membershipExpiresOn:'会员到期日'}))if(Object.hasOwn(profile.details,key))member.push([label,key==='membershipStatus'?membershipStatuses[profile.details[key] as keyof typeof membershipStatuses]||String(profile.details[key]||'—'):String(profile.details[key]||'—')])
+  for(const [key,label]of Object.entries({membershipNumber:'会员编号',isMember:'是否为会员',membershipExpiresOn:'会员到期日'}))if(Object.hasOwn(profile.details,key) && (key==='isMember'||profile.details.isMember!==false))member.push([label,key==='isMember'?(profile.details[key]===true?'是':'否'):String(profile.details[key]||'—')])
   const legacy=(profile.details.mallRecords as Record<string,string>[]|undefined)?.[0]
   const summary:[string,string][]=[]
   for(const key of ['会员备注','会员权益已省金额','活动参与次数','未中奖次数'])if(legacy?.[key])summary.push([key,legacy[key]])
   function card(title:string,rows:[string,string][]){return <section className="service-profile-card"><h3>{title}</h3>{rows.length?<dl className="service-facts">{rows.map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>:<p className="service-card-description">暂未填写资料。</p>}</section>}
-  return <div className="service-profile-cards">{card('基本信息',basic)}{card('会员资格',member)}{summary.length>0&&card('商城资料摘要',summary)}</div>
+  return <div className="service-profile-cards">{card('基本信息',basic)}{card('会员详情',member)}{summary.length>0&&card('商城资料摘要',summary)}</div>
 }
 
 function OrdersSection({profile}:{profile:ServiceProfile}){

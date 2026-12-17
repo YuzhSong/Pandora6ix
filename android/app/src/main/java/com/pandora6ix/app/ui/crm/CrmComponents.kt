@@ -127,8 +127,8 @@ internal fun CustomerSummaryCard(customer: CustomerSummary, onClick: () -> Unit,
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(PandoraSpacing.space8)) {
                 Text(customer.name, style = PandoraTypography.titleSmall, fontWeight = FontWeight.SemiBold)
-                customer.membershipTier?.takeIf { it.isNotBlank() }?.let {
-                    PandoraStatusChip(it, StatusTone.INFO)
+                customer.isMember?.let {
+                    PandoraStatusChip(if(it) "会员" else "非会员", StatusTone.INFO)
                 }
             }
             Icon(Icons.AutoMirrored.Filled.ArrowForward, null, Modifier.size(PandoraDimensions.icon), tint = c.primary)
@@ -156,14 +156,14 @@ internal fun CustomerProfileHeader(profile: CustomerProfile) {
     PandoraPanel(Modifier.fillMaxWidth(), tone = PandoraPanelTone.White) {
         Column(verticalArrangement = Arrangement.spacedBy(PandoraSpacing.space12)) {
             Text(profile.name, style = PandoraTypography.titleLarge, color = c.textPrimary)
-            (profile.details["membershipTier"] as? JsonPrimitive)?.contentOrNull?.let { PandoraStatusChip(it, StatusTone.INFO) }
+            (profile.details["isMember"] as? JsonPrimitive)?.contentOrNull?.let { PandoraStatusChip(if(it=="true") "会员" else "非会员", StatusTone.INFO) }
             Row(horizontalArrangement = Arrangement.spacedBy(PandoraSpacing.space8), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.PersonOutline, null, Modifier.size(PandoraDimensions.iconSmall), tint = c.textSecondary)
                 Text(profile.ownerName?.let {"联系人：$it"} ?: "无联系人", style = PandoraTypography.bodyMedium, color = c.textSecondary)
             }
             profile.serviceInstruction?.takeIf { it.isNotBlank() }?.let {
                 PandoraDivider()
-                Text("服务说明", style = PandoraTypography.labelLarge, color = c.textPrimary)
+                Text("服务说明", style = PandoraTypography.caption, color = c.textSecondary)
                 Text(it, style = PandoraTypography.bodyLarge)
             }
         }
@@ -185,12 +185,12 @@ internal fun CrmStatePanel(message: String, loading: Boolean = false, onRetry: (
 }
 
 @Composable
-internal fun CrmPagination(page: Int, canPrevious: Boolean, canNext: Boolean, onPrevious: () -> Unit, onNext: () -> Unit) {
+internal fun CrmPagination(page: Int, canPrevious: Boolean, canNext: Boolean, onPrevious: () -> Unit, onNext: () -> Unit, totalPages: Int? = null) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(PandoraSpacing.space8), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(horizontalArrangement = Arrangement.spacedBy(PandoraSpacing.space12)) {
             CrmAction("上一页", onPrevious, Modifier.weight(1f), enabled = canPrevious)
             CrmAction("下一页", onNext, Modifier.weight(1f), enabled = canNext)
         }
-        Text("第 $page 页", style = PandoraTypography.caption, color = PandoraTheme.colors.textSecondary)
+        Text(if(totalPages!=null) "$page/$totalPages" else "第 $page 页", style = PandoraTypography.caption, color = PandoraTheme.colors.textSecondary)
     }
 }

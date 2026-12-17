@@ -116,7 +116,7 @@ public class CrmCustomerService {
     @Transactional
     public Map<String, Object> edit(IdentityService.Actor actor, String customerId, Contracts.CrmCustomerEdit command) {
         requireAccess(actor);
-        var details = normalizeDetails(command.details());
+        var details = command.details() == null ? null : normalizeDetails(command.details());
         var before = db.entity("crm_customer", actor.enterpriseId(), customerId);
         BusinessException.checkVersion(db.update(
                 "UPDATE crm_customer SET name=?,customer_type=?,version=version+1 WHERE enterprise_id=? AND id=? AND version=?",
@@ -197,24 +197,27 @@ public class CrmCustomerService {
         if (details == null) return;
         if (details.mallRecords() != null) db.update("UPDATE crm_customer SET mall_records=? WHERE enterprise_id=? AND id=?",
                 JSON.writeValueAsString(CustomerFieldGrants.records(details.mallRecords())), actor.enterpriseId(), customerId);
-        db.update("UPDATE crm_customer SET contact_name=?,phone=?,email=?,membership_number=?,membership_tier=?,membership_status=?,membership_expires_on=? WHERE enterprise_id=? AND id=?",
-                details.contactName(), details.phone(), details.email(), details.membershipNumber(), details.membershipTier(), details.membershipStatus(),
+        db.update("UPDATE crm_customer SET contact_name=?,phone=?,email=?,membership_number=?,is_member=?,membership_expires_on=? WHERE enterprise_id=? AND id=?",
+                details.contactName(), details.phone(), details.email(), details.membershipNumber(), details.isMember(),
                 details.membershipExpiresOn() == null ? null : LocalDate.parse(details.membershipExpiresOn()), actor.enterpriseId(), customerId);
     }
 
     private static Contracts.CrmProfileDetails normalizeDetails(Contracts.CrmProfileDetails details) {
-        if (details == null) return null;
+        if (details == null) throw BusinessException.invalid("请填写联系电话（11 位数字）。");
         String contact = clean(details.contactName()), phone = clean(details.phone()), email = clean(details.email());
         String member = clean(details.membershipNumber()), tier = clean(details.membershipTier());
         String status = clean(details.membershipStatus()), expiry = clean(details.membershipExpiresOn());
         if (contact.length() > 128 || member.length() > 128 || tier.length() > 128)
             throw BusinessException.invalid("联系人、会员编号和会员等级各最多 128 字符。");
-        if (!phone.isEmpty() && (!phone.matches("\\+?[0-9 ()-]{6,32}") || phone.replaceAll("[^0-9]", "").length() < 6))
-            throw BusinessException.invalid("联系电话格式不正确。");
+        if (!phone.matches("[0-9]{11}"))
+            throw BusinessException.invalid("联系电话须为 11 位数字。");
         if (!email.isEmpty() && (email.length() > 254 || !email.matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")))
             throw BusinessException.invalid("电子邮箱格式不正确。");
         if (!status.isEmpty() && !Set.of("ACTIVE", "EXPIRED", "SUSPENDED").contains(status))
             throw BusinessException.invalid("会员状态不正确。");
+        boolean isMember = details.isMember() != null ? details.isMember()
+                : !member.isEmpty() || !tier.isEmpty() || !status.isEmpty() || !expiry.isEmpty();
+        if (!isMember) { member = ""; expiry = ""; }
         if (!expiry.isEmpty()) {
             try {
                 if (!expiry.matches("(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}"))
@@ -225,7 +228,7 @@ public class CrmCustomerService {
             }
         }
         return new Contracts.CrmProfileDetails(nullable(contact), nullable(phone), nullable(email), nullable(member),
-                nullable(tier), nullable(status), nullable(expiry), CustomerFieldGrants.records(details.mallRecords()));
+                null, null, nullable(expiry), CustomerFieldGrants.records(details.mallRecords()), isMember);
     }
 
     private static String nullable(String value) {
@@ -309,8 +312,7 @@ public class CrmCustomerService {
         Set<String> owners = new TreeSet<>();
         if (selectedScope.equals("mine")) owners.add(actor.id());
         if (selectedScope.equals("subordinates")) owners.addAll(scopeService.managed(actor));
-        String rank = "CASE TRIM(c.membership_tier) WHEN '金卡' THEN 0 WHEN '银卡' THEN 1 WHEN '年卡' THEN 2 WHEN '演出年卡' THEN 3 ELSE 4 END";
-        if (!full) rank = "CASE WHEN CONCAT(',',COALESCE(c.granted_fields,''),',') LIKE '%,membershipTier,%' THEN ("+rank+") ELSE 4 END";
+        String rank = "0";
         String query = CUSTOMER_QUERY.replace("SELECT c.*,", "SELECT "+rank+" AS membership_rank,c.*,");
         List<Object> arguments = new ArrayList<>(List.of(actor.enterpriseId()));
         if (!full) query += " AND c.owner_expires_at>CURRENT_TIMESTAMP";
@@ -363,8 +365,13 @@ public class CrmCustomerService {
             arguments.add(pattern);
             scope += ":" + term;
         }
-        var result = Pages.sqlPage(db, query, arguments, cursor, limit, scope,
+        if (limit < 1 || limit > 100) throw BusinessException.invalid("limit must be between 1 and 100.");
+        int pageSize = Math.min(limit, 10);
+        long totalCount = ((Number) db.one("SELECT COUNT(*) AS total FROM (" + query + ") matched", arguments.toArray()).get("total")).longValue();
+        var result = Pages.sqlPage(db, query, arguments, cursor, pageSize, scope,
                 List.of("membership_rank", "name", "id"), false, row -> full ? view(row) : employeeView(row));
+        result.put("totalCount", totalCount);
+        result.put("totalPages", Math.max(1L, (totalCount + pageSize - 1) / pageSize));
         result.putAll(capabilities(actor));
         if (full) result.put("membershipTiers", db.rows("SELECT DISTINCT membership_tier FROM crm_customer WHERE enterprise_id=? AND membership_tier IS NOT NULL AND membership_tier<>'' ORDER BY membership_tier",actor.enterpriseId()).stream().map(row -> str(row,"membership_tier")).toList());
         return result;
@@ -380,7 +387,7 @@ public class CrmCustomerService {
         var result = view(row);
         result.put("details", fields("contactName", str(row, "contact_name"), "phone", str(row, "phone"),
                 "email", str(row, "email"), "membershipNumber", str(row, "membership_number"),
-                "membershipTier", str(row, "membership_tier"), "membershipStatus", str(row, "membership_status"),
+                "isMember", row.get("is_member"),
                 "membershipExpiresOn", str(row, "membership_expires_on")));
         var grants = str(row,"granted_fields");
         var visible = grants == null || grants.isBlank() ? List.<String>of() : Arrays.asList(grants.split(","));
@@ -406,7 +413,7 @@ public class CrmCustomerService {
 
     private static Map<String,Object> employeeView(Map<String,Object> row) {
         var result=fields("id",str(row,"id"),"name",str(row,"name"),"ownerUserId",str(row,"owner_user_id"),"ownerName",str(row,"owner_name"),"ownerExpiresAt",str(row,"owner_expires_at"),"serviceInstruction",str(row,"service_instruction"));
-        if (Arrays.asList(Optional.ofNullable(str(row,"granted_fields")).orElse("").split(",")).contains("membershipTier")) result.put("membershipTier",str(row,"membership_tier"));
+        if (Arrays.asList(Optional.ofNullable(str(row,"granted_fields")).orElse("").split(",")).contains("isMember")) result.put("isMember",row.get("is_member"));
         return result;
     }
 
@@ -421,7 +428,7 @@ public class CrmCustomerService {
                 "orgUnitId", str(row, "org_unit_id"),
                 "ownerUserId", str(row, "owner_user_id"), "ownerName", str(row, "owner_name"),
                 "ownerExpiresAt",str(row,"owner_expires_at"),
-                "membershipTier", str(row, "membership_tier"), "membershipExpiresOn", str(row, "membership_expires_on"),
+                "isMember", row.get("is_member"), "membershipExpiresOn", str(row, "membership_expires_on"),
                 "createdAt", ((OffsetDateTime) row.get("created_at")).toInstant().toString(), "version", number(row, "version"));
     }
 }

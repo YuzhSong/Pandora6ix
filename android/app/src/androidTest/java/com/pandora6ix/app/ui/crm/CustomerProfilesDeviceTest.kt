@@ -30,6 +30,33 @@ import org.junit.Test
 class CustomerProfilesDeviceTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun customerSearchRetainsTextAcrossLoadingAndResultChanges() {
+        val keyword=androidx.compose.runtime.mutableStateOf("")
+        val page=androidx.compose.runtime.mutableStateOf<com.pandora6ix.app.data.CustomerPage?>(null)
+        compose.setContent {
+            PandoraTheme {
+                CustomerDirectoryContent(
+                    CustomerDirectoryUiState(null,"mine",keyword.value,page.value,null,1),
+                    onBack={},onScope={},onKeyword={keyword.value=it},onRetry={},onCustomer={},onPrevious={},onNext={})
+            }
+        }
+        compose.onNode(hasSetTextAction()).performTextInput("@")
+        compose.runOnIdle { page.value=com.pandora6ix.app.data.CustomerPage(totalCount=0,totalPages=1) }
+        compose.onNode(hasSetTextAction()).performTextInput("客户")
+        compose.onNode(hasSetTextAction()).assertTextEquals("@客户").assertIsFocused()
+        compose.runOnIdle { page.value=null }
+        compose.onNode(hasSetTextAction()).performTextInput("甲")
+        compose.onNode(hasSetTextAction()).assertTextEquals("@客户甲").assertIsFocused()
+        compose.runOnIdle {
+            page.value=com.pandora6ix.app.data.CustomerPage(
+                List(10) { com.pandora6ix.app.data.CustomerSummary("customer-$it","客户$it") },
+                nextCursor="next",totalCount=151,totalPages=16)
+        }
+        compose.onNodeWithText("1/16").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("上一页").assertIsNotEnabled()
+        compose.onNodeWithText("下一页").assertIsEnabled()
+    }
+
     @Test fun unavailableCustomerListHasOpaqueBackgroundAndWorkingRetryAndBack() =
         checkUnavailablePage(null, "crm-list-error.png")
 

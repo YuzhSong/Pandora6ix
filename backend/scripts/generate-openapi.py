@@ -273,15 +273,15 @@ def read_schemas():
     customer = {"id": ID, "name": STRING, "customerType": {"type": "string", "enum": ["PERSONAL", "ENTERPRISE"]},
         "source": {"type": "string", "enum": ["MALL", "TICKETING", "OFFLINE", "OTHER"]},
         "sourceCustomerId": STRING, "createdAt": INSTANT, "version": INTEGER, "departmentId": nullable(ID), "orgUnitId": nullable(ID),
-        "ownerUserId": nullable(ID), "ownerName": nullable(STRING), "ownerExpiresAt": nullable(INSTANT), "membershipTier": nullable(STRING), "membershipExpiresOn": nullable(DATE)}
+        "ownerUserId": nullable(ID), "ownerName": nullable(STRING), "ownerExpiresAt": nullable(INSTANT), "isMember": nullable(BOOLEAN), "membershipExpiresOn": nullable(DATE)}
     schemas["CrmCustomer"] = obj(customer, customer)
     full_customer = obj({**customer, "details": ref("CrmProfileDetails"), "visibleFields": array(STRING), "serviceInstruction": nullable(STRING)}, (*customer, "details"))
     assigned_customer = obj({"id": ID, "name": STRING, "ownerUserId": nullable(ID), "ownerName": nullable(STRING), "ownerExpiresAt": nullable(INSTANT), "visibleFields": array(STRING), "serviceInstruction": nullable(STRING), "details": ref("CrmProfileDetails")}, ("id", "name", "details"))
     schemas["CrmCustomerDetail"] = {"anyOf": [full_customer, assigned_customer]}
-    assigned_summary = obj({"id": ID, "name": STRING, "ownerUserId": nullable(ID), "ownerName": nullable(STRING), "ownerExpiresAt": nullable(INSTANT), "membershipTier": nullable(STRING), "serviceInstruction": nullable(STRING)}, ("id", "name"))
+    assigned_summary = obj({"id": ID, "name": STRING, "ownerUserId": nullable(ID), "ownerName": nullable(STRING), "ownerExpiresAt": nullable(INSTANT), "isMember": nullable(BOOLEAN), "serviceInstruction": nullable(STRING)}, ("id", "name"))
     capabilities={"canAssignCustomer":BOOLEAN,"canViewAll":BOOLEAN,"canViewSubordinates":BOOLEAN}
     schemas["CustomerCapabilities"]=obj(capabilities,capabilities)
-    schemas["CrmCustomerPage"] = obj({"items": array({"anyOf": [ref("CrmCustomer"), assigned_summary]}), "nextCursor": nullable(STRING), **capabilities}, ("items", "nextCursor"))
+    schemas["CrmCustomerPage"] = obj({"totalCount": {"type":"integer","minimum":0}, "totalPages": {"type":"integer","minimum":1}, "items": array({"anyOf": [ref("CrmCustomer"), assigned_summary]}), "nextCursor": nullable(STRING), **capabilities}, ("items", "nextCursor", "totalCount", "totalPages"))
     contract = {"id": ID, "employeeUserId": nullable(ID), "employeeName": STRING, "title": STRING,
         "startDate": DATE, "endDate": DATE, "notes": nullable(STRING), "attachmentName": nullable(STRING),
         "signerName": nullable(STRING), "jobTitle": nullable(STRING), "duties": nullable(STRING),

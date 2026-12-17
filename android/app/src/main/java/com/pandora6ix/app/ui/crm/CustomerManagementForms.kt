@@ -8,6 +8,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import com.pandora6ix.app.data.*
 import com.pandora6ix.app.mock.DemoDate
 import com.pandora6ix.app.ui.calendar.DateWheelDialog
@@ -118,10 +120,27 @@ internal fun CustomerContactScreen(repository: CustomerRepository, tasks: TaskRe
     }
 }
 
-private val customerInputFields=listOf(
-    "contactName" to "客户联系姓名","phone" to "联系电话","email" to "电子邮箱",
-    "membershipNumber" to "会员编号","membershipTier" to "会员等级","membershipStatus" to "会员状态",
-    "membershipExpiresOn" to "会员到期日")
+private val customerContactFields=listOf(
+    "contactName" to "客户联系姓名","phone" to "联系电话","email" to "电子邮箱")
+
+internal fun customerContactError(field: String, value: String): String? {
+    val input=value.trim()
+    if(input.isEmpty()) return if(field=="phone") "请填写联系电话（11 位数字）" else null
+    return when {
+        field=="phone" && !Regex("[0-9]{11}").matches(input) -> "联系电话须为 11 位数字"
+        field=="email" && (input.length>254 || !Regex("[^@\\s]+@[^@\\s]+\\.[^@\\s]+$").matches(input)) -> "电子邮箱格式不正确，请输入如 name@example.com 的邮箱"
+        else -> null
+    }
+}
+
+internal fun customerMembershipDetails(values: Map<String,String>): JsonObject = buildJsonObject {
+    val isMember=values["isMember"]=="true"
+    put("isMember",isMember)
+    values.forEach { (key,value) ->
+        if(key in setOf("contactName","phone","email") || key in setOf("membershipNumber","membershipExpiresOn") && isMember)
+            if(value.isNotBlank()) put(key,value.trim())
+    }
+}
 private val mallInputFields=customerGrantOptions.filter { it.first.startsWith("mall:") }.map { it.first.removePrefix("mall:") }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -136,13 +155,16 @@ internal fun CustomerCreateScreen(repository:CustomerRepository,onBack:()->Unit,
     val mall=remember { mutableStateListOf<Map<String,String>>() }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    var submitted by remember { mutableStateOf(false) }
     val scope=rememberCoroutineScope()
     fun save() {
         if(busy)return
+        submitted=true
         if(name.isBlank()) {error="请填写客户名称";return}
+        customerContactFields.firstNotNullOfOrNull { (field,_) -> customerContactError(field,values[field].orEmpty()) }?.let { error=it;return }
         busy=true;error=null
         val details=buildJsonObject {
-            values.forEach { (key,value)->if(value.isNotBlank())put(key,value.trim()) }
+            customerMembershipDetails(values).forEach { (key,value)->put(key,value) }
             put("mallRecords",buildJsonArray { mall.forEach { row->add(buildJsonObject {row.forEach { (k,v)->if(v.isNotBlank())put(k,v.trim()) }}) } })
         }
         scope.launch {
@@ -170,6 +192,13 @@ internal fun CustomerCreateScreen(repository:CustomerRepository,onBack:()->Unit,
                         listOf("OFFLINE" to "线下","MALL" to "商城","TICKETING" to "票务","OTHER" to "其他").forEach { (key,label)->CrmChoice(label,source==key,{if(!busy)source=key}) }
                     }
                     PandoraTextField(sourceId,{sourceId=it},Modifier.fillMaxWidth(),label={Text("来源客户编号（选填）")},enabled=!busy)
+                    customerContactFields.forEach { (field,label) ->
+                        val issue=customerContactError(field,values[field].orEmpty())
+                        PandoraTextField(values[field].orEmpty(),{values[field]=it;error=null},Modifier.fillMaxWidth(),
+                            label={Text(if(field=="phone") "$label（必填）" else if(field=="email") "$label（选填）" else label)},singleLine=true,enabled=!busy,isError=issue!=null && (submitted || values[field].orEmpty().isNotEmpty()),
+                            supportingText=if(issue!=null && (submitted || values[field].orEmpty().isNotEmpty())) ({Text(issue)}) else null,
+                            keyboardOptions=KeyboardOptions(keyboardType=when(field) {"phone"->KeyboardType.Phone;"email"->KeyboardType.Email;else->KeyboardType.Text}))
+                    }
                 }
             }
             CustomerProfileInputs(values,busy)
@@ -189,21 +218,27 @@ private fun CustomerProfileInputs(values:MutableMap<String,String>,busy:Boolean)
     var choosingDate by remember { mutableStateOf(false) }
     PandoraPanel(Modifier.fillMaxWidth()) {
         Column(verticalArrangement=Arrangement.spacedBy(PandoraSpacing.space12)) {
-            Text("联系与会员信息",style=PandoraTypography.labelLarge)
-            customerInputFields.forEach { (field,label) ->
-                if(field=="membershipStatus") {
-                    Text(label,style=PandoraTypography.labelLarge)
-                    FlowRow(horizontalArrangement=Arrangement.spacedBy(PandoraSpacing.space8)) {
-                        listOf("" to "未设置","ACTIVE" to "有效","EXPIRED" to "已到期","SUSPENDED" to "暂停").forEach { (key,text)->
-                            CrmChoice(text,values[field].orEmpty()==key,{if(!busy)values[field]=key})
+            Text("会员详情",style=PandoraTypography.labelLarge)
+            Text("是否为会员",style=PandoraTypography.labelLarge)
+            FlowRow(horizontalArrangement=Arrangement.spacedBy(PandoraSpacing.space8)) {
+                listOf(false to "否",true to "是").forEach { (member,label) ->
+                    CrmChoice(label,(values["isMember"]=="true")==member,{
+                        if(!busy) {
+                            values["isMember"]=member.toString()
+                            if(!member) { values.remove("membershipNumber");values.remove("membershipExpiresOn");choosingDate=false }
                         }
-                    }
-                } else if(field=="membershipExpiresOn") {
+                    })
+                }
+            }
+
+            if(values["isMember"]=="true") {
+            PandoraTextField(values["membershipNumber"].orEmpty(),{values["membershipNumber"]=it},Modifier.fillMaxWidth(),label={Text("会员编号（选填）")},singleLine=true,enabled=!busy)
+                    val field="membershipExpiresOn"
                     CrmAction(
                         values[field]?.takeIf { it.isNotBlank() } ?: "选择会员到期日",
                         { if(!busy) choosingDate=true }, Modifier.fillMaxWidth(), enabled=!busy,
                     )
-                } else PandoraTextField(values[field].orEmpty(),{values[field]=it},Modifier.fillMaxWidth(),label={Text(label)},singleLine=true,enabled=!busy)
+                    if(!values[field].isNullOrBlank()) CrmAction("清空会员到期日",{values.remove(field)},Modifier.fillMaxWidth(),enabled=!busy)
             }
         }
     }

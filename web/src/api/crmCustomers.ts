@@ -13,6 +13,7 @@ interface CrmCustomer {
   departmentId?: string | null
   orgUnitId?: string | null
   ownerName?: string | null
+  isMember?: boolean | null
   membershipTier?: string | null
   membershipExpiresOn?: string | null
 }
@@ -20,6 +21,8 @@ interface CrmCustomer {
 interface CrmCustomerPage {
   items: CrmCustomer[]
   nextCursor: string | null
+  totalCount?: number
+  totalPages?: number
   membershipTiers?: string[]
 }
 
@@ -31,12 +34,11 @@ export const crmDetailFields = {
   phone: '联系电话',
   email: '电子邮箱',
   membershipNumber: '会员编号',
-  membershipTier: '会员等级',
-  membershipStatus: '会员状态',
+  isMember: '是否为会员',
   membershipExpiresOn: '会员到期日',
 } as const
 
-export type CrmDetails = Record<keyof typeof crmDetailFields, string | null>
+export type CrmDetails = Record<Exclude<keyof typeof crmDetailFields, 'isMember'>, string | null> & {isMember: boolean | null}
 export const unassignedCrmDepartment = 'unassigned'
 
 function record(value: unknown): value is Record<string, unknown> {
@@ -47,9 +49,12 @@ export function parseCrmCustomerPage(data: unknown): CrmCustomerPage {
   const invalid = () => new ApiError('客户档案格式不符合接口约定。', 200, 'INVALID_RESPONSE')
   if (!record(data) || !Array.isArray(data.items) ||
     (data.nextCursor !== null && (typeof data.nextCursor !== 'string' || !data.nextCursor))) throw invalid()
+  for (const key of ['totalCount','totalPages']) if (data[key] !== undefined &&
+    (typeof data[key] !== 'number' || !Number.isSafeInteger(data[key]) || data[key] < (key==='totalPages'?1:0))) throw invalid()
   const items = data.items.map((row: unknown): CrmCustomer => {
     if (!record(row)) throw invalid()
-    const { id, name, customerType, source, sourceCustomerId, createdAt, departmentId, orgUnitId, ownerName, membershipTier, membershipExpiresOn } = row
+    const { id, name, customerType, source, sourceCustomerId, createdAt, departmentId, orgUnitId, ownerName, isMember, membershipTier, membershipExpiresOn } = row
+    if (isMember != null && typeof isMember !== 'boolean') throw invalid()
     if ((membershipTier != null && typeof membershipTier !== 'string') || (membershipExpiresOn != null && typeof membershipExpiresOn !== 'string')) throw invalid()
     if (typeof id !== 'string' || !id || typeof name !== 'string' ||
       typeof customerType !== 'string' || !Object.hasOwn(customerTypes, customerType) ||
@@ -61,15 +66,15 @@ export function parseCrmCustomerPage(data: unknown): CrmCustomerPage {
     return { id, name, customerType: customerType as keyof typeof customerTypes, source: source as keyof typeof customerSources,
       sourceCustomerId, createdAt, ...(departmentId !== undefined ? { departmentId } : {}),
       ...(orgUnitId !== undefined ? { orgUnitId } : {}), ...(ownerName !== undefined ? { ownerName } : {}),
-      ...(membershipTier !== undefined ? {membershipTier} : {}), ...(membershipExpiresOn !== undefined ? {membershipExpiresOn} : {}) }
+      ...(isMember !== undefined ? {isMember} : {}), ...(membershipTier !== undefined ? {membershipTier} : {}), ...(membershipExpiresOn !== undefined ? {membershipExpiresOn} : {}) }
   })
   if (new Set(items.map(item => item.id)).size !== items.length) throw invalid()
   if (data.membershipTiers !== undefined && (!Array.isArray(data.membershipTiers) || data.membershipTiers.some(value=>typeof value !== 'string'))) throw invalid()
-  return { items, nextCursor: data.nextCursor, ...(data.membershipTiers !== undefined ? {membershipTiers: data.membershipTiers as string[]} : {}) }
+  return { items, nextCursor: data.nextCursor, ...(data.totalCount !== undefined ? {totalCount:data.totalCount as number} : {}), ...(data.totalPages !== undefined ? {totalPages:data.totalPages as number} : {}), ...(data.membershipTiers !== undefined ? {membershipTiers: data.membershipTiers as string[]} : {}) }
 }
 
 export async function readCrmCustomers(client: ReturnType<typeof createApiClient>, keyword: string, cursor: string | null, signal: AbortSignal, group?: string | { orgUnitId: string }, filters?: CustomerFilters) {
-  const params = new URLSearchParams({ limit: '20' })
+  const params = new URLSearchParams({ limit: '10' })
   if (keyword) params.set('keyword', keyword)
   if (cursor) params.set('cursor', cursor)
   if (filters) Object.entries(filters).forEach(([key,value])=>{if(value)params.set(key,value)})
@@ -106,7 +111,7 @@ export async function readCrmDetails(client: ReturnType<typeof createApiClient>,
   }
   const keys = Object.keys(crmDetailFields) as (keyof CrmDetails)[]
   const details = result.details
-  if (keys.some(key => details[key] != null && typeof details[key] !== 'string')) {
+  if (keys.some(key => details[key] != null && typeof details[key] !== (key==='isMember'?'boolean':'string'))) {
     throw new ApiError('客户详情格式不符合接口约定。', 200, 'INVALID_RESPONSE')
   }
   return { version, departmentId: departmentId ?? null, ownerUserId: ownerUserId ?? null, ownerName: ownerName ?? null,
