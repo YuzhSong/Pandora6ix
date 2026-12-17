@@ -103,8 +103,8 @@ fun CustomerProfilesScreen(repository: CustomerRepository, onBack: () -> Unit, i
         },
         onRetry = { cursor=null; backCursors=emptyList(); revision++ },
         onCustomer = { selected=it },
-        onPrevious = { cursor=backCursors.last(); backCursors=backCursors.dropLast(1) },
-        onNext = { backCursors=backCursors+listOf(cursor); cursor=page?.nextCursor },
+        onPrevious = { if(backCursors.isNotEmpty()) { cursor=backCursors.last(); backCursors=backCursors.dropLast(1) } },
+        onNext = { page?.nextCursor?.let { next -> backCursors=backCursors+listOf(cursor); cursor=next } },
         onCreate = if (caps?.canAssignCustomer == true) ({ creating = true }) else null,
         onAllocate = if (caps?.canAssignCustomer == true && taskRepo!=null) ({ allocationTarget=it }) else null,
     )
@@ -384,9 +384,9 @@ internal fun CustomerProfileFields(profile: CustomerProfile) {
     val basic=buildMap<String,JsonElement> {
         profile.customerType?.let { put("customerType",JsonPrimitive(it)) }
         profile.source?.let { put("source",JsonPrimitive(it)) }
-        profile.details.filterKeys { it!="mallRecords" && !it.startsWith("membership") }.forEach { (key,value)->put(key,value) }
+        profile.details.filterKeys { it!="mallRecords" && it!="isMember" && !it.startsWith("membership") }.forEach { (key,value)->put(key,value) }
     }
-    val membership=profile.details.filterKeys { it.startsWith("membership") }
+    val membership=profile.details.filterKeys { it=="isMember" || profile.details["isMember"]?.jsonPrimitive?.booleanOrNull!=false && it in setOf("membershipNumber","membershipExpiresOn") }
     Column(verticalArrangement=Arrangement.spacedBy(PandoraSpacing.space16)) {
         listOf("基本资料" to basic,"会员信息" to membership).forEach { (title,fields)->
             if(fields.isNotEmpty()) PandoraPanel(Modifier.fillMaxWidth(),tone=PandoraPanelTone.White) {
@@ -407,7 +407,7 @@ private fun CustomerValue(label: String, value: JsonElement) {
     if(value==JsonNull) return
     val raw=(value as? JsonPrimitive)?.contentOrNull ?: return
     if(label=="是否启用") { Text(if(raw=="true") "状态：可使用" else "状态：已停用",style=PandoraTypography.bodyMedium);return }
-    val display=if(label=="发生时间") beijingDateTimeLabel(raw) else mapOf("PERSONAL" to "个人","ENTERPRISE" to "企业","MALL" to "线上商城","TICKETING" to "票务","OFFLINE" to "线下活动","OTHER" to "其他","ACTIVE" to "有效","EXPIRED" to "已过期","SUSPENDED" to "已暂停","PHONE" to "电话","WECHAT" to "微信","IN_PERSON" to "当面沟通","EMAIL" to "邮件","VISIT" to "参访","SALON" to "沙龙","SERVICE" to "服务","BENEFIT" to "会员权益","COMPLETED" to "已完成","CANCELLED" to "已取消")[raw] ?: raw
+    val display=if(label=="是否为会员") { if(raw=="true") "是" else "否" } else if(label=="发生时间") beijingDateTimeLabel(raw) else mapOf("PERSONAL" to "个人","ENTERPRISE" to "企业","MALL" to "线上商城","TICKETING" to "票务","OFFLINE" to "线下活动","OTHER" to "其他","ACTIVE" to "有效","EXPIRED" to "已过期","SUSPENDED" to "已暂停","PHONE" to "电话","WECHAT" to "微信","IN_PERSON" to "当面沟通","EMAIL" to "邮件","VISIT" to "参访","SALON" to "沙龙","SERVICE" to "服务","BENEFIT" to "会员权益","COMPLETED" to "已完成","CANCELLED" to "已取消")[raw] ?: raw
     Column(verticalArrangement=Arrangement.spacedBy(PandoraSpacing.space4)) {
         Text(label,style=PandoraTypography.caption,color=PandoraTheme.colors.textSecondary)
         Text(display.ifBlank { "未填写" },style=PandoraTypography.bodyLarge,color=PandoraTheme.colors.textPrimary)
@@ -420,4 +420,4 @@ private fun beijingDateTimeLabel(raw: String): String = runCatching {
         .format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"))
 }.getOrDefault(raw)
 
-private val customerLabels=mapOf("contactName" to "联系人","phone" to "联系电话","email" to "邮箱","membershipNumber" to "会员编号","membershipTier" to "会员等级","membershipStatus" to "会员状态","membershipExpiresOn" to "会员到期日","customerType" to "客户类型","source" to "来源","occurredAt" to "发生时间","occurredOn" to "发生日期","createdAt" to "录入时间","executorName" to "执行人员","recorderName" to "录入人员","method" to "跟进方式","content" to "跟进内容","feedback" to "客户反馈","outcome" to "处理结果","nextContactAt" to "下次联系","activityType" to "活动类型","title" to "名称","note" to "说明","kind" to "类别","status" to "状态","result" to "服务结果","enabled" to "是否启用")
+private val customerLabels=mapOf("contactName" to "联系人","phone" to "联系电话","email" to "邮箱","membershipNumber" to "会员编号","isMember" to "是否为会员","membershipExpiresOn" to "会员到期日","customerType" to "客户类型","source" to "来源","occurredAt" to "发生时间","occurredOn" to "发生日期","createdAt" to "录入时间","executorName" to "执行人员","recorderName" to "录入人员","method" to "跟进方式","content" to "跟进内容","feedback" to "客户反馈","outcome" to "处理结果","nextContactAt" to "下次联系","activityType" to "活动类型","title" to "名称","note" to "说明","kind" to "类别","status" to "状态","result" to "服务结果","enabled" to "是否启用")

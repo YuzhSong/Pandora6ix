@@ -63,7 +63,11 @@ public final class Contracts {
             @Size(max = 128) String contactName, @Size(max = 33) String phone, @Size(max = 254) String email,
             @Size(max = 128) String membershipNumber, @Size(max = 128) String membershipTier,
             @Pattern(regexp = "ACTIVE|EXPIRED|SUSPENDED") String membershipStatus, @Size(max = 10) String membershipExpiresOn,
-            @Size(max = 100) List<java.util.Map<String,String>> mallRecords) {
+            @Size(max = 100) List<java.util.Map<String,String>> mallRecords, Boolean isMember) {
+        public CrmProfileDetails(String contactName, String phone, String email, String membershipNumber, String membershipTier,
+                String membershipStatus, String membershipExpiresOn, List<java.util.Map<String,String>> mallRecords) {
+            this(contactName, phone, email, membershipNumber, membershipTier, membershipStatus, membershipExpiresOn, mallRecords, null);
+        }
         public CrmProfileDetails(String contactName, String phone, String email, String membershipNumber, String membershipTier,
                 String membershipStatus, String membershipExpiresOn) {
             this(contactName, phone, email, membershipNumber, membershipTier, membershipStatus, membershipExpiresOn, null);

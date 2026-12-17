@@ -89,3 +89,15 @@ test('department results include only customers in the requested department', as
   assert.equal((await readCrmCustomers(client, '示例', null, signal, 'dept-a')).items[0].departmentId, 'dept-a')
   await assert.rejects(readCrmCustomers(client, '示例', null, signal, 'unassigned'), /部门分组/)
 })
+
+
+test('customer paging requests ten records and preserves validated totals', async () => {
+  const client=createApiClient({baseUrl:'/api/v1',fetcher:async input=>{
+    assert.equal(new URL(String(input),'http://localhost').searchParams.get('limit'),'10')
+    return Response.json({data:{items:[customer],nextCursor:null,totalCount:151,totalPages:16}})
+  }})
+  const page=await readCrmCustomers(client,'',null,new AbortController().signal)
+  assert.equal(page.totalCount,151);assert.equal(page.totalPages,16)
+  for(const totals of [{totalCount:-1},{totalPages:0},{totalPages:'16'}])
+    assert.throws(()=>parseCrmCustomerPage({items:[],nextCursor:null,...totals}))
+})

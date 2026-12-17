@@ -2,10 +2,10 @@ import { csvRows } from './csvRows.ts'
 import type { CsvRecord } from './csvRows.ts'
 
 const requiredHeaders = ['客户名称', '客户类型', '来源', '来源客户编号']
-export const customerImportHeaders = [...requiredHeaders, '联系人', '联系电话', '电子邮箱', '会员编号', '会员等级', '会员状态', '会员到期日']
+export const customerImportHeaders = [...requiredHeaders, '联系人', '联系电话', '电子邮箱', '会员编号', '是否为会员', '会员到期日']
 export const customerTypes = { PERSONAL: '个人', ENTERPRISE: '企业' } as const
 export const customerSources = { MALL: '线上商城', TICKETING: '票务', OFFLINE: '线下活动', OTHER: '其他' } as const
-export const membershipStatuses = { ACTIVE: '有效', EXPIRED: '已过期', SUSPENDED: '已暂停' } as const
+export const membershipStatuses = { true: '是', false: '否' } as const
 export const customerImportMaxBytes = 1_000_000
 export const customerImportMaxRows = 100
 
@@ -25,8 +25,7 @@ export interface CustomerProfileDetails {
   phone?: string
   email?: string
   membershipNumber?: string
-  membershipTier?: string
-  membershipStatus?: keyof typeof membershipStatuses
+  isMember?: boolean
   membershipExpiresOn?: string
 }
 
@@ -57,9 +56,9 @@ export function customerImportBlankRows() {
 
 export function previewDemoCustomers(): CustomerImportPreviewRow[] {
   const examples = [
-    ['【演示】商城会员小林', '个人', '线上商城', 'DEMO-MALL-001', '小林', '', 'mall@example.test', 'DEMO-MEMBER-001', '金卡会员', '有效', '2027-12-31'],
-    ['【演示】演出票务年卡会员小周', '个人', '票务', 'DEMO-TICKET-001', '小周', '', 'ticket@example.test', 'DEMO-ANNUAL-001', '演出年卡', '有效', '2027-06-30'],
-    ['【演示】星禾文化工作室', '企业', '线下活动', 'DEMO-SALON-001', '陈经理', '', 'salon@example.test', '', '', '', ''],
+    ['【演示】商城会员小林', '个人', '线上商城', 'DEMO-MALL-001', '小林', '13800000001', 'mall@example.test', 'DEMO-MEMBER-001', '是', '2027-12-31'],
+    ['【演示】演出票务年卡会员小周', '个人', '票务', 'DEMO-TICKET-001', '小周', '13800000002', 'ticket@example.test', 'DEMO-ANNUAL-001', '是', '2027-06-30'],
+    ['【演示】星禾文化工作室', '企业', '线下活动', 'DEMO-SALON-001', '陈经理', '13800000003', 'salon@example.test', '', '否', ''],
   ]
   return validateCustomerImportRows(examples.map((cells, index) => customerImportDraftRow(index + 2, cells)))
 }
@@ -98,7 +97,7 @@ export function validateCustomerImportRows(records: CustomerImportRecord[]): Cus
   return records.map(({ rowNumber, cells, columnMismatch, generatedSourceId, mallRecords }) => {
     const preview = { rowNumber, cells, columnMismatch, generatedSourceId, mallRecords }
     const trimmed = cells.map(cell => cell.trim())
-    const [name, type, sourceLabel, suppliedId, contactName, phone, email, membershipNumber, membershipTier, status, membershipExpiresOn] = trimmed
+    const [name, type, sourceLabel, suppliedId, contactName, phone, email, membershipNumber, memberChoice, membershipExpiresOn] = trimmed
     if (columnMismatch || (cells.length !== requiredHeaders.length && cells.length !== customerImportHeaders.length)) return { ...preview, error: '列数与模板表头不匹配。' }
     if (generatedSourceId && !trimmed.some(Boolean)) return preview
     if (!name || name.length > 128) return { ...preview, error: '客户名称须为 1–128 个字符。' }
@@ -108,12 +107,13 @@ export function validateCustomerImportRows(records: CustomerImportRecord[]): Cus
     if (!source) return { ...preview, error: '来源须为线上商城、票务、线下活动或其他。' }
     const sourceId = suppliedId || generatedSourceId || ''
     if (!/^[A-Za-z0-9._-]{1,128}$/.test(sourceId)) return { ...preview, error: '来源客户编号须包含 1–128 位字母、数字、点、横线或下划线。' }
-    if (contactName?.length > 128 || membershipNumber?.length > 128 || membershipTier?.length > 128) return { ...preview, error: '联系人、会员编号和会员等级各最多 128 字符。' }
-    if (phone && (!/^\+?[0-9 ()-]{6,32}$/.test(phone) || phone.replace(/\D/g, '').length < 6)) return { ...preview, error: '联系电话格式不正确。' }
+    if (contactName?.length > 128 || membershipNumber?.length > 128) return { ...preview, error: '联系人和会员编号各最多 128 字符。' }
+    if (!phone || !/^[0-9]{11}$/.test(phone)) return { ...preview, error: '联系电话须为 11 位数字。' }
     if (email && (email.length > 254 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))) return { ...preview, error: '电子邮箱格式不正确。' }
-    const membershipStatus = status ? optionCode(membershipStatuses, status) : undefined
-    if (status && !membershipStatus) return { ...preview, error: '会员状态须为有效、已过期或已暂停。' }
-    if (membershipExpiresOn && !isCustomerMembershipDate(membershipExpiresOn)) {
+    const choice = memberChoice ? optionCode(membershipStatuses, memberChoice) : undefined
+    if (memberChoice && !choice) return { ...preview, error: '是否为会员须为是或否。' }
+    const isMember = choice ? choice === 'true' : !!(membershipNumber || membershipExpiresOn)
+    if (isMember && membershipExpiresOn && !isCustomerMembershipDate(membershipExpiresOn)) {
       return { ...preview, error: '会员到期日无效，请重新选择或清空。' }
     }
     const sourceCustomerId = sourceId.toUpperCase()
@@ -121,9 +121,9 @@ export function validateCustomerImportRows(records: CustomerImportRecord[]): Cus
     if (seen.has(key)) return { ...preview, error: '该来源的客户编号在本批次中重复。' }
     seen.add(key)
     const details = { ...(mallRecords ? { mallRecords } : {}), contactName: contactName || undefined, phone: phone || undefined, email: email || undefined,
-      membershipNumber: membershipNumber || undefined, membershipTier: membershipTier || undefined, membershipStatus,
-      membershipExpiresOn: membershipExpiresOn || undefined }
+      membershipNumber: isMember ? membershipNumber || undefined : undefined, isMember,
+      membershipExpiresOn: isMember ? membershipExpiresOn || undefined : undefined }
     const command = { rowNumber, name, customerType, source, sourceCustomerId }
-    return { ...preview, command: Object.values(details).some(Boolean) ? { ...command, details } : command }
+    return { ...preview, command: Object.values(details).some(value => value !== undefined) ? { ...command, details } : command }
   })
 }

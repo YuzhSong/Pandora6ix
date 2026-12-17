@@ -24,7 +24,7 @@ export function CustomerOrderImport({profile,onSaved,onPending,onDirty}:{profile
   async function save(){
     if(pending.current||!confirmed||!preview?.added||blocked)return
     pending.current=true;setBusy(true);onPending(true);setError('')
-    const details=Object.fromEntries(['contactName','phone','email','membershipNumber','membershipTier','membershipStatus','membershipExpiresOn'].map(key=>[key,profile.details[key]??null]))
+    const details=Object.fromEntries(['contactName','phone','email','membershipNumber','isMember','membershipExpiresOn'].map(key=>[key,profile.details[key]??null]))
     try{await apiClient.request(servicePath(profile.id),{method:'PATCH',body:{expectedVersion:profile.version,name:profile.name,customerType:profile.customerType,details:{...details,mallRecords:preview.records}}});setGroups([]);setConfirmed(false);onSaved()}catch(reason){setError(`${errorMessage(reason)} 请重新加载客户，核对订单后再导入。`);setBlocked(true);notifyServiceAccessDenied(servicePath(profile.id),reason)}finally{pending.current=false;setBusy(false);onPending(false)}
   }
   return <section className="service-record-card"><div className="service-section-heading"><h4>追加商城购买记录</h4><button className="button secondary" disabled={busy||blocked} onClick={()=>input.current?.click()}>{busy?'正在处理…':'选择商城 CSV / Excel'}</button><input ref={input} hidden type="file" accept=".csv,.xlsx" onChange={event=>void read(event)}/></div>

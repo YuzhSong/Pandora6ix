@@ -69,18 +69,18 @@ function CustomerResults({ keyword, refreshKey, onChanged, initialSelected, filt
           <td><button type="button" className="text-button" onClick={() => open(item.id,item.name)}>{item.name}</button></td>
           <td><CustomerTag tone={item.customerType === 'PERSONAL' ? 'blue' : 'purple'}>{customerTypes[item.customerType]}</CustomerTag></td>
           <td><CustomerTag tone={{ MALL: 'teal', TICKETING: 'purple', OFFLINE: 'amber', OTHER: 'neutral' }[item.source]}>{customerSources[item.source]}</CustomerTag></td>
-          <td>{item.membershipTier ? <CustomerTag tone={/金/.test(item.membershipTier) ? 'amber' : /银/.test(item.membershipTier) ? 'slate' : /年/.test(item.membershipTier) ? 'purple' : 'blue'}>{item.membershipTier}</CustomerTag> : '—'}</td>
+          <td>{item.isMember===undefined?'—':<CustomerTag tone="blue">{item.isMember?'会员':'非会员'}</CustomerTag>}</td>
           <td>{item.membershipExpiresOn || '—'}</td>
           <td><CustomerTag tone={item.ownerName ? 'green' : 'neutral'}>{item.ownerName ? '已分配' : '未分配'}</CustomerTag></td>
           <td><button type="button" className="text-button" onClick={()=>open(item.id,item.name)} aria-label={`查看${item.name}详情`}>查看详情</button></td>
         </tr>)}</tbody>
       </table>
     </div>
-    {page && (page.items.length > 0 || cursors.length > 1) && <div className="table-footer">
+    {page && <div className="table-footer">
       <span role="status">本页 {page.items.length} 条</span>
       <div className="crm-customer-pagination" aria-label="客户档案分页">
         <button className="button secondary" type="button" disabled={cursors.length === 1} onClick={() => showPage(cursors.slice(0, -1))}>上一页</button>
-        <span>第 {cursors.length} 页</span>
+        <span>{cursors.length}/{page.totalPages ?? '—'}</span>
         <button className="button secondary" type="button" disabled={page.nextCursor === null || cursors.includes(page.nextCursor)} onClick={() => showPage([...cursors, page.nextCursor])}>下一页</button>
       </div>
     </div>}
@@ -104,12 +104,11 @@ export function CrmCustomersPage({ refreshKey, people, onViewed }: { refreshKey:
   const [adding, setAdding] = useState(false)
   const [notice, setNotice] = useState('')
   const [filters, setFilters] = useState<CustomerFilters>({...emptyCustomerFilters})
-  const [tierOptions, setTierOptions] = useState<string[]>([])
+  const [, setTierOptions] = useState<string[]>([])
   const queryRefresh = useMemo(() => ({ refreshKey, revision }), [refreshKey, revision])
   const columns: FilterColumn[] = [
         ['customerType','客户类型',[{value:'',label:'全部类型'},...Object.entries(customerTypes).map(([value,label])=>({value,label}))]],
         ['source','来源',[{value:'',label:'全部来源'},...Object.entries(customerSources).map(([value,label])=>({value,label}))]],
-        ['membershipTier','会员等级',[{value:'',label:'全部等级'},...Array.from(new Set([...tierOptions,...(filters.membershipTier ? [filters.membershipTier] : [])])).map(value=>({value,label:value}))]],
         ['membershipExpiry','会员到期日',[{value:'',label:'全部到期情况'},{value:'ACTIVE',label:'未到期'},{value:'EXPIRING',label:'30 天内到期'},{value:'EXPIRED',label:'已到期'},{value:'NONE',label:'未填写到期日'}]],
         ['assignment','服务分配',[{value:'',label:'全部分配情况'},{value:'ASSIGNED',label:'已分配'},{value:'UNASSIGNED',label:'未分配'}]],
       ]

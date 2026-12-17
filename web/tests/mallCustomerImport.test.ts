@@ -41,12 +41,12 @@ test('XLSX reader preserves text identifiers and ignores formatted empty rows', 
 
 test('teacher CSV supports the five retained fields without requiring technical source identifiers', async () => {
   const headers = [...mallHeaders,...retainedCustomerHeaders]
-  const values = [...row(2,'000009').values,'个人','线上商城','000123','金卡','member@example.test']
+  const values = [...row(2,'000009').values,'个人','线上商城','000123','是','member@example.test']
   const records = await readMallCsv(headers.join(',')+'\r\n'+values.join(','))
   const [preview] = validateCustomerImportRows(records)
   assert.equal(preview.error,undefined)
   assert.equal(preview.command?.details?.membershipNumber,'000123')
-  assert.equal(preview.command?.details?.membershipTier,'金卡')
+  assert.equal(preview.command?.details?.isMember,true)
   assert.equal(preview.command?.details?.email,'member@example.test')
   assert.equal(preview.command?.customerType,'PERSONAL')
   assert.equal(preview.command?.source,'MALL')

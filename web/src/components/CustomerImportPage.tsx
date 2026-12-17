@@ -32,7 +32,7 @@ export function CustomerImportPage({ onPendingChange }: { onPendingChange: (pend
   const locked=busy || reading || !!receipt || uncertain
   function editRow(rowNumber:number,column:number,value:string){
     if(locked)return
-    setRecords(previous=>previous.map(row=>row.rowNumber===rowNumber?{...row,columnMismatch:false,cells:row.cells.map((cell,index)=>index===column?value:cell)}:row))
+    setRecords(previous=>previous.map(row=>row.rowNumber===rowNumber?{...row,columnMismatch:false,cells:row.cells.map((cell,index)=>index===column?value:column===8 && value==='false' && (index===7||index===9)?'':cell)}:row))
     setServerErrors(previous=>{const next=new Map(previous);next.delete(rowNumber);return next});setError('')
   }
   function addRow(){if(locked||records.length>=customerImportMaxRows)return;setRecords(previous=>[...previous,customerImportDraftRow(Math.max(1,...previous.map(row=>row.rowNumber))+1)])}
@@ -69,12 +69,12 @@ export function CustomerImportPage({ onPendingChange }: { onPendingChange: (pend
       </div>
       {fileName && <p>{fileName} · {records.length} 位客户</p>}
       {reading && <p role="status">正在读取文件…</p>}{error && <p className="error-message" role="alert">{error}</p>}
-      <div className="customer-import-table customer-profile-entry" role="region" aria-label="批量填写客户资料" tabIndex={0}><table><thead><tr><th scope="col">行</th>{headers.map((label,index)=><th key={label} scope="col">{label}{index<3?' *':''}</th>)}<th scope="col">操作</th></tr></thead><tbody>
+      <div className="customer-import-table customer-profile-entry" role="region" aria-label="批量填写客户资料" tabIndex={0}><table><thead><tr><th scope="col">行</th>{headers.map((label,index)=><th key={label} scope="col">{label}{(index<3||index===5)?' *':''}</th>)}<th scope="col">操作</th></tr></thead><tbody>
         {rows.map((row,index)=><tr key={row.generatedSourceId}>
           <th scope="row">{index+1}</th>
-          {headers.map((label,column)=><td key={label} className={column===10?'customer-import-date':undefined}>
-            {column===1||column===2||column===9?<Select label={`第${index+1}行${label}`} value={row.cells[column]||''} disabled={locked} options={[...(column===9?[]:[{value:'',label:'请选择'}]),...Object.entries(column===1?customerTypes:column===2?customerSources:membershipStatuses).map(([value,label])=>({value,label}))]} onChange={value=>editRow(row.rowNumber,column,value)}/>
-              :column===10?<DateField label={`第${index+1}行${label}`} value={row.cells[column]||''} disabled={locked} onChange={value=>editRow(row.rowNumber,column,value)}/>
+          {headers.map((label,column)=><td key={label} className={column===9?'customer-import-date':undefined}>
+            {column===1||column===2||column===8?<Select label={`第${index+1}行${label}`} value={row.cells[column]||''} disabled={locked} options={[...(column===8?[]:[{value:'',label:'请选择'}]),...Object.entries(column===1?customerTypes:column===2?customerSources:membershipStatuses).map(([value,label])=>({value,label}))]} onChange={value=>editRow(row.rowNumber,column,value)}/>
+              :(column===7||column===9)&&(row.cells[8]==='false'||row.cells[8]==='否')?null:column===9?<DateField label={`第${index+1}行${label}`} value={row.cells[column]||''} disabled={locked} onChange={value=>editRow(row.rowNumber,column,value)}/>
               :<input aria-label={`第${index+1}行${label}`} aria-describedby={row.error||serverErrors.has(row.rowNumber)?`customer-row-error-${row.rowNumber}`:undefined} value={row.cells[column]||''} disabled={locked} maxLength={column===6?254:column===5?32:128} placeholder={column===3?'留空自动生成':undefined} onChange={event=>editRow(row.rowNumber,column,event.target.value)}/>}
           </td>)}
           <td><button className="text-button" type="button" disabled={locked} aria-label={`删除第${index+1}行客户`} onClick={()=>{setRecords(previous=>previous.filter(record=>record.rowNumber!==row.rowNumber));setServerErrors(previous=>{const next=new Map(previous);next.delete(row.rowNumber);return next})}}>删除</button>

@@ -16053,6 +16053,16 @@
                 "type": "null"
               }
             ]
+          },
+          "isMember": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false
@@ -21869,10 +21879,10 @@
               }
             ]
           },
-          "membershipTier": {
+          "isMember": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "boolean"
               },
               {
                 "type": "null"
@@ -21904,7 +21914,7 @@
           "ownerUserId",
           "ownerName",
           "ownerExpiresAt",
-          "membershipTier",
+          "isMember",
           "membershipExpiresOn"
         ]
       },
@@ -22001,10 +22011,10 @@
                   }
                 ]
               },
-              "membershipTier": {
+              "isMember": {
                 "anyOf": [
                   {
-                    "type": "string"
+                    "type": "boolean"
                   },
                   {
                     "type": "null"
@@ -22055,7 +22065,7 @@
               "ownerUserId",
               "ownerName",
               "ownerExpiresAt",
-              "membershipTier",
+              "isMember",
               "membershipExpiresOn",
               "details"
             ]
@@ -22152,6 +22162,14 @@
       "CrmCustomerPage": {
         "type": "object",
         "properties": {
+          "totalCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "totalPages": {
+            "type": "integer",
+            "minimum": 1
+          },
           "items": {
             "type": "array",
             "items": {
@@ -22201,10 +22219,10 @@
                         }
                       ]
                     },
-                    "membershipTier": {
+                    "isMember": {
                       "anyOf": [
                         {
-                          "type": "string"
+                          "type": "boolean"
                         },
                         {
                           "type": "null"
@@ -22252,7 +22270,9 @@
         },
         "required": [
           "items",
-          "nextCursor"
+          "nextCursor",
+          "totalCount",
+          "totalPages"
         ]
       },
       "EmploymentContractView": {

@@ -38,24 +38,11 @@ internal fun CustomerDirectoryContent(
         }
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(PandoraSpacing.space16),
             verticalArrangement = Arrangement.spacedBy(PandoraSpacing.space16)) {
-            item {
+            item(key = "customer-search") {
                 PandoraPanel(Modifier.fillMaxWidth(), tone = PandoraPanelTone.White) {
                     Column(verticalArrangement = Arrangement.spacedBy(PandoraSpacing.space16)) {
-                        MentionSearchField(state.keyword, onKeyword, "@ 检索客户", Modifier.fillMaxWidth()) { close ->
-                            when {
-                                state.error != null -> CrmStatePanel(state.error, onRetry = onRetry)
-                                state.page == null -> CrmStatePanel("正在加载客户…", loading = true)
-                                state.page.items.isEmpty() -> CrmStatePanel("无匹配客户")
-                                else -> state.page.items.forEach { customer ->
-                                    TextButton(onClick = { close(); onCustomer(customer.id) }, Modifier.fillMaxWidth()) {
-                                        Text(customer.name, Modifier.fillMaxWidth(), color = PandoraTheme.colors.textPrimary)
-                                    }
-                                }
-                            }
-                            if (state.page != null && (state.pageIndex > 1 || state.page.nextCursor != null)) {
-                                CrmPagination(state.pageIndex, state.pageIndex > 1, state.page.nextCursor != null, onPrevious, onNext)
-                            }
-                        }
+                        PandoraTextField(state.keyword, onKeyword, Modifier.fillMaxWidth(),
+                            placeholder = { Text("@ 检索客户") }, singleLine = true)
                         state.capabilities?.let { capabilities ->
                             Row(
                                 Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
@@ -92,8 +79,8 @@ internal fun CustomerDirectoryContent(
                     }
                 }
             }
-            if (state.page != null && (state.page.items.isNotEmpty() || state.pageIndex > 1)) item {
-                CrmPagination(state.pageIndex, state.pageIndex > 1, state.page.nextCursor != null, onPrevious, onNext)
+            if (state.page != null) item {
+                CrmPagination(state.pageIndex, state.pageIndex > 1, state.page.nextCursor != null, onPrevious, onNext, totalPages = state.page.totalPages)
             }
         }
     }
