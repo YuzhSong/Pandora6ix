@@ -178,6 +178,36 @@ class BusinessApiIntegrationTests {
         request("GET",path,employeeToken,null,404);request("GET",path,peerToken,null,200);
     }
 
+    @Test void webRelationshipsKeepManualInvitationsAndIndividualAwardsScoped() throws Exception {
+        String eventPath = "/admin/crm/internal-events";
+        String awardPath = "/admin/crm/member-awards";
+        var first = request("POST", "/crm/customers", founderToken, fields(
+                "name", "Art salon guest", "customerType", "PERSONAL", "source", "OTHER",
+                "sourceCustomerId", UUID.randomUUID().toString(), "details", fields("phone", "13800000000")), 201);
+        var second = request("POST", "/crm/customers", founderToken, fields(
+                "name", "Concert guest", "customerType", "PERSONAL", "source", "OTHER",
+                "sourceCustomerId", UUID.randomUUID().toString(), "details", fields("phone", "13800000001")), 201);
+        var event = fields("title", "Private studio visit", "eventDate", "2026-12-28",
+                "location", "Studio", "customerIds", List.of(first.get("id"), second.get("id")));
+        request("POST", eventPath, managerToken, event, 403);
+        request("POST", eventPath, founderToken, event, 201);
+        var filtered = items(request("GET", eventPath + "?keyword=Concert", founderToken, null, 200));
+        assertEquals(1, filtered.size());
+        assertEquals(2, ((List<?>) ((Map<?, ?>) filtered.getFirst()).get("guests")).size());
+        assertTrue(items(request("GET", eventPath + "?to=2026-12-27", founderToken, null, 200)).isEmpty());
+        assertEquals(1, items(request("GET", eventPath + "?from=2026-12-28&to=2026-12-28", founderToken, null, 200)).size());
+        request("GET", eventPath, employeeToken, null, 403);
+        var award = fields("customerId", first.get("id"), "month", "2026-12", "kind", "DRAW",
+                "title", "Fragrance box", "valueAmount", new java.math.BigDecimal("680.25"));
+        request("POST", awardPath, adminToken, award, 403);
+        request("POST", awardPath, founderToken, award, 201);
+        var awards = items(request("GET", awardPath + "?month=2026-12&kind=DRAW&customerId=" + first.get("id"), founderToken, null, 200));
+        assertEquals(1, awards.size());
+        assertEquals("Fragrance box", ((Map<?, ?>) awards.getFirst()).get("title"));
+        assertEquals(0, items(request("GET", awardPath + "?kind=GIFT&month=2026-12", founderToken, null, 200)).size());
+        request("GET", awardPath, managerToken, null, 403);
+    }
+
     @Test void personalDailyItemsPersistAndStayPrivateAcrossAccounts() throws Exception {
         String path = "/personal-daily-items";
         String id = UUID.randomUUID().toString();

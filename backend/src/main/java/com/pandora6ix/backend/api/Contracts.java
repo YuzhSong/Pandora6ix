@@ -13,6 +13,20 @@ import java.util.List;
 public final class Contracts {
     private Contracts() {}
 
+    public record CrmInternalEventCreate(@NotBlank @Size(max = 160) String title,
+                             @NotNull LocalDate eventDate,
+                             @NotBlank @Size(max = 160) String location,
+                             @Size(max = 2000) String note,
+                             @NotEmpty @Size(max = 100) List<@NotBlank @Size(max = 36) String> customerIds) {}
+
+    public record CrmMemberAwardCreate(@NotBlank @Size(max = 36) String customerId,
+                             @NotBlank String month,
+                             @NotBlank String kind,
+                             @NotBlank @Size(max = 160) String title,
+                             @NotNull @DecimalMin("0") @Digits(integer = 10, fraction = 2) java.math.BigDecimal valueAmount,
+                             @Size(max = 2000) String note) {}
+
+
     /** The owner is always taken from the bearer session, never from this command. */
     public record PersonalDailyItemInput(
             @NotBlank @Size(max = 36) String id, @NotNull LocalDate date,
