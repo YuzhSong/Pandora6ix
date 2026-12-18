@@ -5,14 +5,21 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.window.Dialog
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import com.pandora6ix.app.data.*
 import com.pandora6ix.app.mock.DemoDate
 import com.pandora6ix.app.ui.calendar.DateWheelDialog
+import com.pandora6ix.app.ui.calendar.TimeWheelDialog
 import com.pandora6ix.app.ui.components.*
 import com.pandora6ix.app.ui.theme.*
 import kotlinx.coroutines.CancellationException
@@ -20,6 +27,7 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.json.*
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.LocalDateTime
 import java.util.UUID
 
 internal fun contactExpiry(date: LocalDate, timezone: String?): String =
@@ -45,7 +53,7 @@ internal fun CustomerContactRoute(repository:CustomerRepository,tasks:TaskReposi
     } else {
         BackHandler(onBack=onBack)
         Column(Modifier.fillMaxSize().background(PandoraTheme.colors.appBackground)) {
-            PandoraTopBar("分配客户",onBack=onBack)
+            PandoraTopBar("分配联系人",onBack=onBack)
             Box(Modifier.padding(PandoraSpacing.space16)) {
                 CrmStatePanel(error ?: "正在加载客户资料…",loading=error==null,onRetry=if(error==null)null else ({retry++}))
             }
@@ -53,41 +61,63 @@ internal fun CustomerContactRoute(repository:CustomerRepository,tasks:TaskReposi
     }
 }
 
+internal fun contactExpiryDate(raw: String?, timezone: String?): LocalDate? = raw?.let {
+    runCatching {
+        java.time.OffsetDateTime.parse(it).atZoneSameInstant(ZoneId.of(timezone ?: "Asia/Shanghai")).toLocalDate()
+    }.getOrNull()
+}
+
 @Composable
 internal fun CustomerContactScreen(repository: CustomerRepository, tasks: TaskRepository, profile: CustomerProfile,
     timezone: String?, onBack: () -> Unit, onSaved: () -> Unit) {
-    var draft by remember(profile.id) { mutableStateOf(CustomerTaskAssignmentDto(profile.id,profile.version,
-        profile.ownerUserId.orEmpty(),profile.visibleFields,profile.serviceInstruction)) }
+    var drafts by remember(profile.id) { mutableStateOf<List<ContactDraft>>(emptyList()) }
+    var expectedVersion by remember(profile.id) { mutableLongStateOf(profile.version) }
     var people by remember { mutableStateOf<List<RecipientDto>>(emptyList()) }
     var retry by remember { mutableIntStateOf(0) }
     var loadError by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(true) }
-    var date by remember { mutableStateOf(profile.ownerExpiresAt?.let { runCatching {
-        java.time.OffsetDateTime.parse(it).atZoneSameInstant(ZoneId.of(timezone ?: "Asia/Shanghai")).toLocalDate()
-    }.getOrNull() }) }
-    var choosingDate by remember { mutableStateOf(false) }
-    var fieldsOpen by remember { mutableStateOf(true) }
+    var choosingDateFor by remember { mutableStateOf<String?>(null) }
+    var fieldsOpenFor by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val scope=rememberCoroutineScope()
-    LaunchedEffect(tasks,retry) {
+    LaunchedEffect(repository,profile.id,profile.version,retry) {
         loading=true;loadError=null
-        try { people=tasks.recipientCandidates().items.filter { it.businessRank in 1..3 } }
-        catch(cancelled:CancellationException) { throw cancelled }
-        catch(failure:Exception) { loadError=(failure as? ApiException)?.friendlyMessage() ?: "加载员工失败" }
+        try {
+            val view=repository.contacts(profile.id)
+            expectedVersion=view.version
+            drafts=view.items.map { entry -> ContactDraft(entry.userId,entry.visibleFields.toSet(),
+                entry.serviceInstruction,contactExpiryDate(entry.ownerExpiresAt,timezone)) }
+            people=tasks.recipientCandidates().items.filter { it.businessRank in 1..3 }
+        } catch(cancelled:CancellationException) { throw cancelled }
+        catch(failure:Exception) { loadError=(failure as? ApiException)?.friendlyMessage() ?: "加载联系人失败" }
         finally { loading=false }
+    }
+    fun updateDraft(userId: String, change: (ContactDraft) -> ContactDraft) {
+        drafts=drafts.map { if(it.userId==userId) change(it) else it }
+    }
+    fun toggleEmployee(employee: RecipientDto) {
+        error=null
+        drafts=if(drafts.any { it.userId==employee.id }) drafts.filter { it.userId!=employee.id }
+        else drafts+ContactDraft(employee.id,emptySet(),"",null)
     }
     fun save(revoke:Boolean) {
         if(busy)return
-        val selectedDate=date
-        if(!revoke && (draft.ownerUserId.isBlank() || selectedDate==null)) { error="请选择联系人和有效期";return }
-        val expiry=if(revoke) null else contactExpiry(selectedDate!!,timezone)
-        if(expiry!=null && !java.time.Instant.parse(expiry).isAfter(java.time.Instant.now())) { error="请选择未来的有效期";return }
+        val current=drafts
+        if(!revoke && current.isEmpty()) { error="请选择至少一位联系人";return }
+        if(!revoke && current.any { it.serviceInstruction.isBlank() }) { error="请为每位联系人填写服务说明";return }
+        if(!revoke && current.any { it.expiresOn==null }) { error="请选择每位联系人的有效期";return }
+        val entries=if(revoke) emptyList() else current.map { draft ->
+            val expiry=contactExpiry(draft.expiresOn!!,timezone)
+            if(!java.time.Instant.parse(expiry).isAfter(java.time.Instant.now())) {
+                error="请选择未来的有效期";return
+            }
+            CrmContactEntryDto(draft.userId,draft.visibleFields.toList(),draft.serviceInstruction.trim(),expiry)
+        }
         busy=true;error=null
         scope.launch {
             try {
-                repository.assign(profile.id,CustomerContactCommand(profile.version,if(revoke)null else draft.ownerUserId,
-                    if(revoke)emptyList() else draft.visibleFields,if(revoke)null else draft.serviceInstruction,expiry))
+                repository.changeContacts(profile.id,CustomerContactsCommand(expectedVersion,entries))
                 onSaved()
             } catch(cancelled:CancellationException) { throw cancelled }
             catch(failure:Exception) { error=(failure as? ApiException)?.friendlyMessage() ?: "保存失败，请刷新后重试" }
@@ -102,20 +132,49 @@ internal fun CustomerContactScreen(repository: CustomerRepository, tasks: TaskRe
             PandoraPanel(Modifier.fillMaxWidth()) {
                 Column(verticalArrangement=Arrangement.spacedBy(PandoraSpacing.space12)) {
                     Text(profile.name,style=PandoraTypography.titleSmall)
-                    Text("有效期至",style=PandoraTypography.labelLarge)
-                    CrmAction(date?.toString() ?: "选择有效期",{choosingDate=true},Modifier.fillMaxWidth(),enabled=!busy)
-                    CustomerAssignmentEditor(draft,people,fieldsOpen,{fieldsOpen=!fieldsOpen},{if(!busy)draft=it},loading,loadError,{retry++})
+                    Text("已选联系人（${drafts.size}）",style=PandoraTypography.labelLarge)
+                    CustomerContactsOwnerGroups(drafts,people,loading,loadError,{retry++},{if(!busy)toggleEmployee(it)})
+                }
+            }
+            drafts.forEach { draft ->
+                val name=people.firstOrNull { it.id==draft.userId }?.displayName ?: draft.userId.takeLast(4)
+                key(draft.userId) {
+                    PandoraPanel(Modifier.fillMaxWidth()) {
+                        Column(verticalArrangement=Arrangement.spacedBy(PandoraSpacing.space12)) {
+                            Text(name,style=PandoraTypography.titleSmall)
+                            Text("服务说明",style=PandoraTypography.labelLarge)
+                            PandoraTextField(draft.serviceInstruction,{value->updateDraft(draft.userId){it.copy(serviceInstruction=value)}},
+                                Modifier.fillMaxWidth().semantics { contentDescription = "服务说明" },minLines=2,enabled=!busy)
+                            val issue=if(draft.serviceInstruction.isBlank())"服务说明为必填项" else null
+                            if(issue!=null) Text(issue,color=PandoraTheme.colors.error,style=PandoraTypography.bodyMedium)
+                            CrmAction(draft.expiresOn?.toString() ?: "选择有效期",{choosingDateFor=draft.userId},
+                                Modifier.fillMaxWidth(),enabled=!busy)
+                            CrmAction("可见信息（已选 ${draft.visibleFields.size} 项）",
+                                {fieldsOpenFor=if(fieldsOpenFor==draft.userId)null else draft.userId},
+                                Modifier.fillMaxWidth(),
+                                if(fieldsOpenFor==draft.userId) Icons.Default.ExpandLess else Icons.Default.ExpandMore,enabled=!busy)
+                            if(fieldsOpenFor==draft.userId) customerGrantSections.forEach { (title,options) ->
+                                Text(title,style=PandoraTypography.labelLarge,color=PandoraTheme.colors.textPrimary)
+                                options.forEach { (field,label)->CrmSelectionRow(label,field in draft.visibleFields,radio=false){
+                                    updateDraft(draft.userId){d->d.copy(visibleFields=if(field in d.visibleFields)d.visibleFields-field else d.visibleFields+field)}
+                                } }
+                            }
+                        }
+                    }
                 }
             }
             error?.let { Text(it,color=PandoraTheme.colors.error,style=PandoraTypography.bodyMedium) }
-            CrmAction(if(busy)"正在保存…" else "保存分配",{save(false)},Modifier.fillMaxWidth(),primary=true,enabled=!busy && !loading && loadError==null)
-            if(profile.ownerUserId!=null) CrmAction("撤销分配",{save(true)},Modifier.fillMaxWidth(),destructive=true,enabled=!busy)
+            CrmAction(if(busy)"正在保存…" else "保存分配",{save(false)},Modifier.fillMaxWidth(),primary=true,
+                enabled=!busy && !loading && loadError==null)
+            if(drafts.isNotEmpty()) CrmAction("撤销全部分配",{save(true)},Modifier.fillMaxWidth(),destructive=true,enabled=!busy)
         }
     }
-    if(choosingDate) {
-        val current=date ?: LocalDate.now(ZoneId.of(timezone ?: "Asia/Shanghai"))
-        DateWheelDialog(DemoDate(current.year,current.monthValue,current.dayOfMonth),{choosingDate=false},{chosen ->
-            date=LocalDate.of(chosen.year,chosen.month,chosen.day);choosingDate=false
+    choosingDateFor?.let { userId ->
+        val current=drafts.firstOrNull { it.userId==userId }?.expiresOn
+            ?: LocalDate.now(ZoneId.of(timezone ?: "Asia/Shanghai"))
+        DateWheelDialog(DemoDate(current.year,current.monthValue,current.dayOfMonth),{choosingDateFor=null},{chosen ->
+            updateDraft(userId){it.copy(expiresOn=LocalDate.of(chosen.year,chosen.month,chosen.day))}
+            choosingDateFor=null
         })
     }
 }
@@ -141,7 +200,12 @@ internal fun customerMembershipDetails(values: Map<String,String>): JsonObject =
             if(value.isNotBlank()) put(key,value.trim())
     }
 }
-private val mallInputFields=customerGrantOptions.filter { it.first.startsWith("mall:") }.map { it.first.removePrefix("mall:") }
+/** 商城订单的 13 个字段（授权键仍覆盖全部 mall 白名单，但订单录入只展示这 13 项）。 */
+internal val mallInputFields = listOf("订单编号", "收货人", "手机号", "收货地址", "交易单号", "快递公司",
+    "快递单号", "商品信息", "订单金额", "实付金额", "订单状态", "下单时间", "支付状态")
+
+/** 会员详情扩展的 4 个字段，按后端契约落在 mall_records 的中文键上。 */
+internal val membershipExtraFields = listOf("会员备注", "会员权益已省金额", "活动参与次数", "未中奖次数")
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -149,9 +213,11 @@ internal fun CustomerCreateScreen(repository:CustomerRepository,onBack:()->Unit,
     var name by remember { mutableStateOf("") }
     var type by remember { mutableStateOf("PERSONAL") }
     var source by remember { mutableStateOf("OFFLINE") }
+    var sourceDetail by remember { mutableStateOf("") }
     var sourceId by remember { mutableStateOf("") }
     val generatedId=remember { UUID.randomUUID().toString() }
     val values=remember { mutableStateMapOf<String,String>() }
+    val memberExtras=remember { mutableStateMapOf<String,String>() }
     val mall=remember { mutableStateListOf<Map<String,String>>() }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -162,10 +228,16 @@ internal fun CustomerCreateScreen(repository:CustomerRepository,onBack:()->Unit,
         submitted=true
         if(name.isBlank()) {error="请填写客户名称";return}
         customerContactFields.firstNotNullOfOrNull { (field,_) -> customerContactError(field,values[field].orEmpty()) }?.let { error=it;return }
+        if(source=="OTHER" && sourceDetail.isBlank()) {error="请填写具体来源";return}
         busy=true;error=null
         val details=buildJsonObject {
             customerMembershipDetails(values).forEach { (key,value)->put(key,value) }
-            put("mallRecords",buildJsonArray { mall.forEach { row->add(buildJsonObject {row.forEach { (k,v)->if(v.isNotBlank())put(k,v.trim()) }}) } })
+            if(source=="OTHER") put("sourceDetail",sourceDetail.trim())
+            put("mallRecords",buildJsonArray {
+                val extras=if(values["isMember"]=="true") memberExtras.filterValues { it.isNotBlank() } else emptyMap()
+                if(extras.isNotEmpty()) add(buildJsonObject { extras.forEach { (k,v)->put(k,v.trim()) } })
+                mall.forEach { row->add(buildJsonObject {row.forEach { (k,v)->if(v.isNotBlank())put(k,v.trim()) }}) }
+            })
         }
         scope.launch {
             try { onSaved(repository.create(CustomerCreateCommand(name.trim(),type,source,sourceId.trim().ifBlank {generatedId},details)).id) }
@@ -191,6 +263,8 @@ internal fun CustomerCreateScreen(repository:CustomerRepository,onBack:()->Unit,
                     FlowRow(horizontalArrangement=Arrangement.spacedBy(PandoraSpacing.space8)) {
                         listOf("OFFLINE" to "线下","MALL" to "商城","TICKETING" to "票务","OTHER" to "其他").forEach { (key,label)->CrmChoice(label,source==key,{if(!busy)source=key}) }
                     }
+                    if(source=="OTHER") PandoraTextField(sourceDetail,{sourceDetail=it;error=null},Modifier.fillMaxWidth(),
+                        label={Text("具体来源（必填）")},singleLine=true,enabled=!busy,isError=submitted && sourceDetail.isBlank())
                     PandoraTextField(sourceId,{sourceId=it},Modifier.fillMaxWidth(),label={Text("来源客户编号（选填）")},enabled=!busy)
                     customerContactFields.forEach { (field,label) ->
                         val issue=customerContactError(field,values[field].orEmpty())
@@ -201,7 +275,7 @@ internal fun CustomerCreateScreen(repository:CustomerRepository,onBack:()->Unit,
                     }
                 }
             }
-            CustomerProfileInputs(values,busy)
+            CustomerProfileInputs(values,memberExtras,busy)
             mall.forEachIndexed { index,row ->
                 key(index) { CustomerMallInputs(index,row,busy,{field,value->mall[index]=row+(field to value)},{mall.removeAt(index)}) }
             }
@@ -214,7 +288,7 @@ internal fun CustomerCreateScreen(repository:CustomerRepository,onBack:()->Unit,
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun CustomerProfileInputs(values:MutableMap<String,String>,busy:Boolean) {
+private fun CustomerProfileInputs(values:MutableMap<String,String>,memberExtras:MutableMap<String,String>,busy:Boolean) {
     var choosingDate by remember { mutableStateOf(false) }
     PandoraPanel(Modifier.fillMaxWidth()) {
         Column(verticalArrangement=Arrangement.spacedBy(PandoraSpacing.space12)) {
@@ -232,13 +306,17 @@ private fun CustomerProfileInputs(values:MutableMap<String,String>,busy:Boolean)
             }
 
             if(values["isMember"]=="true") {
-            PandoraTextField(values["membershipNumber"].orEmpty(),{values["membershipNumber"]=it},Modifier.fillMaxWidth(),label={Text("会员编号（选填）")},singleLine=true,enabled=!busy)
                     val field="membershipExpiresOn"
                     CrmAction(
                         values[field]?.takeIf { it.isNotBlank() } ?: "选择会员到期日",
                         { if(!busy) choosingDate=true }, Modifier.fillMaxWidth(), enabled=!busy,
                     )
                     if(!values[field].isNullOrBlank()) CrmAction("清空会员到期日",{values.remove(field)},Modifier.fillMaxWidth(),enabled=!busy)
+                    PandoraTextField(values["membershipNumber"].orEmpty(),{values["membershipNumber"]=it},Modifier.fillMaxWidth(),label={Text("会员编号（选填）")},singleLine=true,enabled=!busy)
+                    membershipExtraFields.forEach { field ->
+                        PandoraTextField(memberExtras[field].orEmpty(),{memberExtras[field]=it},Modifier.fillMaxWidth(),
+                            label={Text("$field（选填）")},singleLine=true,enabled=!busy)
+                    }
             }
         }
     }
@@ -259,5 +337,135 @@ private fun CustomerMallInputs(index:Int,row:Map<String,String>,busy:Boolean,onV
             mallInputFields.forEach { field->PandoraTextField(row[field].orEmpty(),{onValue(field,it)},Modifier.fillMaxWidth(),label={Text(field)},enabled=!busy) }
             CrmAction("移除此条信息",onRemove,Modifier.fillMaxWidth(),destructive=true,enabled=!busy)
         }
+    }
+}
+
+internal val followupMethodOptions = listOf("PHONE" to "电话", "WECHAT" to "微信", "IN_PERSON" to "当面沟通",
+    "EMAIL" to "邮件", "OTHER" to "其他")
+internal val activityTypeOptions = listOf("VISIT" to "参访", "SALON" to "沙龙", "SERVICE" to "服务", "OTHER" to "其他")
+
+/** 业务时区下的日期+时间转 ISO instant（后端 CrmFollowupCreate.occurredAt 契约）。 */
+internal fun recordInstant(date: LocalDate, time: String, timezone: String?): String = runCatching {
+    LocalDateTime.parse("${date.toString()}T${time.ifBlank { "00:00" }}")
+        .atZone(ZoneId.of(timezone ?: "Asia/Shanghai")).toInstant().toString()
+}.getOrNull() ?: ""
+
+/** 跟进校验：下次联系时间必须晚于发生时间（与 Web validateTimes 一致）。 */
+internal fun followupValidationError(occurredAt: String, nextContactAt: String): String? {
+    val occurred = runCatching { java.time.Instant.parse(occurredAt) }.getOrNull()
+        ?: return "请选择有效的发生时间"
+    if (nextContactAt.isBlank()) return null
+    val next = runCatching { java.time.Instant.parse(nextContactAt) }.getOrNull()
+        ?: return "下次联系时间无效"
+    if (!next.isAfter(occurred)) return "下次联系时间必须晚于发生时间"
+    return null
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun CustomerRecordCreateDialog(repository: CustomerRepository, customerId: String, kind: String,
+    timezone: String?, onClose: () -> Unit, onSaved: () -> Unit) {
+    var occurredDate by remember { mutableStateOf(LocalDate.now(ZoneId.of(timezone ?: "Asia/Shanghai"))) }
+    var occurredTime by remember { mutableStateOf("09:00") }
+    var method by remember { mutableStateOf("PHONE") }
+    var methodDetail by remember { mutableStateOf("") }
+    var activityType by remember { mutableStateOf("VISIT") }
+    var typeDetail by remember { mutableStateOf("") }
+    var content by remember { mutableStateOf("") }
+    var title by remember { mutableStateOf("") }
+    var feedback by remember { mutableStateOf("") }
+    var outcome by remember { mutableStateOf("") }
+    var note by remember { mutableStateOf("") }
+    var choosingDate by remember { mutableStateOf(false) }
+    var choosingTime by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+    val isFollowup = kind == "followups"
+    fun save() {
+        if (busy) return
+        val occurredAt = recordInstant(occurredDate, occurredTime, timezone)
+        if (isFollowup) {
+            if (method == "OTHER" && methodDetail.isBlank()) { error = "请填写具体跟进方式"; return }
+            if (content.isBlank()) { error = "请填写跟进内容"; return }
+        } else {
+            if (activityType == "OTHER" && typeDetail.isBlank()) { error = "请填写具体活动方式"; return }
+            if (title.isBlank()) { error = "请填写活动名称"; return }
+        }
+        busy = true; error = null
+        val requestId = UUID.randomUUID().toString()
+        scope.launch {
+            try {
+                if (isFollowup) {
+                    // 选择“其他”时直接用具体跟进方式作为跟进方式保存。
+                    val submittedMethod = if (method == "OTHER") methodDetail.trim() else method
+                    repository.createFollowup(customerId, CustomerFollowupCommand(
+                        requestId, occurredAt, submittedMethod, content.trim(),
+                        feedback.takeIf { it.isNotBlank() }?.trim(), outcome.takeIf { it.isNotBlank() }?.trim()))
+                } else {
+                    // 选择“其他”时直接用具体活动方式作为活动类型保存。
+                    val submittedType = if (activityType == "OTHER") typeDetail.trim() else activityType
+                    repository.createActivity(customerId, CustomerActivityCommand(
+                        submittedType, title.trim(), occurredDate.toString(), note.takeIf { it.isNotBlank() }?.trim()))
+                }
+                onSaved()
+            } catch (cancelled: CancellationException) { throw cancelled }
+            catch (failure: Exception) {
+                error = (failure as? ApiException)?.friendlyMessage() ?: "保存失败，请稍后重试"
+            } finally { busy = false }
+        }
+    }
+    Dialog(onDismissRequest = { if (!busy) onClose() }) {
+        PandoraPanel(Modifier.fillMaxWidth(), tone = PandoraPanelTone.White) {
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(PandoraSpacing.space16),
+                verticalArrangement = Arrangement.spacedBy(PandoraSpacing.space12)) {
+                Text(if (isFollowup) "新增跟进记录" else "新增活动记录", style = PandoraTypography.titleSmall)
+                Text("发生时间", style = PandoraTypography.labelLarge)
+                Column(verticalArrangement = Arrangement.spacedBy(PandoraSpacing.space8)) {
+                    CrmAction("日期：$occurredDate", { choosingDate = true }, Modifier.fillMaxWidth(), enabled = !busy)
+                    CrmAction("时间：$occurredTime", { choosingTime = true }, Modifier.fillMaxWidth(), enabled = !busy)
+                }
+                if (isFollowup) {
+                    Text("跟进方式", style = PandoraTypography.labelLarge)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(PandoraSpacing.space8),
+                        verticalArrangement = Arrangement.spacedBy(PandoraSpacing.space8)) {
+                        followupMethodOptions.forEach { (key, label) -> CrmChoice(label, method == key, { method = key }) }
+                    }
+                    if (method == "OTHER") PandoraTextField(methodDetail, { methodDetail = it }, Modifier.fillMaxWidth(),
+                        label = { Text("具体跟进方式（必填）") }, singleLine = true, enabled = !busy)
+                    PandoraTextField(content, { content = it }, Modifier.fillMaxWidth(), label = { Text("跟进内容（必填）") }, minLines = 2, enabled = !busy)
+                    PandoraTextField(feedback, { feedback = it }, Modifier.fillMaxWidth(), label = { Text("客户反馈（选填）") }, minLines = 2, enabled = !busy)
+                    PandoraTextField(outcome, { outcome = it }, Modifier.fillMaxWidth(), label = { Text("处理结果（选填）") }, minLines = 2, enabled = !busy)
+                } else {
+                    Text("活动类型", style = PandoraTypography.labelLarge)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(PandoraSpacing.space8),
+                        verticalArrangement = Arrangement.spacedBy(PandoraSpacing.space8)) {
+                        activityTypeOptions.forEach { (key, label) -> CrmChoice(label, activityType == key, { activityType = key }) }
+                    }
+                    if (activityType == "OTHER") PandoraTextField(typeDetail, { typeDetail = it }, Modifier.fillMaxWidth(),
+                        label = { Text("具体活动方式（必填）") }, singleLine = true, enabled = !busy)
+                    PandoraTextField(title, { title = it }, Modifier.fillMaxWidth(), label = { Text("活动名称（必填）") }, singleLine = true, enabled = !busy)
+                    PandoraTextField(note, { note = it }, Modifier.fillMaxWidth(), label = { Text("活动说明（选填）") }, minLines = 2, enabled = !busy)
+                }
+                error?.let { Text(it, color = PandoraTheme.colors.error, style = PandoraTypography.bodyMedium) }
+                Row(horizontalArrangement = Arrangement.spacedBy(PandoraSpacing.space8)) {
+                    CrmAction("取消", onClose, Modifier.weight(1f), enabled = !busy)
+                    CrmAction(if (busy) "正在保存…" else "保存记录", { save() }, Modifier.weight(1f), primary = true, enabled = !busy)
+                }
+            }
+        }
+    }
+    if (choosingDate) DateWheelDialog(
+        DemoDate(occurredDate.year, occurredDate.monthValue, occurredDate.dayOfMonth), { choosingDate = false }, { chosen ->
+            occurredDate = LocalDate.of(chosen.year, chosen.month, chosen.day)
+            choosingDate = false
+        })
+    if (choosingTime) {
+        val parts = occurredTime.split(":")
+        val initialMinute = (parts.getOrNull(0)?.toIntOrNull() ?: 0) * 60 + (parts.getOrNull(1)?.toIntOrNull() ?: 0)
+        TimeWheelDialog(initialMinute, { choosingTime = false }, { minute ->
+            occurredTime = "%02d:%02d".format(minute / 60, minute % 60)
+            choosingTime = false
+        })
     }
 }

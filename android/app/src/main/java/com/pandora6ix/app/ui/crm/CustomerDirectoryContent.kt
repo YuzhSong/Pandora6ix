@@ -68,7 +68,7 @@ internal fun CustomerDirectoryContent(
                 else -> {
                     item {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            CrmSectionTitle("客户列表")
+                            CrmSectionTitle("联系安排")
                             Spacer(Modifier.weight(1f))
                             Text("本页 ${state.page.items.size} 位", style = PandoraTypography.caption, color = PandoraTheme.colors.textSecondary)
                         }

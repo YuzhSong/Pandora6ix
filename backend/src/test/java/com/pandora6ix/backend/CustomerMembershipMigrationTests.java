@@ -18,7 +18,7 @@ class CustomerMembershipMigrationTests {
         db.update("UPDATE crm_customer SET membership_tier='Gold',granted_fields='membershipTier,membershipStatus' WHERE id='tier'");
         db.update("UPDATE crm_customer SET membership_expires_on=DATE '2020-01-01' WHERE id='expiry'");
         var flyway=Flyway.configure().dataSource(source).locations("classpath:db/migration","classpath:db/app").load();
-        assertEquals(1,flyway.migrate().migrationsExecuted);
+        assertEquals(3,flyway.migrate().migrationsExecuted);
         assertEquals(true,db.queryForObject("SELECT is_member FROM crm_customer WHERE id='tier'",Boolean.class));
         assertEquals(true,db.queryForObject("SELECT is_member FROM crm_customer WHERE id='expiry'",Boolean.class));
         assertEquals(false,db.queryForObject("SELECT is_member FROM crm_customer WHERE id='empty'",Boolean.class));

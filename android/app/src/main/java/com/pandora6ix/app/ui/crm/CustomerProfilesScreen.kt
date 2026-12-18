@@ -16,6 +16,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -63,7 +64,8 @@ fun CustomerProfilesScreen(repository: CustomerRepository, onBack: () -> Unit, i
             val capabilities = repository.capabilities()
             caps = capabilities
             val scopes = customerScopes(capabilities)
-            if (scopes.none { it.first == ownership }) {
+            // 员工账号无范围 tab：ownership 留空，后端按 mine 返回其跟进的客户。
+            if (scopes.isNotEmpty() && scopes.none { it.first == ownership }) {
                 ownership = scopes.first().first; cursor = null; backCursors = emptyList()
             } else page = repository.list(ownership, cursor, search.orEmpty())
         } catch (cancelled: CancellationException) { throw cancelled }
@@ -124,6 +126,7 @@ private fun CustomerDetails(repository: CustomerRepository, id: String, onBack: 
     var allocating by rememberSaveable { mutableStateOf(false) }
     var timelineType by rememberSaveable { mutableStateOf("") }
     var event by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var creatingRecord by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(repository, id, section, cursor, revision, allocating, timelineType) {
         if(allocating)return@LaunchedEffect
         profile=null; records=null; error=null
@@ -132,7 +135,7 @@ private fun CustomerDetails(repository: CustomerRepository, id: String, onBack: 
             full=capabilities.canViewAll
             canAssign=capabilities.canAssignCustomer
             val current=repository.profile(id)
-            if (section == "timeline" && timelineTypes(current, full).none { it.first == timelineType }) {
+            if (section == "profile" && timelineTypes(current, full).none { it.first == timelineType }) {
                 timelineType = ""
                 cursor = null
                 back = emptyList()
@@ -140,8 +143,8 @@ private fun CustomerDetails(repository: CustomerRepository, id: String, onBack: 
             }
             profile=current
             records = when (section) {
-                "profile", "orders" -> null
-                "timeline" -> repository.timeline(id, timelineType, cursor)
+                "profile" -> repository.timeline(id, timelineType, cursor)
+                "orders" -> null
                 else -> repository.records(id, section, cursor)
             }
         } catch (cancelled: CancellationException) { throw cancelled }
@@ -169,9 +172,15 @@ private fun CustomerDetails(repository: CustomerRepository, id: String, onBack: 
         timelineType = timelineType,
         onTimelineType = { if (it != timelineType) { timelineType = it; cursor = null; back = emptyList() } },
         onEvent = { type, recordId -> event = type to recordId },
+        onCreateRecord = if (!full && id.isNotBlank()) ({ creatingRecord = it }) else null,
     )
     event?.let { (type, recordId) ->
         CustomerTimelineDetail(repository, id, type, recordId) { event = null }
+    }
+    creatingRecord?.let { kind ->
+        CustomerRecordCreateDialog(repository, id, kind, businessTimezone, { creatingRecord = null }) {
+            creatingRecord = null; onRetry()
+        }
     }
 }
 
@@ -184,12 +193,11 @@ internal data class CustomerDetailUiState(
 internal fun CustomerDetailContent(state:CustomerDetailUiState,onBack:()->Unit,onRetry:()->Unit,
     onSection:(String)->Unit,onPrevious:()->Unit,onNext:()->Unit,
     timelineType: String = "", onTimelineType: (String) -> Unit = {}, onEvent: ((String, String) -> Unit)? = null,
-    onAllocate:(()->Unit)?=null) {
+    onAllocate:(()->Unit)?=null, onCreateRecord: ((String) -> Unit)? = null) {
     val sectionScroll = rememberScrollState()
     Column(Modifier.fillMaxSize().background(PandoraTheme.colors.appBackground)) {
-        PandoraTopBar("客户", onBack = onBack) {
-            if (onAllocate != null) CrmAction("分配联系人", onAllocate)
-        }
+        // 右上角不再提供“分配联系人”，分配统一从列表卡片“联系人：XXX”进入。
+        PandoraTopBar("客户", onBack = onBack)
         val failure=state.error
         if(failure!=null) {
             Box(Modifier.padding(PandoraSpacing.space16)) { CrmStatePanel(failure,onRetry=onRetry) }
@@ -197,7 +205,7 @@ internal fun CustomerDetailContent(state:CustomerDetailUiState,onBack:()->Unit,o
             val current=state.profile
             if(current==null) Box(Modifier.padding(PandoraSpacing.space16)) { CrmStatePanel("正在加载客户资料…",loading=true) }
             else CustomerDetailLoaded(state,current,onSection,onPrevious,onNext,timelineType,onTimelineType,onEvent,
-                sectionScroll)
+                sectionScroll,onCreateRecord)
         }
     }
 }
@@ -206,7 +214,7 @@ internal fun CustomerDetailContent(state:CustomerDetailUiState,onBack:()->Unit,o
 private fun ColumnScope.CustomerDetailLoaded(state:CustomerDetailUiState,current:CustomerProfile,
     onSection:(String)->Unit,onPrevious:()->Unit,onNext:()->Unit,
     timelineType: String, onTimelineType: (String) -> Unit, onEvent: ((String, String) -> Unit)?,
-    sectionScroll: ScrollState) {
+    sectionScroll: ScrollState, onCreateRecord: ((String) -> Unit)? = null) {
     Row(
         Modifier.fillMaxWidth().horizontalScroll(sectionScroll)
             .padding(horizontal = PandoraSpacing.space16, vertical = PandoraSpacing.space4),
@@ -219,13 +227,27 @@ private fun ColumnScope.CustomerDetailLoaded(state:CustomerDetailUiState,current
     LazyColumn(Modifier.weight(1f),contentPadding=PaddingValues(PandoraSpacing.space16),
         verticalArrangement=Arrangement.spacedBy(PandoraSpacing.space12)) {
         item { CustomerProfileHeader(current) }
-        if (state.section == "timeline") {
-            item { CrmTimelineFilterSelector(timelineTypes(current, state.fullAccess), timelineType, onTimelineType) }
-        }
         when(state.section) {
-            "profile"->item { CustomerProfileFields(current) }
+            "profile" -> {
+                item { CustomerProfileFields(current) }
+                item { CrmTimelineFilterSelector(timelineTypes(current, state.fullAccess), timelineType, onTimelineType) }
+                customerRecordItems(state.records, "timeline", state.pageIndex, onSection, onPrevious, onNext, onEvent)
+            }
             "orders"->customerOrderItems(current)
-            else->customerRecordItems(state.records,state.section,state.pageIndex,onSection,onPrevious,onNext,onEvent)
+            // 保留 timeline 分区渲染以兼容既有设备测试；时间轴 tab 已从分区列表移除。
+            "timeline" -> {
+                item { CrmTimelineFilterSelector(timelineTypes(current, state.fullAccess), timelineType, onTimelineType) }
+                customerRecordItems(state.records, "timeline", state.pageIndex, onSection, onPrevious, onNext, onEvent)
+            }
+            else -> {
+                if (onCreateRecord != null && (state.section == "followups" || state.section == "activities")) {
+                    item {
+                        CrmAction(if (state.section == "followups") "新增跟进记录" else "新增活动记录",
+                            { onCreateRecord(state.section) }, Modifier.fillMaxWidth(), primary = true)
+                    }
+                }
+                customerRecordItems(state.records,state.section,state.pageIndex,onSection,onPrevious,onNext,onEvent)
+            }
         }
     }
 }
@@ -233,8 +255,7 @@ private fun ColumnScope.CustomerDetailLoaded(state:CustomerDetailUiState,current
 private fun customerDetailSections(profile:CustomerProfile,full:Boolean):List<Pair<String,String>> = buildList {
     add("profile" to "客户资料")
     if(profile.details.containsKey("mallRecords")) add("orders" to "订单消费")
-    add("timeline" to "时间轴")
-    for(section in listOf("followups" to "跟进记录","activities" to "活动记录","entitlements" to "会员权益")) {
+    for(section in listOf("followups" to "跟进记录","activities" to "活动记录")) {
         if(full || "records:"+section.first in profile.visibleFields) add(section)
     }
 }
@@ -262,7 +283,7 @@ private fun timelineTypes(profile: CustomerProfile, full: Boolean): List<Pair<St
         "FOLLOWUP" to "records:followups", "ACTIVITY" to "records:activities",
         "SERVICE" to "records:entitlements", "ORDER" to "mall:下单时间",
     )
-    return timelineLabels.filterKeys { it.isEmpty() || full || grants[it] in profile.visibleFields }.toList()
+    return timelineLabels.filterKeys { key -> key != "SERVICE" && (key.isEmpty() || full || grants[key] in profile.visibleFields) }.toList()
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -328,7 +349,7 @@ private fun CustomerTimelineDetail(
     Dialog(onDismissRequest = onClose) {
         PandoraPanel(Modifier.fillMaxWidth(), tone = PandoraPanelTone.White) {
             LazyColumn(
-                Modifier.fillMaxHeight(0.7f),
+                Modifier.heightIn(max = 560.dp),
                 verticalArrangement = Arrangement.spacedBy(PandoraSpacing.space12),
             ) {
                 item { CrmSectionTitle("${timelineLabels[type]}详情") }
@@ -389,10 +410,14 @@ internal fun CustomerProfileFields(profile: CustomerProfile) {
     val membership=profile.details.filterKeys { it=="isMember" || profile.details["isMember"]?.jsonPrimitive?.booleanOrNull!=false && it in setOf("membershipNumber","membershipExpiresOn") }
     Column(verticalArrangement=Arrangement.spacedBy(PandoraSpacing.space16)) {
         listOf("基本资料" to basic,"会员信息" to membership).forEach { (title,fields)->
-            if(fields.isNotEmpty()) PandoraPanel(Modifier.fillMaxWidth(),tone=PandoraPanelTone.White) {
+            // 只保留可显示的字段，避免空字段留下多余的横线。
+            val visibleFields=fields.entries.filter { (_,value)->
+                value!=JsonNull && (value as? JsonPrimitive)?.contentOrNull?.isNotBlank()==true
+            }
+            if(visibleFields.isNotEmpty()) PandoraPanel(Modifier.fillMaxWidth(),tone=PandoraPanelTone.White) {
                 Column(verticalArrangement=Arrangement.spacedBy(PandoraSpacing.space12)) {
                     CrmSectionTitle(title)
-                    fields.entries.forEachIndexed { index, (key,value)->
+                    visibleFields.forEachIndexed { index, (key,value)->
                         if(index>0) PandoraDivider()
                         CustomerValue(customerLabels[key] ?: key,value)
                     }
@@ -407,17 +432,19 @@ private fun CustomerValue(label: String, value: JsonElement) {
     if(value==JsonNull) return
     val raw=(value as? JsonPrimitive)?.contentOrNull ?: return
     if(label=="是否启用") { Text(if(raw=="true") "状态：可使用" else "状态：已停用",style=PandoraTypography.bodyMedium);return }
-    val display=if(label=="是否为会员") { if(raw=="true") "是" else "否" } else if(label=="发生时间") beijingDateTimeLabel(raw) else mapOf("PERSONAL" to "个人","ENTERPRISE" to "企业","MALL" to "线上商城","TICKETING" to "票务","OFFLINE" to "线下活动","OTHER" to "其他","ACTIVE" to "有效","EXPIRED" to "已过期","SUSPENDED" to "已暂停","PHONE" to "电话","WECHAT" to "微信","IN_PERSON" to "当面沟通","EMAIL" to "邮件","VISIT" to "参访","SALON" to "沙龙","SERVICE" to "服务","BENEFIT" to "会员权益","COMPLETED" to "已完成","CANCELLED" to "已取消")[raw] ?: raw
+    val display=if(label=="是否为会员") { if(raw=="true") "是" else "否" } else if(label in dateTimeLabels) beijingDateTimeLabel(raw) else mapOf("PERSONAL" to "个人","ENTERPRISE" to "企业","MALL" to "线上商城","TICKETING" to "票务","OFFLINE" to "线下活动","OTHER" to "其他","ACTIVE" to "有效","EXPIRED" to "已过期","SUSPENDED" to "已暂停","PHONE" to "电话","WECHAT" to "微信","IN_PERSON" to "当面沟通","EMAIL" to "邮件","VISIT" to "参访","SALON" to "沙龙","SERVICE" to "服务","BENEFIT" to "会员权益","COMPLETED" to "已完成","CANCELLED" to "已取消")[raw] ?: raw
     Column(verticalArrangement=Arrangement.spacedBy(PandoraSpacing.space4)) {
         Text(label,style=PandoraTypography.caption,color=PandoraTheme.colors.textSecondary)
         Text(display.ifBlank { "未填写" },style=PandoraTypography.bodyLarge,color=PandoraTheme.colors.textPrimary)
     }
 }
 
-private fun beijingDateTimeLabel(raw: String): String = runCatching {
+private val dateTimeLabels = setOf("发生时间", "录入时间", "下次联系")
+
+internal fun beijingDateTimeLabel(raw: String): String = runCatching {
     java.time.OffsetDateTime.parse(raw.trim().replace(' ', 'T'))
         .atZoneSameInstant(java.time.ZoneId.of("Asia/Shanghai"))
-        .format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"))
+        .format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"))
 }.getOrDefault(raw)
 
 private val customerLabels=mapOf("contactName" to "联系人","phone" to "联系电话","email" to "邮箱","membershipNumber" to "会员编号","isMember" to "是否为会员","membershipExpiresOn" to "会员到期日","customerType" to "客户类型","source" to "来源","occurredAt" to "发生时间","occurredOn" to "发生日期","createdAt" to "录入时间","executorName" to "执行人员","recorderName" to "录入人员","method" to "跟进方式","content" to "跟进内容","feedback" to "客户反馈","outcome" to "处理结果","nextContactAt" to "下次联系","activityType" to "活动类型","title" to "名称","note" to "说明","kind" to "类别","status" to "状态","result" to "服务结果","enabled" to "是否启用")

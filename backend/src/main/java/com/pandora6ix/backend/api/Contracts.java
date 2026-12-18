@@ -47,6 +47,13 @@ public final class Contracts {
         }
     }
 
+    public record CrmContactEntry(@NotBlank @Size(min = 1, max = 36) String userId,
+            @Size(max = 40) List<String> visibleFields, @NotBlank @Size(max = 2000) String serviceInstruction,
+            @NotNull java.time.OffsetDateTime ownerExpiresAt) {}
+
+    public record CrmCustomerContactsCommand(@NotNull @Min(0) Long expectedVersion,
+            @NotNull @Size(max = 50) List<@Valid CrmContactEntry> contacts) {}
+
     public record EmploymentContract(@Size(max = 36) String employeeUserId,
             @NotBlank @Size(max = 128) String title, @NotNull LocalDate startDate, @NotNull LocalDate endDate,
             @Size(max = 2000) String notes, @Min(0) Long version,
@@ -63,10 +70,15 @@ public final class Contracts {
             @Size(max = 128) String contactName, @Size(max = 33) String phone, @Size(max = 254) String email,
             @Size(max = 128) String membershipNumber, @Size(max = 128) String membershipTier,
             @Pattern(regexp = "ACTIVE|EXPIRED|SUSPENDED") String membershipStatus, @Size(max = 10) String membershipExpiresOn,
-            @Size(max = 100) List<java.util.Map<String,String>> mallRecords, Boolean isMember) {
+            @Size(max = 100) List<java.util.Map<String,String>> mallRecords, Boolean isMember,
+            @Size(max = 256) String sourceDetail) {
         public CrmProfileDetails(String contactName, String phone, String email, String membershipNumber, String membershipTier,
                 String membershipStatus, String membershipExpiresOn, List<java.util.Map<String,String>> mallRecords) {
-            this(contactName, phone, email, membershipNumber, membershipTier, membershipStatus, membershipExpiresOn, mallRecords, null);
+            this(contactName, phone, email, membershipNumber, membershipTier, membershipStatus, membershipExpiresOn, mallRecords, null, null);
+        }
+        public CrmProfileDetails(String contactName, String phone, String email, String membershipNumber, String membershipTier,
+                String membershipStatus, String membershipExpiresOn, List<java.util.Map<String,String>> mallRecords, Boolean isMember) {
+            this(contactName, phone, email, membershipNumber, membershipTier, membershipStatus, membershipExpiresOn, mallRecords, isMember, null);
         }
         public CrmProfileDetails(String contactName, String phone, String email, String membershipNumber, String membershipTier,
                 String membershipStatus, String membershipExpiresOn) {
@@ -75,7 +87,7 @@ public final class Contracts {
     }
 
     public record CrmActivityCreate(
-            @NotBlank @Pattern(regexp = "VISIT|SALON|SERVICE|OTHER") String activityType,
+            @NotBlank @Size(max = 64) String activityType,
             @NotBlank @Size(max = 128) String title,
             @NotNull LocalDate occurredOn,
             @Size(max = 2000) String note, @Size(max = 36) String executorUserId) {
@@ -85,7 +97,7 @@ public final class Contracts {
     public record CrmFollowupCreate(
             @NotBlank @Pattern(regexp = "[a-fA-F0-9-]{36}") String requestId,
             @NotNull java.time.OffsetDateTime occurredAt,
-            @NotBlank @Pattern(regexp = "PHONE|WECHAT|IN_PERSON|EMAIL|OTHER") String method,
+            @NotBlank @Size(max = 64) String method,
             @NotBlank @Size(max = 2000) String content,
             @Size(max = 2000) String feedback, @Size(max = 2000) String outcome,
             java.time.OffsetDateTime nextContactAt,

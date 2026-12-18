@@ -73,6 +73,16 @@ public class CrmCustomerController {
         return customers.changeOwner(identity.current(), id, command);
     }
 
+    @GetMapping("/crm/customers/{id}/contacts")
+    public Object contacts(@PathVariable String id) {
+        return customers.contacts(identity.current(), id);
+    }
+
+    @PatchMapping("/crm/customers/{id}/contacts")
+    public Object changeContacts(@PathVariable String id, @Valid @RequestBody Contracts.CrmCustomerContactsCommand command) {
+        return customers.changeContacts(identity.current(), id, command);
+    }
+
     @GetMapping("/crm/customers/{id}/activities")
     public Object activities(@PathVariable String id, @RequestParam(required = false) String cursor,
             @RequestParam(defaultValue = "20") int limit) {

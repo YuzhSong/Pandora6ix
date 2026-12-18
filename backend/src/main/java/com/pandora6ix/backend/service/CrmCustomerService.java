@@ -161,9 +161,78 @@ public class CrmCustomerService {
                 "UPDATE crm_customer SET owner_user_id=?,granted_fields=?,service_instruction=?,owner_expires_at=?,version=version+1 WHERE enterprise_id=? AND id=? AND version=?",
                 command.ownerUserId(), String.join(",", visible), command.ownerUserId() == null ? null : command.serviceInstruction(),
                 command.ownerUserId()==null ? null : command.ownerExpiresAt(), actor.enterpriseId(), customerId, command.expectedVersion()));
+        // Keep the association table in sync with the mirrored single owner.
+        db.update("DELETE FROM crm_customer_contact WHERE enterprise_id=? AND customer_id=?", actor.enterpriseId(), customerId);
+        if (command.ownerUserId() != null) {
+            db.update("INSERT INTO crm_customer_contact(id,enterprise_id,customer_id,user_id,granted_fields,service_instruction,expires_at,version) VALUES(?,?,?,?,?,?,?,0)",
+                    id(), actor.enterpriseId(), customerId, command.ownerUserId(), String.join(",", visible),
+                    command.serviceInstruction(), command.ownerExpiresAt());
+        }
         logs.record(actor, customerId, "CRM_CUSTOMER", "CRM", "UPDATE", "WEB", "调整客户联系人",
                 fields("ownerUserId", str(before, "owner_user_id")), fields("ownerUserId", command.ownerUserId(), "visibleFields", visible,"ownerExpiresAt",command.ownerExpiresAt()));
         return detail(actor, customerId);
+    }
+
+    @Transactional
+    public Map<String, Object> changeContacts(IdentityService.Actor actor, String customerId, Contracts.CrmCustomerContactsCommand command) {
+        if (!actor.has("FOUNDER")) throw BusinessException.forbidden();
+        lockEnterprise(actor);
+        var before = db.entity("crm_customer", actor.enterpriseId(), customerId);
+        var contacts = command.contacts() == null ? List.<Contracts.CrmContactEntry>of() : command.contacts();
+        Set<String> seen = new HashSet<>();
+        for (var contact : contacts) {
+            if (contact.ownerExpiresAt() == null || !contact.ownerExpiresAt().isAfter(OffsetDateTime.now()))
+                throw BusinessException.invalid("请选择未来的联系人有效期。");
+            if (contact.serviceInstruction() == null || contact.serviceInstruction().isBlank())
+                throw BusinessException.invalid("服务说明为必填内容。");
+            requireOwner(actor, contact.userId());
+            if (!seen.add(contact.userId())) throw BusinessException.invalid("同一员工不能重复分配。");
+        }
+        var normalized = contacts.stream().map(contact ->
+                new Contracts.CrmContactEntry(contact.userId(), CustomerFieldGrants.validate(contact.visibleFields()),
+                        contact.serviceInstruction().strip(), contact.ownerExpiresAt())).toList();
+        BusinessException.checkVersion(db.update(
+                "UPDATE crm_customer SET version=version+1 WHERE enterprise_id=? AND id=? AND version=?",
+                actor.enterpriseId(), customerId, command.expectedVersion()));
+        db.update("DELETE FROM crm_customer_contact WHERE enterprise_id=? AND customer_id=?", actor.enterpriseId(), customerId);
+        for (var contact : normalized) {
+            db.update("INSERT INTO crm_customer_contact(id,enterprise_id,customer_id,user_id,granted_fields,service_instruction,expires_at,version) VALUES(?,?,?,?,?,?,?,0)",
+                    id(), actor.enterpriseId(), customerId, contact.userId(), String.join(",", contact.visibleFields()),
+                    contact.serviceInstruction(), contact.ownerExpiresAt());
+        }
+        // Mirror the first contact into the legacy single-owner columns.
+        if (normalized.isEmpty()) {
+            db.update("UPDATE crm_customer SET owner_user_id=NULL,granted_fields=NULL,service_instruction=NULL,owner_expires_at=NULL WHERE enterprise_id=? AND id=?",
+                    actor.enterpriseId(), customerId);
+        } else {
+            var primary = normalized.getFirst();
+            db.update("UPDATE crm_customer SET owner_user_id=?,granted_fields=?,service_instruction=?,owner_expires_at=? WHERE enterprise_id=? AND id=?",
+                    primary.userId(), String.join(",", primary.visibleFields()), primary.serviceInstruction(),
+                    primary.ownerExpiresAt(), actor.enterpriseId(), customerId);
+        }
+        logs.record(actor, customerId, "CRM_CUSTOMER", "CRM", "UPDATE", "WEB", "调整客户联系人（多对多）",
+                fields("ownerUserId", str(before, "owner_user_id")),
+                fields("contacts", normalized.stream().map(c -> c.userId()).toList()));
+        return detail(actor, customerId);
+    }
+
+    public Map<String, Object> contacts(IdentityService.Actor actor, String customerId) {
+        if (!CustomerRecordAccess.full(actor)) actor.business();
+        CustomerContactExpiry.clear(db, actor.enterpriseId());
+        var row = db.entity("crm_customer", actor.enterpriseId(), customerId);
+        if (!CustomerRecordAccess.full(actor)) {
+            var access = new CustomerRecordAccess(db, scopeService);
+            if (!access.isActiveContact(actor, row) && !scopeService.readable(actor, str(row, "owner_user_id")))
+                throw BusinessException.missing();
+        }
+        var result = db.rows("SELECT user_id,granted_fields,service_instruction,expires_at FROM crm_customer_contact WHERE enterprise_id=? AND customer_id=? AND expires_at>CURRENT_TIMESTAMP ORDER BY expires_at,user_id",
+                actor.enterpriseId(), customerId).stream().map(contact ->
+                fields("userId", str(contact, "user_id"),
+                        "visibleFields", str(contact, "granted_fields") == null ? List.of() : Arrays.asList(str(contact, "granted_fields").split(",")),
+                        "serviceInstruction", str(contact, "service_instruction"),
+                        "ownerExpiresAt", contact.get("expires_at") == null ? null : ((OffsetDateTime) contact.get("expires_at")).toInstant().toString())
+        ).toList();
+        return fields("items", result, "version", number(row, "version"));
     }
 
     private void requireOwner(IdentityService.Actor actor, String userId) {
@@ -197,9 +266,10 @@ public class CrmCustomerService {
         if (details == null) return;
         if (details.mallRecords() != null) db.update("UPDATE crm_customer SET mall_records=? WHERE enterprise_id=? AND id=?",
                 JSON.writeValueAsString(CustomerFieldGrants.records(details.mallRecords())), actor.enterpriseId(), customerId);
-        db.update("UPDATE crm_customer SET contact_name=?,phone=?,email=?,membership_number=?,is_member=?,membership_expires_on=? WHERE enterprise_id=? AND id=?",
+        db.update("UPDATE crm_customer SET contact_name=?,phone=?,email=?,membership_number=?,is_member=?,membership_expires_on=?,source_detail=? WHERE enterprise_id=? AND id=?",
                 details.contactName(), details.phone(), details.email(), details.membershipNumber(), details.isMember(),
-                details.membershipExpiresOn() == null ? null : LocalDate.parse(details.membershipExpiresOn()), actor.enterpriseId(), customerId);
+                details.membershipExpiresOn() == null ? null : LocalDate.parse(details.membershipExpiresOn()),
+                clean(details.sourceDetail()).isEmpty() ? null : clean(details.sourceDetail()), actor.enterpriseId(), customerId);
     }
 
     private static Contracts.CrmProfileDetails normalizeDetails(Contracts.CrmProfileDetails details) {
@@ -227,8 +297,11 @@ public class CrmCustomerService {
                 throw BusinessException.invalid("会员到期日须为有效的 YYYY-MM-DD 日期。");
             }
         }
+        String sourceDetail = clean(details.sourceDetail());
+        if (sourceDetail.length() > 256) throw BusinessException.invalid("具体来源最多 256 个字符。");
         return new Contracts.CrmProfileDetails(nullable(contact), nullable(phone), nullable(email), nullable(member),
-                null, null, nullable(expiry), CustomerFieldGrants.records(details.mallRecords()), isMember);
+                null, null, nullable(expiry), CustomerFieldGrants.records(details.mallRecords()), isMember,
+                sourceDetail.isEmpty() ? null : sourceDetail);
     }
 
     private static String nullable(String value) {
@@ -315,10 +388,18 @@ public class CrmCustomerService {
         String rank = "0";
         String query = CUSTOMER_QUERY.replace("SELECT c.*,", "SELECT "+rank+" AS membership_rank,c.*,");
         List<Object> arguments = new ArrayList<>(List.of(actor.enterpriseId()));
-        if (!full) query += " AND c.owner_expires_at>CURRENT_TIMESTAMP";
+        if (!full) {
+            query += " AND (c.owner_expires_at>CURRENT_TIMESTAMP OR EXISTS (SELECT 1 FROM crm_customer_contact ccx WHERE ccx.enterprise_id=c.enterprise_id AND ccx.customer_id=c.id AND ccx.expires_at>CURRENT_TIMESTAMP AND ccx.user_id=?))";
+            arguments.add(actor.id());
+        }
         if (!selectedScope.equals("all")) {
             if (owners.isEmpty()) query += " AND 1=0";
-            else { query += " AND c.owner_user_id IN ("+Pages.placeholders(owners)+")"; arguments.addAll(owners); }
+            else {
+                String placeholders = Pages.placeholders(owners);
+                query += " AND (c.owner_user_id IN ("+placeholders+") OR EXISTS (SELECT 1 FROM crm_customer_contact cc WHERE cc.enterprise_id=c.enterprise_id AND cc.customer_id=c.id AND cc.expires_at>CURRENT_TIMESTAMP AND cc.user_id IN ("+placeholders+")))";
+                arguments.addAll(owners);
+                arguments.addAll(owners);
+            }
         }
         String scope = actor.enterpriseId() + ":" + actor.id() + ":crm:"+selectedScope+":"+owners;
         // Employee queries cannot probe hidden values by filtering on them.
@@ -383,14 +464,16 @@ public class CrmCustomerService {
         CustomerContactExpiry.clear(db,actor.enterpriseId());
         var row = db.optional(CUSTOMER_QUERY + " AND c.id=?", actor.enterpriseId(), customerId)
                 .orElseThrow(BusinessException::missing);
-        if (!full && (!CustomerContactExpiry.active(row) || !scopeService.readable(actor,str(row,"owner_user_id")))) throw BusinessException.missing();
+        var access = new CustomerRecordAccess(db, scopeService);
+        if (!full && !access.isActiveContact(actor,row) && !scopeService.readable(actor,str(row,"owner_user_id"))) throw BusinessException.missing();
         var result = view(row);
         result.put("details", fields("contactName", str(row, "contact_name"), "phone", str(row, "phone"),
                 "email", str(row, "email"), "membershipNumber", str(row, "membership_number"),
                 "isMember", row.get("is_member"),
-                "membershipExpiresOn", str(row, "membership_expires_on")));
-        var grants = str(row,"granted_fields");
-        var visible = grants == null || grants.isBlank() ? List.<String>of() : Arrays.asList(grants.split(","));
+                "membershipExpiresOn", str(row, "membership_expires_on"),
+                "sourceDetail", "OTHER".equals(str(row, "source")) ? str(row, "source_detail") : null));
+        Set<String> effective = full ? null : access.visibleGrants(actor, row);
+        var visible = full ? List.<String>of() : new ArrayList<>(effective);
         @SuppressWarnings("unchecked") var details = (Map<String,Object>) result.get("details");
         var rawMall = str(row,"mall_records");
         @SuppressWarnings("unchecked") List<Map<String,String>> mall = rawMall == null ? List.of() : JSON.readValue(rawMall,List.class);
@@ -401,7 +484,10 @@ public class CrmCustomerService {
         var allowed = new LinkedHashMap<String,Object>();
         if (visible.contains("customerType")) allowed.put("customerType", str(row,"customer_type"));
         if (visible.contains("source")) allowed.put("source", str(row,"source"));
-        details.forEach((key,value) -> { if (visible.contains(key)) allowed.put(key,value); });
+        details.forEach((key,value) -> {
+            if (key.equals("sourceDetail")) { if (visible.contains("source")) allowed.put(key,value); }
+            else if (visible.contains(key)) allowed.put(key,value);
+        });
         var filtered = mall.stream().map(record -> {
             var values = new LinkedHashMap<String,String>();
             record.forEach((key,value) -> { if (visible.contains("mall:"+key)) values.put(key,value); });
