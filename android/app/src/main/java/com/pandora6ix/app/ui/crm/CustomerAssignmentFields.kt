@@ -23,6 +23,39 @@ import com.pandora6ix.app.ui.calendar.RecipientGroupRows
 import com.pandora6ix.app.ui.calendar.recipientOrganizationTree
 import com.pandora6ix.app.ui.calendar.TaskRecipientChip
 import kotlinx.coroutines.CancellationException
+import java.time.LocalDate
+
+/** A single contact being edited in the multi-contact assignment screen. */
+internal data class ContactDraft(
+    val userId: String,
+    val visibleFields: Set<String>,
+    val serviceInstruction: String,
+    val expiresOn: LocalDate?,
+)
+
+/** Multi-select employee list for assigning several contacts to one customer. */
+@Composable
+internal fun CustomerContactsOwnerGroups(
+    drafts: List<ContactDraft>, recipients: List<RecipientDto>, loading: Boolean,
+    error: String?, onRetry: () -> Unit, onToggle: (RecipientDto) -> Unit,
+) {
+    val c = PandoraTheme.colors
+    val groups = remember(recipients) { recipientOrganizationTree(recipients, sortMembersByRole = true) }
+    var collapsed by remember(recipients) { mutableStateOf(groups.flatMap { it.groupKeys }.toSet()) }
+    val selectedIds = drafts.map { it.userId }.toSet()
+    when {
+        loading -> CircularProgressIndicator(color = c.primary)
+        error != null -> CrmStatePanel(error, onRetry = onRetry)
+        recipients.isEmpty() -> Text("暂无可分配员工", style = PandoraTypography.bodyMedium, color = c.textPrimary)
+        else -> Column(Modifier.heightIn(max = 280.dp).verticalScroll(rememberScrollState()).selectableGroup()) {
+            groups.forEach { group ->
+                RecipientGroupRows(group, collapsed, selectedIds,
+                    onToggleGroup = { key -> collapsed = if (key in collapsed) collapsed - key else collapsed + key },
+                    onTogglePerson = { employee -> onToggle(employee) }, singleSelection = false)
+            }
+        }
+    }
+}
 
 /** Presentation is shared with the device fixture; payload updates stay in the caller. */
 @Composable
@@ -111,7 +144,7 @@ internal fun CustomerAssignmentSearch(keyword: String, onKeyword: (String) -> Un
         })
 }
 
-private val customerGrantSections = listOf(
+internal val customerGrantSections = listOf(
     "联系资料" to customerGrantOptions.filter { it.first in setOf("customerType", "source", "contactName", "phone", "email") },
     "会员信息" to customerGrantOptions.filter { it.first.startsWith("membership") || it.first=="isMember" },
     "业务记录" to customerGrantOptions.filter { it.first.startsWith("records:") },

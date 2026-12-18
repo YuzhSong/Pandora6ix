@@ -7,10 +7,43 @@ import org.junit.Test
 class CustomerModelsTest {
     private val json=Json { ignoreUnknownKeys=true; explicitNulls=false; coerceInputValues=true }
 
-    @Test fun promotionAddsSubordinateScopeAndDemotionRemovesIt() {
-        assertEquals(listOf("mine"),customerScopes(CustomerCapabilities()).map { it.first })
-        assertEquals(listOf("mine","subordinates"),customerScopes(CustomerCapabilities(canViewSubordinates=true)).map { it.first })
-        assertEquals(listOf("all","mine","subordinates"),customerScopes(CustomerCapabilities(true,true,true)).map { it.first })
+    @Test fun employeeHidesMineAndFounderUsesRenamedLabels() {
+        // 员工账号：无范围 tab；主管（非创始人）保留下属范围但文案不变。
+        assertEquals(emptyList<String>(),customerScopes(CustomerCapabilities()).map { it.first })
+        assertEquals(listOf("subordinates" to "下属负责的客户"),customerScopes(CustomerCapabilities(canViewSubordinates=true)))
+        // 创始人：全部客户 / 本人跟进客户 / 下属跟进客户。
+        assertEquals(listOf("all" to "全部客户","mine" to "本人跟进客户","subordinates" to "下属跟进客户"),
+            customerScopes(CustomerCapabilities(true,true,true)))
+    }
+
+    @Test fun contactsCommandEncodesExpectedVersionAndContacts() {
+        val command=CustomerContactsCommand(4L,listOf(
+            CrmContactEntryDto("staff-a",listOf("phone"),"负责售后","2099-01-01T00:00:00Z"),
+            CrmContactEntryDto("staff-b",emptyList(),"负责配送","2099-02-01T00:00:00Z")))
+        val body=json.encodeToJsonElement(CustomerContactsCommand.serializer(),command).jsonObject
+        assertEquals(4L,body["expectedVersion"]!!.jsonPrimitive.long)
+        val contacts=body["contacts"]!!.jsonArray
+        assertEquals(2,contacts.size)
+        assertEquals("staff-a",contacts[0].jsonObject["userId"]!!.jsonPrimitive.content)
+        assertEquals("负责售后",contacts[0].jsonObject["serviceInstruction"]!!.jsonPrimitive.content)
+    }
+
+    @Test fun createAndRecordCommandsUseBackendFieldNames() {
+        val create=json.encodeToJsonElement(CustomerCreateCommand.serializer(),
+            CustomerCreateCommand("客户","PERSONAL","OTHER","BD-1",
+                kotlinx.serialization.json.buildJsonObject {
+                    put("phone","13800000000");put("sourceDetail","合作伙伴介绍")
+                })).jsonObject
+        assertEquals("BD-1",create["sourceCustomerId"]!!.jsonPrimitive.content)
+        assertEquals("合作伙伴介绍",create["details"]!!.jsonObject["sourceDetail"]!!.jsonPrimitive.content)
+        val followup=json.encodeToJsonElement(CustomerFollowupCommand.serializer(),
+            CustomerFollowupCommand("req-1","2099-01-01T09:00:00Z","PHONE","已联系")).jsonObject
+        assertEquals("PHONE",followup["method"]!!.jsonPrimitive.content)
+        assertEquals("已联系",followup["content"]!!.jsonPrimitive.content)
+        val activity=json.encodeToJsonElement(CustomerActivityCommand.serializer(),
+            CustomerActivityCommand("VISIT","拜访客户","2099-01-02")).jsonObject
+        assertEquals("VISIT",activity["activityType"]!!.jsonPrimitive.content)
+        assertEquals("2099-01-02",activity["occurredOn"]!!.jsonPrimitive.content)
     }
 
     @Test fun redactedProfileDoesNotRequireOrInventHiddenFields() {

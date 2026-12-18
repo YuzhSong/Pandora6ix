@@ -145,6 +145,57 @@ class BusinessApiIntegrationTests {
         request("GET",path,managerToken,null,200);
     }
 
+    @Test void customerMultipleContactsAreIndependentAndReallocatable() throws Exception {
+        var customer=request("POST","/crm/customers",founderToken,fields("name","Multi contact","customerType","PERSONAL","source","MALL","sourceCustomerId","multi-contact","details",fields("phone","13800000000")),201);
+        String id=str(customer,"id"),path="/crm/customers/"+id;
+        String future=OffsetDateTime.now(ZoneOffset.UTC).plusDays(5).toString();
+        var blank=List.of(fields("userId",employee,"visibleFields",List.of("phone"),"serviceInstruction"," ","ownerExpiresAt",future));
+        request("PATCH",path+"/contacts",founderToken,fields("expectedVersion",0,"contacts",blank),422);
+        var two=List.of(
+                fields("userId",employee,"visibleFields",List.of("phone","records:followups"),"serviceInstruction","Visit service","ownerExpiresAt",future),
+                fields("userId",peer,"visibleFields",List.of("email","records:activities"),"serviceInstruction","Salon service","ownerExpiresAt",future));
+        var assigned=request("PATCH",path+"/contacts",founderToken,fields("expectedVersion",0,"contacts",two),200);
+        request("PATCH",path+"/owner",founderToken,fields("expectedVersion",assigned.get("version")),409);
+        assertEquals(2,((java.util.List<?>)request("GET",path+"/contacts",founderToken,null,200).get("items")).size());
+        // Each contact sees only their own granted fields.
+        var employeeDetail=(Map<?,?>)request("GET",path,employeeToken,null,200).get("details");
+        assertTrue(employeeDetail.containsKey("phone"));assertFalse(employeeDetail.containsKey("email"));
+        var peerProfile=request("GET",path,peerToken,null,200);
+        var peerDetail=(Map<?,?>)peerProfile.get("details");
+        assertTrue(peerDetail.containsKey("email"));assertFalse(peerDetail.containsKey("phone"));
+        assertEquals("Salon service",peerProfile.get("serviceInstruction"));
+        assertEquals(peer,peerProfile.get("ownerUserId"));
+        var peerContacts=(List<?>)request("GET",path+"/contacts",peerToken,null,200).get("items");
+        assertEquals(1,peerContacts.size());
+        assertEquals(peer,((Map<?,?>)peerContacts.getFirst()).get("userId"));
+        db.update("UPDATE app_user SET org_unit_id=? WHERE enterprise_id=? AND id=?",root,enterprise,peer);
+        try {
+            request("GET",path+"/activities",managerToken,null,403);
+            var managerContacts=(List<?>)request("GET",path+"/contacts",managerToken,null,200).get("items");
+            assertEquals(1,managerContacts.size());
+            assertEquals(employee,((Map<?,?>)managerContacts.getFirst()).get("userId"));
+        } finally {
+            db.update("UPDATE app_user SET org_unit_id=? WHERE enterprise_id=? AND id=?",team,enterprise,peer);
+        }
+        // Both contacts can record the record type they were granted.
+        request("GET",path+"/followups",employeeToken,null,200);
+        request("GET",path+"/activities",peerToken,null,200);
+        request("GET",path+"/activities",employeeToken,null,403);
+        // Adding a third contact while retaining the two existing ones.
+        var three=List.of(
+                fields("userId",employee,"visibleFields",List.of("phone","records:followups"),"serviceInstruction","Visit service","ownerExpiresAt",future),
+                fields("userId",peer,"visibleFields",List.of("email","records:activities"),"serviceInstruction","Salon service","ownerExpiresAt",future),
+                fields("userId",lead,"visibleFields",List.of("phone"),"serviceInstruction","Lead service","ownerExpiresAt",future));
+        request("PATCH",path+"/contacts",founderToken,fields("expectedVersion",(int)assigned.get("version"),"contacts",three),200);
+        assertEquals(3,((java.util.List<?>)request("GET",path+"/contacts",founderToken,null,200).get("items")).size());
+        // Revoking one contact leaves the others intact.
+        var one=List.of(fields("userId",peer,"visibleFields",List.of("email","records:activities"),"serviceInstruction","Salon service","ownerExpiresAt",future));
+        var afterRevoke=request("PATCH",path+"/contacts",founderToken,fields("expectedVersion",(int)assigned.get("version")+1,"contacts",one),200);
+        assertEquals(1,((java.util.List<?>)request("GET",path+"/contacts",founderToken,null,200).get("items")).size());
+        request("GET",path,employeeToken,null,404);
+        request("GET",path,peerToken,null,200);
+    }
+
     @Test void obsoleteCustomerTaskAssignmentIsRejectedWithoutSideEffects() throws Exception {
         var customer=request("POST","/crm/customers",founderToken,fields("name","Standalone","customerType","PERSONAL","source","OTHER","sourceCustomerId","standalone", "details", fields("phone", "13800000000")),201);
         var body=taskBody("DELEGATED",List.of(employee,peer),List.of(),null);

@@ -122,6 +122,47 @@ export async function readCrmDetails(client: ReturnType<typeof createApiClient>,
     details: Object.fromEntries(keys.map(key => [key, details[key] ?? null])) as CrmDetails }
 }
 
+export interface CrmContactEntry {
+  userId: string
+  visibleFields: string[]
+  serviceInstruction: string
+  /** ISO instant; must be in the future. */
+  ownerExpiresAt: string
+}
+
+export interface CrmContactsView {
+  items: CrmContactEntry[]
+  version: number
+}
+
+function parseContactsView(data: unknown): CrmContactsView {
+  const invalid = () => new ApiError('联系人分配结果格式不符合接口约定。', 200, 'INVALID_RESPONSE')
+  if (!record(data) || !Array.isArray(data.items) || typeof data.version !== 'number'
+      || !Number.isSafeInteger(data.version) || data.version < 0) throw invalid()
+  const items = data.items.map((item: unknown): CrmContactEntry => {
+    if (!record(item) || typeof item.userId !== 'string' || !item.userId
+        || typeof item.serviceInstruction !== 'string' || typeof item.ownerExpiresAt !== 'string'
+        || !Array.isArray(item.visibleFields) || item.visibleFields.some(field => typeof field !== 'string')) throw invalid()
+    return { userId: item.userId, serviceInstruction: item.serviceInstruction,
+      ownerExpiresAt: item.ownerExpiresAt, visibleFields: item.visibleFields as string[] }
+  })
+  return { items, version: data.version }
+}
+
+export async function readCrmContacts(client: ReturnType<typeof createApiClient>, id: string, signal?: AbortSignal) {
+  return parseContactsView(await client.request<unknown>(`/crm/customers/${encodeURIComponent(id)}/contacts`, { signal }))
+}
+
+/** Full replacement: submit existing contacts plus the new ones; an empty list revokes all. */
+export async function changeCrmContacts(client: ReturnType<typeof createApiClient>, id: string, expectedVersion: number, contacts: CrmContactEntry[]) {
+  const result = await client.request<unknown>(`/crm/customers/${encodeURIComponent(id)}/contacts`, {
+    method: 'PATCH', body: { expectedVersion, contacts },
+  })
+  if (!record(result) || result.id !== id || result.version !== expectedVersion + 1) {
+    throw new ApiError('联系人分配结果无法确认，请刷新客户资料核对。', 200, 'INVALID_RESPONSE')
+  }
+}
+
 export async function changeCrmOwner(client: ReturnType<typeof createApiClient>, id: string, ownerUserId: string | null, expectedVersion: number, visibleFields: string[] = [], serviceInstruction = '', ownerExpiresAt: string | null = null) {
   const result = await client.request<unknown>(`/crm/customers/${encodeURIComponent(id)}/owner`, {
     method: 'PATCH', body: { ownerUserId, expectedVersion, visibleFields, serviceInstruction, ownerExpiresAt },

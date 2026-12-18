@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createApiClient } from '../src/api/client.ts'
-import { changeCrmOwner, createCrmCustomer, emptyCustomerFilters, parseCrmCustomerPage, readCrmCustomers } from '../src/api/crmCustomers.ts'
+import { changeCrmContacts, changeCrmOwner, createCrmCustomer, emptyCustomerFilters, parseCrmCustomerPage, readCrmContacts, readCrmCustomers } from '../src/api/crmCustomers.ts'
 
 const customer = {
   id: 'customer-id',
@@ -21,6 +21,32 @@ test('contact allocation sends field grants and a finite expiry independently of
     return Response.json({data:{id:'customer-id',ownerUserId:'staff',version:1}})
   }})
   await changeCrmOwner(client,'customer-id','staff',0,['phone'],'',expiry)
+})
+
+test('multi-contact allocation replaces the full contact list and validates the result', async () => {
+  const contacts = [
+    { userId: 'staff-a', visibleFields: ['phone'], serviceInstruction: '售后跟进', ownerExpiresAt: '2030-01-02T16:00:00.000Z' },
+    { userId: 'staff-b', visibleFields: [], serviceInstruction: '配送服务', ownerExpiresAt: '2030-02-02T16:00:00.000Z' },
+  ]
+  const client = createApiClient({ baseUrl: '/api/v1', fetcher: async (input, options) => {
+    assert.equal(input, '/api/v1/crm/customers/customer-id/contacts')
+    assert.equal(options?.method, 'PATCH')
+    assert.deepEqual(JSON.parse(String(options?.body)), { expectedVersion: 3, contacts })
+    return Response.json({ data: { id: 'customer-id', version: 4 } })
+  } })
+  await changeCrmContacts(client, 'customer-id', 3, contacts)
+})
+
+test('reading contacts parses each contact and its version', async () => {
+  const client = createApiClient({ baseUrl: '/api/v1', fetcher: async input => {
+    assert.equal(input, '/api/v1/crm/customers/customer-id/contacts')
+    return Response.json({ data: { version: 2, items: [
+      { userId: 'staff', visibleFields: ['phone'], serviceInstruction: '负责跟进', ownerExpiresAt: '2030-01-02T16:00:00.000Z' },
+    ] } })
+  } })
+  const view = await readCrmContacts(client, 'customer-id')
+  assert.equal(view.version, 2)
+  assert.equal(view.items[0].serviceInstruction, '负责跟进')
 })
 
 test('revoking a contact clears its expiry in the command', async () => {
