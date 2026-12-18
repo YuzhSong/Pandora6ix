@@ -99,7 +99,6 @@ internal fun EmploymentContractsScreen(api: ApiClient, userId: String, userRepo:
     val back = {
         when {
             selectedId != null -> { selectedId = null; selectedContractId = null }
-            expiry.isNotEmpty() -> expiry = ""
             else -> onClose()
         }
     }
