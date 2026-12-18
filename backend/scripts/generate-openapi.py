@@ -71,6 +71,8 @@ def java_type(name):
         return dict(INTEGER)
     if name in ("OffsetDateTime", "java.time.OffsetDateTime"):
         return dict(INSTANT)
+    if name == "java.math.BigDecimal":
+        return {"type": "number"}
     if name == "LocalDate":
         return dict(DATE)
     if name == "CrmContracts.Expiry":
@@ -300,6 +302,12 @@ def read_schemas():
     schemas["CustomerImportResult"] = obj({"batchId": ID, "importedCount": INTEGER}, ("batchId", "importedCount"))
     activity = {"id": ID, "customerId": ID, "activityType": {"type": "string", "enum": ["VISIT", "SALON", "SERVICE", "OTHER"]},
         "title": STRING, "occurredOn": DATE, "note": nullable(STRING), "createdAt": INSTANT}
+    guest = obj({"id": ID, "name": STRING}, ("id", "name"))
+    event = obj({"id": ID, "title": STRING, "eventDate": DATE, "location": STRING, "note": nullable(STRING), "guests": array(guest)}, ("id", "title", "eventDate", "location", "guests"))
+    award = obj({"id": ID, "customerId": ID, "customerName": STRING, "awardMonth": DATE, "title": STRING, "kind": {"type":"string","enum":["GIFT","DRAW"]}, "valueAmount": {"type":"number"}, "note": nullable(STRING)}, ("id", "customerId", "customerName", "awardMonth", "title", "kind", "valueAmount"))
+    for name, row in [("CrmInternalEventPage", event), ("CrmMemberAwardPage", award)]:
+        schemas[name] = obj({"items": array(row), "nextCursor": nullable(STRING), "canCreate": BOOLEAN}, ("items", "nextCursor", "canCreate"))
+    schemas["CrmRelationshipCreated"] = obj({"id": ID}, ("id",))
     schemas["CrmActivity"] = obj(activity, activity)
     schemas["CrmActivityPage"] = obj({"items": array(ref("CrmActivity")), "nextCursor": nullable(STRING)}, ("items", "nextCursor"))
     entitlement = {"id": ID, "customerId": ID, "kind": {"type": "string", "enum": ["BENEFIT", "SERVICE"]},
@@ -337,6 +345,10 @@ def read_schemas():
 
 
 RESPONSES = {
+    ("GET", "/admin/crm/internal-events"): "CrmInternalEventPage",
+    ("POST", "/admin/crm/internal-events"): "CrmRelationshipCreated",
+    ("GET", "/admin/crm/member-awards"): "CrmMemberAwardPage",
+    ("POST", "/admin/crm/member-awards"): "CrmRelationshipCreated",
     ("GET", "/admin/crm/customer-timeline"): "CrmCustomerTimelineBoard",
     ("POST", "/admin/crm/customer-imports/check"): "CustomerDuplicateCheck",
     ("GET", "/admin/crm/records"): "CrmManagementRecordPage",
@@ -521,6 +533,8 @@ def generate():
                 operation["description"]="Employee execution only; ADMIN/FOUNDER cannot submit results. Current customer assignment and collection grant are enforced. Executor must be the authenticated employee."
             if path.startswith("/admin/crm/") or (verb in {"POST","PATCH"} and ("contact-plans" in path or path.endswith("/enabled") or path.endswith("/entitlements"))):
                 operation["description"]="ADMIN/FOUNDER management only. Arrange and read customer service; no proxy submission of execution results."
+            if path in ("/admin/crm/internal-events", "/admin/crm/member-awards"):
+                operation["description"] = "FOUNDER only for writes; full CRM access required for reads."
             document["paths"].setdefault(path, {})[verb.lower()] = operation
             count += 1
     # 4 = 无响应体的命令数（退出/改密/删除组织/设置头像）

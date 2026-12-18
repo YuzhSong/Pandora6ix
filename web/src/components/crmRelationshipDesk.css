@@ -1,0 +1,30 @@
+.crm-desk-heading { align-items: flex-start; gap: 12px; }
+.crm-desk-heading h2 { margin: 0; }
+.crm-desk-heading p { margin: 5px 0 0; color: var(--muted); line-height: 1.5; }
+.crm-record-tools.crm-desk-filters { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
+.crm-desk-filters form.crm-search { flex: 1 1 220px; max-width: 375px; }
+.crm-desk-filters > .select-control.employee-select { width: 200px; min-width: min(200px, 100%); }
+.crm-month-filter { display: flex; align-items: center; gap: 8px; font-size: var(--crm-text-sm); }
+.crm-relation-desk { min-width: 0; }
+.crm-relation-desk > .crm-desk-table, .crm-module-content .crm-record-desk.panel > .crm-desk-table { flex: 0 1 auto; }
+.crm-desk-table { border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
+.crm-desk-table .personnel-table { min-width: 660px; }
+.crm-desk-table td { white-space: normal; overflow-wrap: anywhere; }
+.crm-amount { font-variant-numeric: tabular-nums; }
+.crm-relation-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.crm-relation-wide { grid-column: 1 / -1; }
+.crm-relation-picker { margin-block: 14px; padding: 12px; border: 1px solid var(--border); border-radius: 8px; }
+.crm-relation-picker > header { display: flex; justify-content: space-between; align-items: center; margin-block-end: 8px; }
+.crm-relation-picker h3 { margin: 0; font-size: var(--crm-text); }
+.crm-picker-controls { border: 0; padding: 0; margin: 0; min-width: 0; }
+.crm-picker-options, .crm-guest-list { list-style: none; padding: 0; margin: 8px 0; display: flex; gap: 6px; flex-wrap: wrap; }
+.crm-guest-list li { background: var(--surface-soft); border-radius: 6px; padding: 5px 9px; }
+.crm-guest-list button { margin-inline-start: 8px; }
+.crm-picker-options button[aria-pressed=true] { border-color: var(--action-text); background: var(--accent-soft); }
+.crm-note dd { white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 640px) {
+  .crm-desk-heading { flex-wrap: wrap; }
+  .crm-relation-fields { grid-template-columns: minmax(0, 1fr); }
+  .crm-desk-filters form.crm-search { max-width: none; }
+}
+.crm-record-empty { padding: 32px 16px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); text-align: center; color: var(--muted); }
