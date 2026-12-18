@@ -49,8 +49,8 @@ class CrmThemeDeviceTest {
             PandoraTheme(appThemes.first()) {
                 CustomerDirectoryContent(
                     CustomerDirectoryUiState(CustomerCapabilities(founder,founder,false),if(founder)"all" else "mine","",
-                        CustomerPage(listOf(customer)),null,1),
-                    onBack={},onScope={},onKeyword={},onRetry={},onCustomer={opened=it},onPrevious={},onNext={},
+                        listOf(customer),null),
+                    onBack={},onScope={},onKeyword={},onRetry={},onCustomer={opened=it},
                     onCreate=if(founder) ({}) else null,onAllocate=if(founder) ({allocated=it}) else null)
             }
         }
@@ -77,9 +77,9 @@ class CrmThemeDeviceTest {
                         Box(Modifier.width(if(narrow) 320.dp else 380.dp).fillMaxHeight().testTag("crm-viewport")) {
                             if(!detail) CustomerDirectoryContent(
                                 CustomerDirectoryUiState(CustomerCapabilities(true,true,true),"subordinates","",
-                                    CustomerPage(listOf(customer),"next"),null,1),
+                                    listOf(customer),null),
                                 onBack={},onScope={},onKeyword={ if (it == "@") searched++ },onRetry={},
-                                onCustomer={assertEquals("sample",it);opened++},onPrevious={},onNext={})
+                                onCustomer={assertEquals("sample",it);opened++})
                             else Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(PandoraSpacing.space16),
                                 verticalArrangement=Arrangement.spacedBy(PandoraSpacing.space16)) {
                                 CustomerProfileHeader(profile)
@@ -94,7 +94,9 @@ class CrmThemeDeviceTest {
         appThemes.forEach { candidate ->
             compose.runOnIdle { theme=candidate;detail=false }
             compose.onNodeWithText("@ 检索客户").assertHeightIsAtLeast(48.dp).performTextInput("@")
-            compose.onNodeWithText("下属负责的客户").assertIsSelected()
+            compose.onNodeWithText("完成").performClick()
+            compose.onNodeWithText("筛选 (1)").performClick()
+            compose.onNodeWithText("✓ 下属负责的客户").assertIsDisplayed().performClick()
             compose.onNode(hasText("张女士") and hasClickAction()).performScrollTo().performClick()
             save("${candidate.key}-directory")
             compose.runOnIdle { detail=true }
