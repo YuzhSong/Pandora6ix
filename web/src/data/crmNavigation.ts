@@ -8,5 +8,4 @@ export const crmNavigation:{id:string;label:string;icon:IconName;section?:'timel
   {id:'crm-followups',label:'跟进记录',icon:'journal',section:'followups'},
   {id:'crm-activities',label:'活动服务',icon:'tasks',section:'activities'},
   {id:'crm-entitlements',label:'会员权益',icon:'tags',section:'entitlements'},
-  {id:'customer-import',label:'批量导入',icon:'plus'}
 ]
