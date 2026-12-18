@@ -129,7 +129,6 @@ export function CrmCustomersPage({ refreshKey, people, onViewed }: { refreshKey:
     <div className="panel-heading">
       <h2 id="crm-customers-title">客户管理</h2>
       <div className="customer-import-actions">
-        <a className="button secondary" href="#customer-import">批量导入</a>
         {canCreate&&<button className="button primary" type="button" onClick={() => { setNotice(''); setAdding(true) }}>新增客户</button>}
       </div>
     </div>

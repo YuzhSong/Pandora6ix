@@ -8,9 +8,9 @@ import { canonicalCustomerGrants, customerGrantGroups } from '../data/customerVi
 import { CrmOwnerSelect } from './CrmCustomerDialog.tsx'
 import { Icon } from './Icon.tsx'
 
-export function CustomerAllocationDialog({ id, name, people, profile, onClose, onSaved, onContinue }: {
+export function CustomerAllocationDialog({ id, name, people, profile, onClose, onSaved }: {
   id: string; name: string; people: ServicePerson[]; profile: Awaited<ReturnType<typeof readCrmDetails>>;
-  onContinue?:()=>void; onClose: () => void; onSaved: (message: string) => void
+  onClose: () => void; onSaved: (message: string) => void
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const pending = useRef(false)
@@ -21,13 +21,13 @@ export function CustomerAllocationDialog({ id, name, people, profile, onClose, o
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   useEffect(() => { const element = dialog.current; element?.showModal(); return () => element?.close() }, [])
-  async function save(continueAfter=false) {
+  async function save() {
     if (pending.current) return
     if (owner && (!expires || !Number.isFinite(Date.parse(expires)) || Date.parse(expires)<=Date.now())) { setError('请选择未来的联系人有效期。'); return }
     pending.current = true; setBusy(true); setError('')
     try {
       await changeCrmOwner(apiClient, id, owner || null, profile.version, owner ? fields : [], instruction, owner ? new Date(expires).toISOString() : null)
-      onSaved(owner ? '已保存服务分配与可见信息。' : '已撤销服务分配。');if(continueAfter)onContinue?.()
+      onSaved(owner ? '已保存服务分配与可见信息。' : '已撤销服务分配。')
     } catch (cause) {
       if (cause instanceof ApiError && (cause.status === 409 || cause.status === 0 || cause.status >= 500 || cause.code === 'INVALID_RESPONSE')) {
         onSaved('请核对最新分配结果后再操作。')
@@ -55,7 +55,6 @@ export function CustomerAllocationDialog({ id, name, people, profile, onClose, o
         {error && <p role="alert" className="error-message">{error}</p>}
       </div>
       <footer className="dialog-footer"><button type="button" className="button secondary" disabled={busy} onClick={onClose}>取消</button>
-        {onContinue&&owner&&<button className="button secondary" type="button" disabled={busy||!fields.includes('records:followups')} onClick={()=>void save(true)}>保存并安排联系</button>}
         <button className="button primary" type="submit" disabled={busy || !owner && !profile.ownerUserId}>{busy ? '正在保存…' : owner ? '确认分配与授权' : '确认撤销分配'}</button></footer>
     </form>
   </dialog>
