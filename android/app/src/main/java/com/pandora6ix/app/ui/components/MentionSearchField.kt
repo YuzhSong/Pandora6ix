@@ -30,6 +30,7 @@ internal fun MentionSearchField(
     onValueChange: (String) -> Unit,
     placeholder: String,
     modifier: Modifier = Modifier,
+    clearOnClose: Boolean = true,
     candidates: @Composable ColumnScope.(onSelect: () -> Unit) -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
@@ -39,7 +40,12 @@ internal fun MentionSearchField(
     val position = remember(density) {
         with(density) { RecipientPopupPositionProvider(8.dp.roundToPx(), 8.dp.roundToPx(), preferBelow = true) }
     }
-    val close = { open = false; onValueChange(""); keyboard?.hide(); Unit }
+    val close = {
+        open = false
+        if (clearOnClose) onValueChange("")
+        keyboard?.hide()
+        Unit
+    }
     Box(modifier.onSizeChanged { width = it.width }) {
         PandoraTextField(
             value,
