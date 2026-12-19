@@ -29,7 +29,7 @@ export function CrmOwnerSelect({ people, value, onChange, disabled, current, lab
 const membershipExtraFields = ['会员备注','会员权益已省金额','活动参与次数','未中奖次数'] as const
 const orderFields = ['订单编号','收货人','手机号','收货地址','交易单号','快递公司','快递单号','商品信息','订单金额','实付金额','订单状态','下单时间','支付状态'] as const
 
-export function CrmCustomerDialog({ onClose, onCreated, profile }: { onClose: () => void; onCreated: (id: string) => void; profile?:ServiceProfile }) {
+export function CrmCustomerDialog({ onClose, onCreated, profile, personalOnly = false }: { onClose: () => void; onCreated: (id: string) => void; profile?:ServiceProfile; personalOnly?:boolean }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const pending = useRef(false)
   const [busy, setBusy] = useState(false)
@@ -74,7 +74,7 @@ export function CrmCustomerDialog({ onClose, onCreated, profile }: { onClose: ()
   return <dialog ref={dialog} className="editor-dialog crm-customer-dialog" aria-labelledby="crm-customer-dialog-title" onCancel={event => { event.preventDefault(); if (!pending.current) onClose() }}>
     <header className="dialog-head"><h2 id="crm-customer-dialog-title">{profile?'编辑客户资料':'新增客户'}</h2><button type="button" className="icon-button" aria-label={profile?'关闭编辑客户':'关闭新增客户'} disabled={busy} onClick={onClose}><Icon name="close" /></button></header>
     <form onSubmit={event => void submit(event)}><div className="dialog-body">
-      {[{title:'基本信息',indices:[0,1,2,3,4,5,6]},{title:'会员详情',indices:[8,7,9]}].map(group=><fieldset key={group.title} className="field-grid customer-profile-fields" disabled={busy||blocked}><legend>{group.title}</legend>
+      {[{title:'基本信息',indices:personalOnly?[0,4,5,6]:[0,1,2,3,4,5,6]},{title:'会员详情',indices:personalOnly?[]:[8,7,9]}].filter(group=>group.indices.length).map(group=><fieldset key={group.title} className="field-grid customer-profile-fields" disabled={busy||blocked}><legend>{group.title}</legend>
         {group.indices.filter(index=>(index!==7&&index!==9)||isMember==='true').map(index=>{const label=customerImportHeaders[index];return <label key={label}><span className="customer-field-caption">{label}{(index<3||index===5)&&<span className="required" aria-hidden="true"> *</span>}</span>
           {index===1?<Select label={label} value={type} onChange={setType} options={Object.entries(customerTypes).map(([value,label])=>({value,label}))}/>
             :index===2?<Select label={label} value={source} disabled={!!profile} onChange={setSource} options={Object.entries(customerSources).map(([value,label])=>({value,label}))}/>
@@ -89,10 +89,10 @@ export function CrmCustomerDialog({ onClose, onCreated, profile }: { onClose: ()
         <input aria-label="具体来源" name="具体来源" value={sourceDetail} maxLength={256}
           onChange={event=>setSourceDetail(event.target.value)} placeholder="请填写具体来源"/>
       </label>}
-      <button type="button" className="button secondary" disabled={busy||blocked}
+      {!personalOnly && <button type="button" className="button secondary" disabled={busy||blocked}
         onClick={()=>setShowExtended(value=>!value)}>
         {showExtended?'收起扩展资料':'填写会员扩展与订单资料'}
-      </button>
+      </button>}
       {showExtended&&<fieldset className="field-grid customer-profile-fields" disabled={busy||blocked}>
         <legend>会员扩展字段</legend>
         {membershipExtraFields.map(label=><label key={label}><span className="customer-field-caption">{label}</span>

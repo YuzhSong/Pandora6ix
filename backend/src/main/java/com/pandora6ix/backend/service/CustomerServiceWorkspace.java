@@ -27,13 +27,24 @@ public class CustomerServiceWorkspace {
         var people=CustomerRecordAccess.full(actor) ? db.rows("SELECT id,display_name,login_name FROM app_user WHERE enterprise_id=? AND status='ACTIVE' AND employment_status='IN_SERVICE' AND NOT EXISTS(SELECT 1 FROM user_role ur WHERE ur.enterprise_id=app_user.enterprise_id AND ur.user_id=app_user.id AND ur.role_code IN ('ADMIN','FOUNDER')) ORDER BY display_name,id",actor.enterpriseId()).stream().map(r->fields("id",str(r,"id"),"displayName",str(r,"display_name"),"loginName",str(r,"login_name"))).toList() : List.of();
         return fields("canManage",CustomerRecordAccess.full(actor),"canAssignCustomer",actor.has("FOUNDER"),"collections",collections,"executorUserId",str(customer,"owner_user_id"),"people",people,"nextContactAt",next);
     }
-    public Map<String,Object> followups(IdentityService.Actor actor,String customerId,String cursor,int limit) {
+    public Map<String,Object> followups(IdentityService.Actor actor,String customerId,String cursor,int limit,String keyword) {
         access.require(actor,customerId,"followups",false);
-        return page(actor,customerId,"crm_customer_followup",cursor,limit);
+        String term = keyword == null ? "" : keyword.strip().toLowerCase(Locale.ROOT);
+        if (term.isEmpty()) return page(actor,customerId,"crm_customer_followup",cursor,limit);
+        if (term.length()>128) throw BusinessException.invalid("跟进搜索最多 128 字。");
+        return Pages.sqlPage(db,namedQuery("crm_customer_followup")+
+                " AND (LOWER(r.content) LIKE ? ESCAPE '!' OR LOWER(r.method) LIKE ? ESCAPE '!')",
+                List.of(actor.enterpriseId(),customerId,Pages.like(term),Pages.like(term)),cursor,limit,
+                scope(actor,customerId,"followups:"+term),List.of("occurred_at","id"),true,CustomerServiceWorkspace::record);
     }
     public Map<String,Object> detail(IdentityService.Actor a,String c,String type,String id) {
         if(type.equals("ORDER")) {
             var customer=access.customer(a,c,false);String raw=str(customer,"mall_records");
+            if (id.startsWith("mall-") && CustomerRecordAccess.full(a)) {
+                var order = db.one("SELECT order_fields,created_at FROM crm_mall_order WHERE enterprise_id=? AND customer_id=? AND id=?",
+                        a.enterpriseId(),c,id.substring(5));
+                return fields("id",id,"customerId",c,"createdAt",str(order,"created_at"),"orderRecord",CrmMallOrders.decodeOrder(str(order,"order_fields")));
+            }
             int index;try{index=Integer.parseInt(id);}catch(NumberFormatException error){throw BusinessException.missing();}
             @SuppressWarnings("unchecked") List<Map<String,String>> orders=raw==null?List.of():json.readValue(raw,List.class);
             if(index<0||index>=orders.size())throw BusinessException.missing();
@@ -113,12 +124,18 @@ public class CustomerServiceWorkspace {
     public Map<String,Object> timeline(IdentityService.Actor a,String c,String type,String cursor,int limit) {
         var customer=access.customer(a,c,false);
         String filter=type==null?"":type;
-        if(!Set.of("","FOLLOWUP","ACTIVITY","SERVICE","ORDER").contains(filter))throw BusinessException.invalid("时间轴类型无效。");
+        if(!Set.of("","FOLLOWUP","ACTIVITY","SERVICE","ORDER","ORDER_FOLLOWUP").contains(filter))throw BusinessException.invalid("时间轴类型无效。");
         var parts=new ArrayList<String>(); var args=new ArrayList<Object>();
-        if(access.allowed(a,customer,"records:followups") && (filter.isEmpty()||filter.equals("FOLLOWUP"))) add(parts,args,"SELECT CONCAT('F:',id) id,'FOLLOWUP' record_type,id record_id,occurred_at event_at,created_at,content title,outcome note,executor_name FROM crm_customer_followup WHERE enterprise_id=? AND customer_id=?",a,c);
+        if(access.allowed(a,customer,"records:followups") && (filter.isEmpty()||filter.equals("FOLLOWUP")||filter.equals("ORDER_FOLLOWUP"))) add(parts,args,"SELECT CONCAT('F:',id) id,'FOLLOWUP' record_type,id record_id,occurred_at event_at,created_at,content title,outcome note,executor_name FROM crm_customer_followup WHERE enterprise_id=? AND customer_id=?",a,c);
         if(access.allowed(a,customer,"records:activities") && (filter.isEmpty()||filter.equals("ACTIVITY"))) add(parts,args,"SELECT CONCAT('A:',id) id,'ACTIVITY' record_type,id record_id,CAST(CONCAT(occurred_on,' 00:00:00+08:00') AS TIMESTAMP WITH TIME ZONE) event_at,created_at,title,note,executor_name FROM crm_customer_activity WHERE enterprise_id=? AND customer_id=?",a,c);
         if(access.allowed(a,customer,"records:entitlements") && (filter.isEmpty()||filter.equals("SERVICE"))) add(parts,args,"SELECT CONCAT('S:',s.id) id,'SERVICE' record_type,s.id record_id,s.occurred_at event_at,s.created_at,e.title,s.note,s.executor_name FROM crm_customer_service_use s JOIN crm_customer_entitlement e ON e.id=s.entitlement_id AND e.enterprise_id=s.enterprise_id AND e.customer_id=s.customer_id WHERE s.enterprise_id=? AND s.customer_id=?",a,c);
-        if(access.allowed(a,customer,"mall:下单时间") && (filter.isEmpty()||filter.equals("ORDER"))) {
+        if(access.allowed(a,customer,"mall:下单时间") && (filter.isEmpty()||filter.equals("ORDER")||filter.equals("ORDER_FOLLOWUP"))) {
+            if (CustomerRecordAccess.full(a)) add(parts,args,"""
+                SELECT CONCAT('M:',id) id,'ORDER' record_type,CONCAT('mall-',id) record_id,
+                       ordered_at event_at,created_at,COALESCE(NULLIF(product,''),'商城订单') title,
+                       order_number note,CAST(NULL AS VARCHAR) executor_name
+                FROM crm_mall_order WHERE enterprise_id=? AND customer_id=?
+                """,a,c);
             String raw=str(customer,"mall_records");
             if(raw!=null) {
                 @SuppressWarnings("unchecked") List<Map<String,String>> orders=json.readValue(raw,List.class);

@@ -256,8 +256,9 @@ public class CrmCustomerService {
 
     private String insert(IdentityService.Actor actor, String name, String type, CustomerKey key, String departmentId, String ownerUserId) {
         String customerId = id();
-        db.update("INSERT INTO crm_customer(id,enterprise_id,name,customer_type,source,source_customer_id,department_id,owner_user_id) VALUES(?,?,?,?,?,?,?,?)",
-                customerId, actor.enterpriseId(), name, type, key.source(), key.sourceCustomerId(), departmentId, ownerUserId);
+        String mallUserId = type.equals("PERSONAL") ? CrmMallOrders.nextUserId(db, actor.enterpriseId()) : null;
+        db.update("INSERT INTO crm_customer(id,enterprise_id,name,customer_type,source,source_customer_id,department_id,owner_user_id,mall_user_id) VALUES(?,?,?,?,?,?,?,?,?)",
+                customerId, actor.enterpriseId(), name, type, key.source(), key.sourceCustomerId(), departmentId, ownerUserId, mallUserId);
         return customerId;
     }
 
@@ -435,9 +436,9 @@ public class CrmCustomerService {
             scope += "-org:" + orgUnitId;
         }
         if (!term.isEmpty()) {
-            query += full ? " AND (LOWER(c.name) LIKE ? ESCAPE '!' OR LOWER(c.source_customer_id) LIKE ? ESCAPE '!')" : " AND LOWER(c.name) LIKE ? ESCAPE '!'";
+            query += full ? " AND (LOWER(c.name) LIKE ? ESCAPE '!' OR LOWER(c.source_customer_id) LIKE ? ESCAPE '!' OR c.mall_user_id LIKE ? ESCAPE '!')" : " AND LOWER(c.name) LIKE ? ESCAPE '!'";
             String pattern = Pages.like(term);
-            if (full) arguments.add(pattern);
+            if (full) arguments.addAll(List.of(pattern,pattern));
             arguments.add(pattern);
             scope += ":" + term;
         }
@@ -517,7 +518,7 @@ public class CrmCustomerService {
 
     private static Map<String, Object> view(Map<String, Object> row) {
         return fields("id", str(row, "id"), "name", str(row, "name"), "customerType", str(row, "customer_type"),
-                "source", str(row, "source"), "sourceCustomerId", str(row, "source_customer_id"),
+                "source", str(row, "source"), "sourceCustomerId", str(row, "source_customer_id"), "mallUserId", str(row,"mall_user_id"),
                 "departmentId", str(row, "effective_department_id"),
                 "orgUnitId", str(row, "org_unit_id"),
                 "ownerUserId", str(row, "owner_user_id"), "ownerName", str(row, "owner_name"),

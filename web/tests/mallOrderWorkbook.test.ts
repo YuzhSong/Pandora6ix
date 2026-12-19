@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import ExcelJS from 'exceljs'
+import { mallHeaders } from '../src/data/mallCustomerImport.ts'
+import { readMallOrderWorkbook } from '../src/data/mallOrderWorkbook.ts'
+
+async function workbookFile(rows: unknown[][], heading: readonly string[] = mallHeaders) {
+  const workbook = new ExcelJS.Workbook()
+  const sheet = workbook.addWorksheet('宇宙大爆炸和星球大战订单')
+  sheet.addRow([...heading])
+  rows.forEach(row => sheet.addRow(row))
+  return new File([await workbook.xlsx.writeBuffer()], '商城订单.xlsx')
+}
+
+test('keeps individual Excel rows and preserves textual order identifiers', async () => {
+  const columns = (customer: string, order: string) => mallHeaders.map(key =>
+    ({ 用户名称: customer, 会员备注: '同名客户', 订单编号: order, 订单金额: 120, 下单时间: new Date('2025-09-01T10:30:00Z') })[key as '用户名称'],
+  )
+  const file = await workbookFile([columns('cus0000', '00000000000008'), [], columns('cus0001', '00000000000009')])
+  const rows = await readMallOrderWorkbook(file)
+  assert.deepEqual(rows.map(row => [row.rowNumber, row.values['用户名称'], row.values['订单编号']]), [
+    [2, 'cus0000', '00000000000008'], [4, 'cus0001', '00000000000009'],
+  ])
+  assert.equal(rows[0].values['下单时间'], '2025-09-01T10:30:00')
+  assert.equal(rows[0].values['订单金额'], '120')
+})
+
+test('rejects the formatted blank template and an unrelated spreadsheet', async () => {
+  await assert.rejects(readMallOrderWorkbook(await workbookFile([[1], [2]])), /没有可导入/)
+  await assert.rejects(readMallOrderWorkbook(await workbookFile([], ['错误表头'])), /导出模板/)
+})

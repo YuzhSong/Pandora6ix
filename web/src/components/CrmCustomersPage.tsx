@@ -1,152 +1,94 @@
-import { CrmSearchField } from './CrmSearchField.tsx'
 import { useEffect, useMemo, useState } from 'react'
 import { emptyCustomerFilters, readCrmCustomers } from '../api/crmCustomers.ts'
-import type { CustomerFilters } from '../api/crmCustomers.ts'
 import { apiClient } from '../api/config.ts'
 import { errorMessage } from '../api/feedback.ts'
-import { customerSources, customerTypes } from '../data/customerImport.ts'
-import type { OrgUnit, Person } from '../data/types.ts'
+import { useServiceQuery } from '../api/customerService.ts'
+import { CrmSearchField } from './CrmSearchField.tsx'
 import { CrmCustomerDialog } from './CrmCustomerDialog.tsx'
-import { CustomerWorkspace } from './CustomerWorkspace.tsx'
+import { CustomerDetailPage } from './CustomerDetailPage.tsx'
 import { Select } from './Select.tsx'
 import './customerImport.css'
 
-type FilterColumn = [keyof CustomerFilters, string, { value: string; label: string }[]]
+const membershipOptions = [
+  { value: '', label: '全部会员状态' }, { value: 'ACTIVE', label: '有效会员' },
+  { value: 'EXPIRED', label: '已到期' }, { value: 'NONE', label: '无到期日' },
+]
 
-function CustomerTag({ children, tone }: { children: string; tone: string }) {
-  return <span className={`badge customer-tag customer-tag-${tone}`}>{children}</span>
-}
-
-interface ResultsProps {
-  onViewed?: (customer:{id:string;name:string})=>void
-  keyword: string
-  refreshKey: object
-  people: Person[]
-  onChanged: (notice: string) => void
-  initialSelected?: string | null
-  filters: CustomerFilters
-  columns: FilterColumn[]
-  onFilter: (field: keyof CustomerFilters, value: string) => void
-  onTiers: (values: string[]) => void
-}
-
-function CustomerResults({ keyword, refreshKey, onChanged, initialSelected, filters, columns, onFilter, onTiers, onViewed }: ResultsProps) {
+function CustomerResults({ keyword, membership, refresh, onSelect }: {
+  keyword: string; membership: string; refresh: object; onSelect: (id: string, name: string) => void
+}) {
   const [cursors, setCursors] = useState<(string | null)[]>([null])
-  const [result, setResult] = useState<{ cursors: typeof cursors; refreshKey: object; page?: Awaited<ReturnType<typeof readCrmCustomers>>; error?: string } | null>(null)
-  const [opened,setOpened] = useState<{id:string;name:string}[]>(initialSelected ? [{id:initialSelected,name:'新建客户'}] : [])
-  const [selected,setSelected] = useState<string|null>(initialSelected ?? null)
-  function open(id:string,name:string){setOpened(previous=>previous.some(c=>c.id===id)?previous:[...previous,{id,name}]);setSelected(id);onViewed?.({id,name})}
-  function select(id:string){setSelected(id);const customer=opened.find(c=>c.id===id);if(customer)onViewed?.(customer)}
-  const current = result?.cursors === cursors && result.refreshKey === refreshKey ? result : null
+  const [result, setResult] = useState<{ cursors: typeof cursors; refresh: object; page?: Awaited<ReturnType<typeof readCrmCustomers>>; error?: string }>()
+  const current = result?.cursors === cursors && result.refresh === refresh ? result : undefined
   const page = current?.page
+
   useEffect(() => {
     const controller = new AbortController()
-    void readCrmCustomers(apiClient, keyword, cursors.at(-1) ?? null, controller.signal, undefined, filters).then(page => {
-      if (!controller.signal.aborted) { setResult({ cursors, refreshKey, page }); onTiers(page.membershipTiers ?? []) }
-    }).catch(reason => {
-      if (!controller.signal.aborted) setResult({ cursors, refreshKey, error: errorMessage(reason) })
-    })
+    const filters = { ...emptyCustomerFilters, customerType: 'PERSONAL', membershipExpiry: membership }
+    void readCrmCustomers(apiClient, keyword, cursors.at(-1) ?? null, controller.signal, undefined, filters)
+      .then(page => { if (!controller.signal.aborted) setResult({ cursors, refresh, page }) })
+      .catch(error => { if (!controller.signal.aborted) setResult({ cursors, refresh, error: errorMessage(error) }) })
     return () => controller.abort()
-  }, [cursors, keyword, refreshKey, filters, onTiers])
+  }, [cursors, keyword, membership, refresh])
 
-  function showPage(next: typeof cursors) {
-    setCursors(next)
-  }
-
+  const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Shanghai', dateStyle: 'short' }).format(new Date())
   return <>
-    {opened.length>0 && <nav className="service-open-customers" aria-label="已打开客户">{opened.map(c=><button className="text-button" key={c.id} onClick={()=>select(c.id)}>{c.name}</button>)}</nav>}
     <div className="personnel-table-scroll">
-      <table className="personnel-table crm-customer-table">
-        <thead><tr><th scope="col">客户名称</th>{columns.map(([field, label, options]) => <th scope="col" key={field} data-filtered={!!filters[field]}>
-          <Select className="customer-header-filter" label={`${label}筛选`} value={filters[field]} options={options}
-            triggerLabel={filters[field] ? `${label} · ${options.find(option => option.value === filters[field])?.label ?? filters[field]}` : label}
-            popupMinWidth={180} onChange={value => onFilter(field, value)} />
-        </th>)}<th scope="col">操作</th></tr></thead>
-        <tbody>{!current ? <tr><td colSpan={7}><div className="empty-state" role="status">正在加载客户档案…</div></td></tr>
-          : current.error ? <tr><td colSpan={7}><div className="empty-state"><p role="alert">{current.error}</p><button className="button secondary" type="button" onClick={() => showPage([null])}>重新加载第一页</button></div></td></tr>
-          : !page?.items.length ? <tr><td colSpan={7}><div className="empty-state" role="status">{keyword || Object.values(filters).some(Boolean) ? '没有找到匹配的客户，请调整筛选条件。' : '暂无客户档案。'}</div></td></tr>
-          : page.items.map(item => <tr key={item.id}>
-          <td><button type="button" className="text-button" onClick={() => open(item.id,item.name)}>{item.name}</button></td>
-          <td><CustomerTag tone={item.customerType === 'PERSONAL' ? 'blue' : 'purple'}>{customerTypes[item.customerType]}</CustomerTag></td>
-          <td><CustomerTag tone={{ MALL: 'teal', TICKETING: 'purple', OFFLINE: 'amber', OTHER: 'neutral' }[item.source]}>{customerSources[item.source]}</CustomerTag></td>
-          <td>{item.isMember===undefined?'—':<CustomerTag tone="blue">{item.isMember?'会员':'非会员'}</CustomerTag>}</td>
-          <td>{item.membershipExpiresOn || '—'}</td>
-          <td><CustomerTag tone={item.ownerName ? 'green' : 'neutral'}>{item.ownerName ? '已分配' : '未分配'}</CustomerTag></td>
-          <td><button type="button" className="text-button" onClick={()=>open(item.id,item.name)} aria-label={`查看${item.name}详情`}>查看详情</button></td>
-        </tr>)}</tbody>
+      <table className="personnel-table crm-customer-table mall-customer-table">
+        <thead><tr>{['姓名', '客户 ID', '会员状态', '会员到期日'].map(column => <th key={column} scope="col">{column}</th>)}</tr></thead>
+        <tbody>{page?.items.map(item => {
+          const expired = !!item.membershipExpiresOn && item.membershipExpiresOn < today
+          const label = expired ? '已到期' : item.isMember ? '有效会员' : '非会员'
+          return <tr className="mall-customer-row" key={item.id} onClick={() => onSelect(item.id, item.name)}>
+            <td><button type="button" className="text-button" onClick={event => { event.stopPropagation(); onSelect(item.id, item.name) }}>{item.name}</button></td>
+            <td>{item.mallUserId || '未绑定'}</td>
+            <td><span className={`badge customer-tag customer-tag-${expired ? 'amber' : item.isMember ? 'green' : 'neutral'}`}>{label}</span></td>
+            <td>{item.membershipExpiresOn || '—'}</td>
+          </tr>
+        })}</tbody>
       </table>
+      {!current ? <div className="empty-state" role="status">正在加载客户档案…</div> :
+        current.error ? <p className="service-state" role="alert">{current.error}</p> :
+        page?.items.length === 0 && <div className="empty-state" role="status">没有匹配的个人客户。</div>}
     </div>
     {page && <div className="table-footer">
-      <span role="status">本页 {page.items.length} 条</span>
+      <span role="status">共 {page.totalCount ?? page.items.length} 位客户</span>
       <div className="crm-customer-pagination" aria-label="客户档案分页">
-        <button className="button secondary" type="button" disabled={cursors.length === 1} onClick={() => showPage(cursors.slice(0, -1))}>上一页</button>
+        <button className="button secondary" type="button" disabled={cursors.length === 1} onClick={() => setCursors(old => old.slice(0, -1))}>上一页</button>
         <span>{cursors.length}/{page.totalPages ?? '—'}</span>
-        <button className="button secondary" type="button" disabled={page.nextCursor === null || cursors.includes(page.nextCursor)} onClick={() => showPage([...cursors, page.nextCursor])}>下一页</button>
+        <button className="button secondary" type="button" disabled={page.nextCursor === null || cursors.includes(page.nextCursor)}
+          onClick={() => setCursors(old => [...old, page.nextCursor])}>下一页</button>
       </div>
     </div>}
-    {selected && <CustomerWorkspace key={selected} id={selected} name={opened.find(c=>c.id===selected)?.name || '客户详情'} openCustomers={opened} onViewed={onViewed} onSelect={select} onClose={()=>setSelected(null)} onChanged={()=>onChanged('客户服务信息已更新。')} />}
   </>
 }
 
-export function CrmCustomersPage({ refreshKey, people, onViewed }: { refreshKey: object; units: OrgUnit[]; people: Person[]; onViewed?:(customer:{id:string;name:string})=>void }) {
-  const [canCreate,setCanCreate]=useState(false)
-  useEffect(()=>{
-    const controller=new AbortController()
-    void apiClient.request<{canAssignCustomer:boolean}>('/crm/customer-capabilities',{signal:controller.signal})
-      .then(result=>{if(!controller.signal.aborted)setCanCreate(result.canAssignCustomer===true)})
-      .catch(()=>{if(!controller.signal.aborted)setCanCreate(false)})
-    return ()=>controller.abort()
-  },[refreshKey])
+export function CrmCustomersPage({ refreshKey }: { refreshKey: object }) {
+  const capabilities = useServiceQuery<{ canAssignCustomer: boolean }>('/crm/customer-capabilities', refreshKey)
   const [draft, setDraft] = useState('')
   const [keyword, setKeyword] = useState('')
+  const [membership, setMembership] = useState('')
   const [revision, setRevision] = useState(0)
-  const [createdId, setCreatedId] = useState<string | null>(null)
+  const [selected, setSelected] = useState<{ id: string; name: string }>()
   const [adding, setAdding] = useState(false)
-  const [notice, setNotice] = useState('')
-  const [filters, setFilters] = useState<CustomerFilters>({...emptyCustomerFilters})
-  const [, setTierOptions] = useState<string[]>([])
-  const queryRefresh = useMemo(() => ({ refreshKey, revision }), [refreshKey, revision])
-  const columns: FilterColumn[] = [
-        ['customerType','客户类型',[{value:'',label:'全部类型'},...Object.entries(customerTypes).map(([value,label])=>({value,label}))]],
-        ['source','来源',[{value:'',label:'全部来源'},...Object.entries(customerSources).map(([value,label])=>({value,label}))]],
-        ['membershipExpiry','会员到期日',[{value:'',label:'全部到期情况'},{value:'ACTIVE',label:'未到期'},{value:'EXPIRING',label:'30 天内到期'},{value:'EXPIRED',label:'已到期'},{value:'NONE',label:'未填写到期日'}]],
-        ['assignment','服务分配',[{value:'',label:'全部分配情况'},{value:'ASSIGNED',label:'已分配'},{value:'UNASSIGNED',label:'未分配'}]],
-      ]
-  function onFilter(field: keyof CustomerFilters, value: string) { setFilters(previous => ({...previous, [field]: value})) }
-  const results = { onViewed, keyword, refreshKey: queryRefresh, people, filters, columns, onFilter, onTiers: setTierOptions, onChanged(message: string) {
-    setCreatedId(null)
-    setNotice(message)
-    setRevision(value => value + 1)
-  } }
-
-  function search(text: string) {
-    setCreatedId(null)
-    setKeyword(text)
-    setRevision(value => value + 1)
-  }
-
+  const refresh = useMemo(() => ({ refreshKey, revision }), [refreshKey, revision])
   return <section className="panel" aria-labelledby="crm-customers-title">
-    <div className="panel-heading">
-      <h2 id="crm-customers-title">客户管理</h2>
-      <div className="customer-import-actions">
-        <a className="button secondary" href="#customer-import">批量导入</a>
-        {canCreate&&<button className="button primary" type="button" onClick={() => { setNotice(''); setAdding(true) }}>新增客户</button>}
-      </div>
+    <div className="panel-heading"><h2 id="crm-customers-title">客户列表</h2>
+      {capabilities.data?.canAssignCustomer && <button className="button primary" type="button" onClick={() => setAdding(true)}>新增客户</button>}
     </div>
     <div className="crm-directory-toolbar">
-      <CrmSearchField value={draft} query={keyword} onChange={setDraft} onSearch={search} label="搜索客户名称" placeholder="搜索客户名称"/>
-      {Object.values(filters).some(Boolean) && <button className="text-button" type="button" onClick={() => setFilters({...emptyCustomerFilters})}>清空筛选</button>}
+      <CrmSearchField value={draft} query={keyword} onChange={setDraft} onSearch={setKeyword}
+        label="搜索客户" placeholder="搜索客户姓名或 ID" />
+      <Select label="会员状态筛选" options={membershipOptions} value={membership} onChange={setMembership} />
     </div>
-    {notice && <p className="panel-note" role="status">{notice}</p>}
-    <CustomerResults key={`${createdId ?? 'customers'}:${keyword}:${JSON.stringify(filters)}`} {...results} initialSelected={createdId} />
-    {adding && <CrmCustomerDialog onClose={() => setAdding(false)} onCreated={id => {
+    <CustomerResults key={`${keyword}: ${membership}`} keyword={keyword} membership={membership} refresh={refresh}
+      onSelect={(id, name) => setSelected({ id, name })} />
+    {selected && <CustomerDetailPage key={selected.id} id={selected.id} name={selected.name} onClose={() => setSelected(undefined)}
+      onChanged={() => setRevision(value => value + 1)} />}
+    {adding && <CrmCustomerDialog personalOnly onClose={() => setAdding(false)} onCreated={id => {
       setAdding(false)
-      setNotice('客户已创建。')
-      setDraft('')
-      setKeyword('')
-      setFilters({...emptyCustomerFilters})
-      setCreatedId(id)
       setRevision(value => value + 1)
+      setSelected({ id, name: '客户详情' })
     }} />}
   </section>
 }
