@@ -99,7 +99,7 @@ public class CustomerServiceWorkspace {
         return record(prior.get());
     }
     private static void validateTimes(OffsetDateTime occurred,OffsetDateTime next) {
-        if(occurred.isAfter(OffsetDateTime.now().plusMinutes(5)))throw BusinessException.invalid("实际发生时间不能在未来；未来安排请填写下次联系时间。");
+        if(occurred.isAfter(OffsetDateTime.now().plusMinutes(5)))throw BusinessException.invalid("实际发生时间不能在未来。");
         if(next!=null && !next.isAfter(occurred))throw BusinessException.invalid("下次联系时间须晚于本次跟进。");
     }
     private Map<String,Object> page(IdentityService.Actor a,String c,String table,String cursor,int limit) {

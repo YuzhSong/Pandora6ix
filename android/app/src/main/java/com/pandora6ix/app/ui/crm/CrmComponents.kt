@@ -1,6 +1,7 @@
 package com.pandora6ix.app.ui.crm
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
@@ -133,14 +134,26 @@ internal fun CustomerSummaryCard(customer: CustomerSummary, onClick: () -> Unit,
             }
             Icon(Icons.AutoMirrored.Filled.ArrowForward, null, Modifier.size(PandoraDimensions.icon), tint = c.primary)
         }
-        Spacer(Modifier.height(PandoraSpacing.space16))
-        PandoraDivider()
-        Row(Modifier.fillMaxWidth().padding(top = PandoraSpacing.space12), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(PandoraSpacing.space8)) {
-            Icon(Icons.Default.PersonOutline, null, Modifier.size(PandoraDimensions.iconSmall), tint = c.textSecondary)
-            Text(customer.ownerName?.let {"联系人：$it"} ?: "无联系人", Modifier.weight(1f), style = PandoraTypography.bodyMedium, color = c.textSecondary)
-            if (onAllocate != null) CrmAction("分配客户", onAllocate, icon = Icons.Default.PersonAdd)
-            else Text("查看档案", style = PandoraTypography.labelLarge, color = c.primary)
+        val expiry = customer.ownerExpiresAt?.let { raw ->
+            runCatching { java.time.OffsetDateTime.parse(raw).atZoneSameInstant(java.time.ZoneId.of("Asia/Shanghai")).toLocalDate() }.getOrNull()
+        }
+        if (onAllocate != null || expiry != null) {
+            Spacer(Modifier.height(PandoraSpacing.space16))
+            PandoraDivider()
+            Column(Modifier.fillMaxWidth().padding(top = PandoraSpacing.space12),
+                verticalArrangement = Arrangement.spacedBy(PandoraSpacing.space4)) {
+                if (onAllocate != null) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(PandoraSpacing.space8)) {
+                        Icon(Icons.Default.PersonOutline, null, Modifier.size(PandoraDimensions.iconSmall), tint = c.textSecondary)
+                        Text(customer.ownerName?.let {"联系人：$it"} ?: "无联系人",
+                            modifier = Modifier.weight(1f).clickable { onAllocate() },
+                            style = PandoraTypography.bodyMedium, color = c.textSecondary)
+                        CrmAction("分配联系人", onAllocate, icon = Icons.Default.PersonAdd)
+                    }
+                }
+                expiry?.let { Text("有效期截止：${it}", style = PandoraTypography.caption, color = c.textSecondary) }
+            }
         }
     }
 }

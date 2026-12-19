@@ -99,6 +99,7 @@ internal fun CustomerDirectoryContent(
                 CustomerFilters(state, onScope, onMembership)
             }
         }
+        Box(Modifier.padding(horizontal = PandoraSpacing.space16)) { CrmSectionTitle("联系安排") }
         when {
             state.error != null -> Box(Modifier.padding(PandoraSpacing.space16)) {
                 CrmStatePanel(state.error, onRetry = onRetry)

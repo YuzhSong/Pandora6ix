@@ -284,6 +284,8 @@ def read_schemas():
     capabilities={"canAssignCustomer":BOOLEAN,"canViewAll":BOOLEAN,"canViewSubordinates":BOOLEAN}
     schemas["CustomerCapabilities"]=obj(capabilities,capabilities)
     schemas["CrmCustomerPage"] = obj({"totalCount": {"type":"integer","minimum":0}, "totalPages": {"type":"integer","minimum":1}, "items": array({"anyOf": [ref("CrmCustomer"), assigned_summary]}), "nextCursor": nullable(STRING), **capabilities}, ("items", "nextCursor", "totalCount", "totalPages"))
+    contact_entry = obj({"userId": ID, "visibleFields": array(STRING), "serviceInstruction": nullable(STRING), "ownerExpiresAt": nullable(INSTANT)}, ("userId",))
+    schemas["CrmCustomerContacts"] = obj({"items": array(contact_entry), "version": INTEGER}, ("items", "version"))
     contract = {"id": ID, "employeeUserId": nullable(ID), "employeeName": STRING, "title": STRING,
         "startDate": DATE, "endDate": DATE, "notes": nullable(STRING), "attachmentName": nullable(STRING),
         "signerName": nullable(STRING), "jobTitle": nullable(STRING), "duties": nullable(STRING),
@@ -383,6 +385,8 @@ RESPONSES = {
     ("PATCH", "/crm/customers/{id}"): "CrmCustomerDetail",
     ("PATCH", "/crm/customers/{id}/department"): "CrmCustomerDetail",
     ("PATCH", "/crm/customers/{id}/owner"): "CrmCustomerDetail",
+    ("GET", "/crm/customers/{id}/contacts"): "CrmCustomerContacts",
+    ("PATCH", "/crm/customers/{id}/contacts"): "CrmCustomerDetail",
     ("GET", "/crm/customers/{id}/service-context"): "CustomerServiceContext",
     ("GET", "/crm/customers/{id}/followups"): "CustomerServicePage",
     ("POST", "/crm/customers/{id}/followups"): "CustomerServiceRecord",
