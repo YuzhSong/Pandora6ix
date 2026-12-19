@@ -33,22 +33,27 @@ fun CustomerProfilesScreen(repository: CustomerRepository, onBack: () -> Unit, i
     var selected by rememberSaveable { mutableStateOf(initialCustomerId) }
     var ownership by rememberSaveable { mutableStateOf("") }
     var keyword by rememberSaveable { mutableStateOf("") }
-    val search = mentionSearchKeyword(keyword)
+    var memberFilter by rememberSaveable { mutableStateOf<Boolean?>(null) }
     var revision by remember { mutableIntStateOf(0) }
-    var cursor by remember { mutableStateOf<String?>(null) }
-    var backCursors by remember { mutableStateOf<List<String?>>(emptyList()) }
     var caps by remember { mutableStateOf<CustomerCapabilities?>(null) }
-    var page by remember { mutableStateOf<CustomerPage?>(null) }
+    var customers by remember(repository, ownership) { mutableStateOf<List<CustomerSummary>?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var creating by rememberSaveable { mutableStateOf(false) }
     var allocationTarget by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(repository) { while (true) { delay(30_000); revision++ } }
-    LaunchedEffect(page) {
-        val next=page?.items?.mapNotNull { item->item.ownerExpiresAt?.let { time->
-            runCatching {java.time.OffsetDateTime.parse(time).toInstant().toEpochMilli()}.getOrNull()
-        } }?.minOrNull() ?: return@LaunchedEffect
-        delay((next-System.currentTimeMillis()).coerceAtLeast(0))
-        page=null;revision++
+    LaunchedEffect(customers, caps) {
+        if (caps?.canViewAll != false) return@LaunchedEffect
+        val expiries = customers.orEmpty().mapNotNull { customer ->
+            customer.ownerExpiresAt?.let { time ->
+                runCatching { java.time.OffsetDateTime.parse(time).toInstant().toEpochMilli() }
+                    .getOrNull()?.let { customer.id to it }
+            }
+        }.toMap()
+        val next = expiries.values.minOrNull() ?: return@LaunchedEffect
+        delay((next - System.currentTimeMillis()).coerceAtLeast(0))
+        val now = System.currentTimeMillis()
+        customers = customers?.filter { (expiries[it.id] ?: Long.MAX_VALUE) > now }
+        revision++
     }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(lifecycle) {
@@ -56,18 +61,20 @@ fun CustomerProfilesScreen(repository: CustomerRepository, onBack: () -> Unit, i
         lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer) }
     }
-    LaunchedEffect(repository, ownership, cursor, search, revision) {
-        page = null; error = null
+    LaunchedEffect(repository, ownership, revision) {
+        error = null
         try {
-            if (!search.isNullOrEmpty() && cursor == null) delay(250)
             val capabilities = repository.capabilities()
             caps = capabilities
             val scopes = customerScopes(capabilities)
-            if (scopes.none { it.first == ownership }) {
-                ownership = scopes.first().first; cursor = null; backCursors = emptyList()
-            } else page = repository.list(ownership, cursor, search.orEmpty())
-        } catch (cancelled: CancellationException) { throw cancelled }
-        catch (failure: Exception) { error = (failure as? ApiException)?.friendlyMessage() ?: "加载客户失败，请重试" }
+            if (scopes.none { it.first == ownership }) ownership = scopes.first().first
+            else customers = repository.directory(ownership)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            customers = null
+            error = (failure as? ApiException)?.friendlyMessage() ?: "加载客户失败，请重试"
+        }
     }
     val goBack = { if (selected != null && initialCustomerId == null) selected = null else onBack() }
     BackHandler(onBack = goBack)
@@ -85,34 +92,25 @@ fun CustomerProfilesScreen(repository: CustomerRepository, onBack: () -> Unit, i
         return
     }
     if (id != null) {
-        key(id) { CustomerDetails(repository, id, goBack, { revision++ }, taskRepo, businessTimezone,revision) }
+        key(id) { CustomerDetails(repository, id, goBack, { revision++ }, taskRepo, businessTimezone, revision) }
         return
     }
     CustomerDirectoryContent(
-        CustomerDirectoryUiState(caps, ownership, keyword, page, error, backCursors.size + 1),
+        CustomerDirectoryUiState(caps, ownership, keyword, customers, error, memberFilter),
         onBack = onBack,
-        onScope = { ownership=it; cursor=null; backCursors=emptyList() },
-        onKeyword = {
-            if (mentionSearchKeyword(it) != search) {
-                page = null
-                error = null
-                cursor = null
-                backCursors = emptyList()
-            }
-            keyword = it
-        },
-        onRetry = { cursor=null; backCursors=emptyList(); revision++ },
-        onCustomer = { selected=it },
-        onPrevious = { if(backCursors.isNotEmpty()) { cursor=backCursors.last(); backCursors=backCursors.dropLast(1) } },
-        onNext = { page?.nextCursor?.let { next -> backCursors=backCursors+listOf(cursor); cursor=next } },
+        onScope = { ownership = it },
+        onKeyword = { keyword = it },
+        onRetry = { revision++ },
+        onCustomer = { selected = it },
         onCreate = if (caps?.canAssignCustomer == true) ({ creating = true }) else null,
         onAllocate = if (caps?.canAssignCustomer == true && taskRepo!=null) ({ allocationTarget=it }) else null,
+        onMembership = { memberFilter = it },
     )
 }
 
 @Composable
 private fun CustomerDetails(repository: CustomerRepository, id: String, onBack: () -> Unit, onRetry: () -> Unit,
-    taskRepo: TaskRepository?, businessTimezone: String?,revision:Int) {
+    taskRepo: TaskRepository?, businessTimezone: String?, revision: Int) {
     var profile by remember { mutableStateOf<CustomerProfile?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var section by rememberSaveable { mutableStateOf("profile") }

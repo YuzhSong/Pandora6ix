@@ -11,7 +11,7 @@ data class CustomerCapabilities(val canAssignCustomer: Boolean = false, val canV
 @Serializable
 data class CustomerSummary(val id: String, val name: String, val ownerUserId: String? = null,
     val ownerName: String? = null, val membershipTier: String? = null, val serviceInstruction: String? = null,
-    val ownerExpiresAt: String? = null, val isMember: Boolean? = null)
+    val ownerExpiresAt: String? = null, val isMember: Boolean? = null, val sourceCustomerId: String? = null)
 
 @Serializable
 data class CustomerPage(val items: List<CustomerSummary> = emptyList(), val nextCursor: String? = null,
@@ -47,9 +47,19 @@ fun customerScopes(capabilities: CustomerCapabilities): List<Pair<String, String
 class CustomerRepository(private val api: ApiClient) {
     private fun encode(value: String) = URLEncoder.encode(value, "UTF-8")
     suspend fun capabilities(): CustomerCapabilities = api.get("/crm/customer-capabilities", CustomerCapabilities.serializer())
-    suspend fun list(ownership: String, cursor: String? = null, keyword: String = ""): CustomerPage =
-        api.get("/crm/customers?ownership=${encode(ownership)}&limit=10&keyword=${encode(keyword)}" +
-            (cursor?.let { "&cursor=${encode(it)}" } ?: ""), CustomerPage.serializer())
+    suspend fun directory(ownership: String): List<CustomerSummary> {
+        val customers = linkedMapOf<String, CustomerSummary>()
+        val cursors = mutableSetOf<String>()
+        var cursor: String? = null
+        do {
+            val query = cursor?.let { "&cursor=${encode(it)}" }.orEmpty()
+            val page = api.get("/crm/customers?ownership=${encode(ownership)}&limit=10$query", CustomerPage.serializer())
+            page.items.forEach { customers[it.id] = it }
+            cursor = page.nextCursor
+            check(cursor == null || cursors.add(cursor)) { "Repeated customer cursor" }
+        } while (cursor != null)
+        return customers.values.toList()
+    }
     suspend fun profile(id: String): CustomerProfile = api.get("/crm/customers/${encode(id)}", CustomerProfile.serializer())
     suspend fun assign(id: String, command: CustomerContactCommand): CustomerProfile =
         api.patch("/crm/customers/${encode(id)}/owner", api.json.encodeToString(command), CustomerProfile.serializer())
