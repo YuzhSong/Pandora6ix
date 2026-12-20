@@ -49,29 +49,13 @@ public class CrmMallOrders {
 
     // Customer creation already holds the enterprise lock.
     static String nextUserId(BusinessDb db, String enterprise) {
-        while (true) {
-            long value = number(db.one("SELECT NEXT VALUE FOR crm_mall_user_number AS n"), "n");
-            String candidate = "cus%04d".formatted(value);
-            if (db.optional("SELECT id FROM crm_customer WHERE enterprise_id=? AND mall_user_id=?", enterprise, candidate).isEmpty())
-                return candidate;
-        }
-    }
-
-    @Transactional
-    public Map<String,Object> link(IdentityService.Actor actor, String id, String userId) {
-        requireManager(actor);
-        lock(actor.enterpriseId());
-        var customer = customer(actor, id);
-        String existing = str(customer, "mall_user_id");
-        if (Objects.equals(existing, userId)) return membership(actor, id);
-        if (existing != null || db.optional("SELECT id FROM crm_customer WHERE enterprise_id=? AND mall_user_id=?",
-                actor.enterpriseId(), userId).isPresent()) {
-            throw new BusinessException(409, "CONFLICT", "客户 ID 已绑定，请核对商城映射。");
-        }
-        db.update("UPDATE crm_customer SET mall_user_id=?,version=version+1 WHERE enterprise_id=? AND id=?",
-                userId, actor.enterpriseId(), id);
-        logs.record(actor, id, "CRM_CUSTOMER", "CRM", "UPDATE", "WEB", "绑定商城用户 ID", null, fields("mallUserId",userId));
-        return membership(actor, id);
+        var max = db.one("""
+                SELECT COALESCE(MAX(CAST(SUBSTRING(mall_user_id,4) AS DECIMAL(20,0))),-1) AS n
+                FROM crm_customer WHERE enterprise_id=? AND mall_user_id IS NOT NULL
+                """, enterprise);
+        String next = ((BigDecimal) max.get("n")).toBigIntegerExact().add(java.math.BigInteger.ONE).toString();
+        if (next.length() > 20) throw BusinessException.invalid("商城客户编号已用尽。");
+        return "cus" + "0".repeat(Math.max(0,4-next.length())) + next;
     }
 
     @Transactional

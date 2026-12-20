@@ -40,11 +40,6 @@ public class CrmMallOrderController {
         return orders.membership(identity.current(), id);
     }
 
-    @PutMapping("/admin/crm/customers/{id}/mall-user")
-    public Object link(@PathVariable String id, @Valid @RequestBody Contracts.CrmMallUserLink command) {
-        return orders.link(identity.current(), id, command.mallUserId());
-    }
-
     @PostMapping("/admin/crm/customers/{id}/mall-membership")
     public Object addPeriod(@PathVariable String id, @Valid @RequestBody Contracts.CrmMallPeriodCreate command) {
         return orders.addPeriod(identity.current(), id, command.startsOn());

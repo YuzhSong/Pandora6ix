@@ -37,7 +37,7 @@ function CustomerProfileSection({ profile, membership, error, onChanged }: {
   profile: ServiceProfile; membership?: MallMembership; error?: string; onChanged: () => void
 }) {
   const [selectedPeriod, setSelectedPeriod] = useState('')
-  const [form, setForm] = useState<'mall-user' | 'mall-membership'>()
+  const [form, setForm] = useState(false)
   const [formError, setFormError] = useState('')
   const [busy, setBusy] = useState(false)
   const periods = membership?.periods ?? []
@@ -50,25 +50,23 @@ function CustomerProfileSection({ profile, membership, error, onChanged }: {
     setBusy(true)
     setFormError('')
     try {
-      await apiClient.request(mallCustomerPath(profile.id, form), form === 'mall-user'
-        ? { method: 'PUT', body: { mallUserId: value } }
-        : { method: 'POST', body: { startsOn: value } })
-      setForm(undefined)
+      await apiClient.request(mallCustomerPath(profile.id), { method: 'POST', body: { startsOn: value } })
+      setForm(false)
       setSelectedPeriod('')
       onChanged()
     } catch (cause) { setFormError(errorMessage(cause)) }
     finally { setBusy(false) }
   }
 
-  function toggle(next: typeof form) {
+  function toggle() {
     setFormError('')
-    setForm(form === next ? undefined : next)
+    setForm(value => !value)
   }
 
   return <>
     <dl className="service-facts mall-profile-facts">
       <div><dt>姓名</dt><dd>{profile.name}</dd></div>
-      <div><dt>客户 ID</dt><dd>{membership?.mallUserId ?? '未绑定'}</dd></div>
+      <div><dt>客户 ID</dt><dd>{membership?.mallUserId ?? '—'}</dd></div>
       <div><dt>联系电话</dt><dd>{String(profile.details.phone || '—')}</dd></div>
       <div><dt>电子邮箱</dt><dd>{String(profile.details.email || '—')}</dd></div>
     </dl>
@@ -82,18 +80,15 @@ function CustomerProfileSection({ profile, membership, error, onChanged }: {
             {periods.map(item => <option key={item.id} value={item.id}>{item.startsOn} 至 {item.endsOn}</option>)}
           </select>
         </label>}
-        {!membership.mallUserId && <button type="button" className="button secondary" disabled={busy} onClick={() => toggle('mall-user')}>绑定商城 ID</button>}
-        <button type="button" className="button secondary" disabled={busy} onClick={() => toggle('mall-membership')}>登记会员周期</button>
+        <button type="button" className="button secondary" disabled={busy} onClick={() => toggle()}>登记会员周期</button>
       </div>
     </>}
     {form && <form className="mall-membership-form" onSubmit={event => void save(event)}>
-      <label>{form === 'mall-user' ? '已核对的商城用户 ID' : '已确认缴费的会员生效日'}
-        <input key={form} name="value" required disabled={busy} type={form === 'mall-user' ? 'text' : 'date'}
-          pattern={form === 'mall-user' ? 'cus[0-9]{4,20}' : undefined}
-          placeholder={form === 'mall-user' ? 'cus0000' : undefined} />
+      <label>已确认缴费的会员生效日
+        <input name="value" required disabled={busy} type="date" />
       </label>
       <button className="button primary" type="submit" disabled={busy}>确认登记</button>
-      <button className="button secondary" type="button" disabled={busy} onClick={() => toggle(undefined)}>取消</button>
+      <button className="button secondary" type="button" disabled={busy} onClick={() => toggle()}>取消</button>
       {formError && <p className="error-message" role="alert">{formError}</p>}
     </form>}
   </>
@@ -127,12 +122,13 @@ function CustomerFollowups({ id, onOpen }: { id: string; onOpen: (recordId: stri
     {page.error || !page.data ? <State error={page.error}>正在加载跟进记录…</State>
       : !page.data.items.length ? <State>{query ? '没有符合条件的跟进记录。' : '暂无跟进记录。'}</State>
       : <><div className="mall-table-scroll"><table className="personnel-table mall-followups-table">
-        <thead><tr>{['发生时间', '地点', '跟进内容', '填写人'].map(heading => <th scope="col" key={heading}>{heading}</th>)}</tr></thead>
+        <thead><tr>{['发生时间', '地点', '跟进内容', '填写人', '查看详情'].map(heading => <th scope="col" key={heading}>{heading}</th>)}</tr></thead>
         <tbody>{page.data.items.map(record => <tr key={record.id}>
           <td>{serviceTime(record.occurredAt)}</td><td>{record.location || '—'}</td>
-          <td><button type="button" className="text-button" onClick={() => onOpen(record.id)}>{record.content || '查看记录'}</button>
+          <td><span className="mall-followup-snippet">{record.content || '—'}</span>
             {record.method && <small className="mall-secondary">{serviceMethods[record.method] || record.method}</small>}</td>
           <td>{record.recorderName || record.executorName || '—'}</td>
+          <td><button type="button" className="text-button" aria-label={`查看详情：${record.content || '跟进记录'}`} onClick={() => onOpen(record.id)}>查看详情</button></td>
         </tr>)}</tbody>
       </table></div><div className="mall-pagination"><CursorControls {...page} /></div></>}
   </>
@@ -150,7 +146,7 @@ export function CustomerDetailPage({ id, name, initialOrderId, onClose, onChange
   )
   const [order, setOrder] = useState<Record<string, string>>()
   const customer = useServiceQuery<ServiceProfile>(servicePath(id), revision)
-  const membership = useServiceQuery<MallMembership>(mallCustomerPath(id, 'mall-membership'), revision)
+  const membership = useServiceQuery<MallMembership>(mallCustomerPath(id), revision)
 
   useLayoutEffect(() => {
     const element = dialog.current
