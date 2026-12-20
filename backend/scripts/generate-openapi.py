@@ -274,7 +274,7 @@ def read_schemas():
     schemas["Dashboard"] = obj({"companyImportantItems": ref("CompanyItemPage"), "companyTasks": ref("TaskPage"), "personalImportantEntries": ref("ImportantSelection"), "workEntries": ref("WorkEntryPage"), "statistics": ref("Statistics")})
     customer = {"id": ID, "name": STRING, "customerType": {"type": "string", "enum": ["PERSONAL", "ENTERPRISE"]},
         "source": {"type": "string", "enum": ["MALL", "TICKETING", "OFFLINE", "OTHER"]},
-        "sourceCustomerId": STRING, "createdAt": INSTANT, "version": INTEGER, "departmentId": nullable(ID), "orgUnitId": nullable(ID),
+        "sourceCustomerId": STRING, "mallUserId": nullable(STRING), "createdAt": INSTANT, "version": INTEGER, "departmentId": nullable(ID), "orgUnitId": nullable(ID),
         "ownerUserId": nullable(ID), "ownerName": nullable(STRING), "ownerExpiresAt": nullable(INSTANT), "isMember": nullable(BOOLEAN), "membershipExpiresOn": nullable(DATE)}
     schemas["CrmCustomer"] = obj(customer, customer)
     full_customer = obj({**customer, "details": ref("CrmProfileDetails"), "visibleFields": array(STRING), "serviceInstruction": nullable(STRING)}, (*customer, "details"))
@@ -285,6 +285,19 @@ def read_schemas():
     schemas["CustomerCapabilities"]=obj(capabilities,capabilities)
     schemas["CrmCustomerPage"] = obj({"totalCount": {"type":"integer","minimum":0}, "totalPages": {"type":"integer","minimum":1}, "items": array({"anyOf": [ref("CrmCustomer"), assigned_summary]}), "nextCursor": nullable(STRING), **capabilities}, ("items", "nextCursor", "totalCount", "totalPages"))
     contact_entry = obj({"userId": ID, "visibleFields": array(STRING), "serviceInstruction": nullable(STRING), "ownerExpiresAt": nullable(INSTANT)}, ("userId",))
+    mall_period = obj({"id": STRING, "startsOn": DATE, "endsOn": DATE, "active": BOOLEAN, "spending": STRING, "orderCount": INTEGER},
+                     ("id", "startsOn", "endsOn", "active", "spending", "orderCount"))
+    schemas["CrmMallMembership"] = obj({"mallUserId": nullable(STRING), "periods": array(mall_period)}, ("mallUserId", "periods"))
+    order_item = obj({"id": STRING, "customerId": STRING, "customerName": STRING, "mallUserId": nullable(STRING),
+                      "orderedAt": INSTANT, "counted": BOOLEAN, "orderRecord": {"type": "object", "additionalProperties": STRING}},
+                     ("id", "customerId", "customerName", "mallUserId", "orderedAt", "counted", "orderRecord"))
+    schemas["CrmMallOrderPage"] = obj({"items":array(order_item), "nextCursor":nullable(STRING)}, ("items", "nextCursor"))
+    receipt_fields = {key: STRING for key in ("mallUserId", "memberName", "orderNumber", "product", "orderedAt", "amount", "status", "message")}
+    receipt_fields.update({key: nullable(STRING) for key in ("customerId", "customerName", "periodStart", "periodEnd", "orderId")})
+    receipt_fields.update(rowNumber=INTEGER, counted=BOOLEAN)
+    receipt = {"submitted": BOOLEAN, "batchId": nullable(STRING), "rows": array(obj(receipt_fields, tuple(receipt_fields))),
+               "ready": INTEGER, "imported": INTEGER, "duplicates": INTEGER, "errors": INTEGER}
+    schemas["CrmMallOrderReceipt"] = obj(receipt, tuple(receipt))
     schemas["CrmCustomerContacts"] = obj({"items": array(contact_entry), "version": INTEGER}, ("items", "version"))
     contract = {"id": ID, "employeeUserId": nullable(ID), "employeeName": STRING, "title": STRING,
         "startDate": DATE, "endDate": DATE, "notes": nullable(STRING), "attachmentName": nullable(STRING),
@@ -379,6 +392,12 @@ RESPONSES = {
     ("PUT", "/crm/contracts/{id}/attachment"): "EmploymentContractView",
     ("POST", "/admin/crm/customer-imports"): "CustomerImportResult",
     ("GET", "/crm/customer-capabilities"): "CustomerCapabilities",
+    ("GET", "/admin/crm/mall-orders"): "CrmMallOrderPage",
+    ("POST", "/admin/crm/mall-orders/preview"): "CrmMallOrderReceipt",
+    ("POST", "/admin/crm/mall-orders/import"): "CrmMallOrderReceipt",
+    ("GET", "/admin/crm/customers/{id}/mall-membership"): "CrmMallMembership",
+    ("POST", "/admin/crm/customers/{id}/mall-membership"): "CrmMallMembership",
+    ("PUT", "/admin/crm/customers/{id}/mall-user"): "CrmMallMembership",
     ("GET", "/crm/customers"): "CrmCustomerPage",
     ("GET", "/crm/customers/{id}"): "CrmCustomerDetail",
     ("POST", "/crm/customers"): "CrmCustomerDetail",

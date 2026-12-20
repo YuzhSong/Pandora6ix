@@ -16,7 +16,7 @@ public class CustomerServiceController {
     @GetMapping("/crm/customers/{id}/service-context")
     public Object context(@PathVariable String id){return workspace.context(identity.current(),id);}
     @GetMapping("/crm/customers/{id}/followups")
-    public Object followups(@PathVariable String id,@RequestParam(required=false) String cursor,@RequestParam(defaultValue="20") int limit){return workspace.followups(identity.current(),id,cursor,limit);}
+    public Object followups(@PathVariable String id,@RequestParam(required=false) String cursor,@RequestParam(defaultValue="20") int limit,@RequestParam(required=false) String keyword){return workspace.followups(identity.current(),id,cursor,limit,keyword);}
     @PostMapping("/crm/customers/{id}/followups")
     @ResponseStatus(HttpStatus.CREATED)
     public Object followup(@PathVariable String id,@Valid @RequestBody Contracts.CrmFollowupCreate command){return workspace.followup(identity.current(),id,command);}

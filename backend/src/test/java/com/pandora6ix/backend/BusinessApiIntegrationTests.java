@@ -145,6 +145,84 @@ class BusinessApiIntegrationTests {
         request("GET",path,managerToken,null,200);
     }
 
+    @Test void mallOrderExcelBatchesResolveExistingCustomersAndHistoricalPeriods() throws Exception {
+        var a = request("POST", "/crm/customers", founderToken,
+                fields("name","Same name","customerType","PERSONAL","source","MALL","sourceCustomerId","mall-batch-a","details",fields("phone","13800000001")),201);
+        var b = request("POST", "/crm/customers", founderToken,
+                fields("name","Same name","customerType","PERSONAL","source","MALL","sourceCustomerId","mall-batch-b","details",fields("phone","13800000002")),201);
+        String aId=str(a,"id"), bId=str(b,"id"), aMall=str(a,"mallUserId"), bMall=str(b,"mallUserId");
+        assertTrue(aMall.matches("cus[0-9]{4,20}"));
+        assertNotEquals(aMall,bMall);
+        String adminCustomer="/admin/crm/customers/";
+        request("POST",adminCustomer+aId+"/mall-membership",adminToken,fields("startsOn","2024-01-01"),200);
+        request("POST",adminCustomer+aId+"/mall-membership",adminToken,fields("startsOn","2025-02-01"),200);
+        request("POST",adminCustomer+aId+"/mall-membership",adminToken,fields("startsOn","2025-03-01"),409);
+        request("POST",adminCustomer+bId+"/mall-membership",adminToken,fields("startsOn","2025-02-01"),200);
+        String orders="/admin/crm/mall-orders";
+        var first=fields("rows",List.of(mallRow(2,aMall,"BATCH-A1","2025-03-01","300.00","已支付")));
+        var preview=request("POST",orders+"/preview",adminToken,first,200);
+        assertEquals(1,number(preview,"ready"));
+        request("POST",orders+"/preview",employeeToken,first,403);
+        assertTrue(items(request("GET",orders+"?customerId="+aId,adminToken,null,200)).isEmpty());
+        assertEquals(1,number(request("POST",orders+"/import",adminToken,first,200),"imported"));
+        var next=fields("rows",List.of(
+                mallRow(2,aMall,"BATCH-A1","2025-03-01","300.00","已支付"),
+                mallRow(3,aMall,"BATCH-A2","2025-03-02T13:00:00","120.00","已支付"),
+                mallRow(4,aMall,"BATCH-A3","2025-03-03","80.00","已支付"),
+                mallRow(5,bMall,"BATCH-B1","2025-03-03","25.00","待支付"),
+                mallRow(6,aMall,"BATCH-OLD","2024-11-26","50.00","已支付"),
+                mallRow(7,aMall,"BATCH-GAP","2025-01-15","15.00","已支付"),
+                mallRow(8,bMall,"BATCH-A1","2025-03-01","300.00","已支付"),
+                mallRow(9,"cus999999","BATCH-UNKNOWN","2025-03-01","15.00","已支付")));
+        var confirm=request("POST",orders+"/import",adminToken,next,200);
+        assertEquals(4,number(confirm,"imported"));
+        assertEquals(4,number(confirm,"errors"));
+        var replay=request("POST",orders+"/import",adminToken,next,200);
+        assertEquals(0,number(replay,"imported"));
+        assertEquals(4,number(replay,"duplicates"));
+        var periods=(List<?>)request("GET",adminCustomer+aId+"/mall-membership",adminToken,null,200).get("periods");
+        assertEquals("500.00",((Map<?,?>)periods.get(0)).get("spending"));
+        assertEquals("50.00",((Map<?,?>)periods.get(1)).get("spending"));
+        var allB=(List<?>)request("GET",adminCustomer+bId+"/mall-membership",adminToken,null,200).get("periods");
+        assertEquals(0,new java.math.BigDecimal((String)((Map<?,?>)allB.getFirst()).get("spending")).signum());
+        var timeline=items(request("GET","/crm/customers/"+aId+"/timeline?type=ORDER_FOLLOWUP",adminToken,null,200));
+        assertEquals(4,timeline.size());
+        String recordId=str(timeline.getFirst(),"recordId");
+        assertTrue(recordId.startsWith("mall-"));
+        request("GET","/crm/customers/"+aId+"/service-records/ORDER/"+recordId,adminToken,null,200);
+        request("GET","/crm/customers/"+bId+"/service-records/ORDER/"+recordId,adminToken,null,404);
+        assertEquals(1,items(request("GET","/crm/customers?keyword="+aMall,adminToken,null,200)).size());
+    }
+
+    @Test void concurrentMallImportsAndCustomerCreationKeepUniqueIdentifiers() throws Exception {
+        try (var executor = Executors.newFixedThreadPool(2)) {
+            Callable<Map<String,Object>> createA = () -> request("POST","/crm/customers",founderToken,
+                    fields("name","Parallel A","customerType","PERSONAL","source","MALL","sourceCustomerId","mall-par-a",
+                            "details",fields("phone","13800000003")),201);
+            Callable<Map<String,Object>> createB = () -> request("POST","/crm/customers",founderToken,
+                    fields("name","Parallel B","customerType","PERSONAL","source","MALL","sourceCustomerId","mall-par-b",
+                            "details",fields("phone","13800000004")),201);
+            var created = executor.invokeAll(List.of(createA,createB));
+            var a = created.getFirst().get();
+            var b = created.getLast().get();
+            assertNotEquals(str(a,"mallUserId"),str(b,"mallUserId"));
+            String aPath="/admin/crm/customers/"+str(a,"id")+"/mall-membership";
+            request("POST",aPath,adminToken,fields("startsOn","2025-02-01"),200);
+            var command = fields("rows",List.of(mallRow(2,str(a,"mallUserId"),"MALL-CONCURRENT","2026-01-31","29.90","已支付")));
+            Callable<Map<String,Object>> importOrder = () -> request("POST","/admin/crm/mall-orders/import",adminToken,command,200);
+            var receipts = executor.invokeAll(List.of(importOrder,importOrder));
+            assertEquals(1,number(receipts.getFirst().get(),"imported")+number(receipts.getLast().get(),"imported"));
+            assertEquals(1,number(receipts.getFirst().get(),"duplicates")+number(receipts.getLast().get(),"duplicates"));
+            var boundary = fields("rows",List.of(mallRow(2,str(a,"mallUserId"),"MALL-BOUNDARY","2026-02-01","19.90","已支付")));
+            assertEquals(1,number(request("POST","/admin/crm/mall-orders/preview",adminToken,boundary,200),"errors"));
+        }
+    }
+
+    private static Map<String,Object> mallRow(int rowNumber,String userId,String number,String date,String amount,String paid) {
+        return fields("rowNumber",rowNumber,"values",fields("用户名称",userId,"会员备注","Same name","订单编号",number,
+                "订单金额",amount,"实付金额",amount,"商品信息","演出纪念礼盒","订单状态","已完成","支付状态",paid,"下单时间",date));
+    }
+
     @Test void customerMultipleContactsAreIndependentAndReallocatable() throws Exception {
         var customer=request("POST","/crm/customers",founderToken,fields("name","Multi contact","customerType","PERSONAL","source","MALL","sourceCustomerId","multi-contact","details",fields("phone","13800000000")),201);
         String id=str(customer,"id"),path="/crm/customers/"+id;

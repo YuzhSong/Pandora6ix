@@ -33,6 +33,11 @@ public final class Contracts {
             @NotBlank @Size(max = 20000) String content, @NotNull Boolean done, LocalDate endDate,
             Integer startMinute, Integer endMinute) {}
 
+    public record CrmMallOrderBatch(@NotEmpty @Size(max = 1000) List<@NotNull @Valid CrmMallOrderRow> rows) {}
+    public record CrmMallOrderRow(@Min(2) int rowNumber, @NotNull @Size(max = 20) java.util.Map<String,String> values) {}
+    public record CrmMallUserLink(@NotBlank @Pattern(regexp = "cus[0-9]{4,20}") String mallUserId) {}
+    public record CrmMallPeriodCreate(@NotNull LocalDate startsOn) {}
+
     public record CustomerImport(@NotNull @Size(min = 1, max = 100) List<CustomerImportRow> rows) {}
 
     public record CustomerImportRow(

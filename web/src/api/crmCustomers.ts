@@ -9,6 +9,7 @@ interface CrmCustomer {
   customerType: keyof typeof customerTypes
   source: keyof typeof customerSources
   sourceCustomerId: string
+  mallUserId?: string | null
   createdAt: string
   departmentId?: string | null
   orgUnitId?: string | null
@@ -53,7 +54,8 @@ export function parseCrmCustomerPage(data: unknown): CrmCustomerPage {
     (typeof data[key] !== 'number' || !Number.isSafeInteger(data[key]) || data[key] < (key==='totalPages'?1:0))) throw invalid()
   const items = data.items.map((row: unknown): CrmCustomer => {
     if (!record(row)) throw invalid()
-    const { id, name, customerType, source, sourceCustomerId, createdAt, departmentId, orgUnitId, ownerName, isMember, membershipTier, membershipExpiresOn } = row
+    const { id, name, customerType, source, sourceCustomerId, mallUserId, createdAt, departmentId, orgUnitId, ownerName, isMember, membershipTier, membershipExpiresOn } = row
+    if (mallUserId != null && typeof mallUserId !== 'string') throw invalid()
     if (isMember != null && typeof isMember !== 'boolean') throw invalid()
     if ((membershipTier != null && typeof membershipTier !== 'string') || (membershipExpiresOn != null && typeof membershipExpiresOn !== 'string')) throw invalid()
     if (typeof id !== 'string' || !id || typeof name !== 'string' ||
@@ -64,7 +66,7 @@ export function parseCrmCustomerPage(data: unknown): CrmCustomerPage {
       (orgUnitId != null && (typeof orgUnitId !== 'string' || !orgUnitId)) ||
       (ownerName != null && typeof ownerName !== 'string')) throw invalid()
     return { id, name, customerType: customerType as keyof typeof customerTypes, source: source as keyof typeof customerSources,
-      sourceCustomerId, createdAt, ...(departmentId !== undefined ? { departmentId } : {}),
+      sourceCustomerId, ...(mallUserId !== undefined ? { mallUserId } : {}), createdAt, ...(departmentId !== undefined ? { departmentId } : {}),
       ...(orgUnitId !== undefined ? { orgUnitId } : {}), ...(ownerName !== undefined ? { ownerName } : {}),
       ...(isMember !== undefined ? {isMember} : {}), ...(membershipTier !== undefined ? {membershipTier} : {}), ...(membershipExpiresOn !== undefined ? {membershipExpiresOn} : {}) }
   })
