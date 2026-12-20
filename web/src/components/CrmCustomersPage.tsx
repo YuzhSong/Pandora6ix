@@ -35,15 +35,16 @@ function CustomerResults({ keyword, membership, refresh, onSelect }: {
   return <>
     <div className="personnel-table-scroll">
       <table className="personnel-table crm-customer-table mall-customer-table">
-        <thead><tr>{['姓名', '客户 ID', '会员状态', '会员到期日'].map(column => <th key={column} scope="col">{column}</th>)}</tr></thead>
+        <thead><tr>{['姓名', '客户 ID', '会员状态', '会员到期日', '查看详情'].map(column => <th key={column} scope="col">{column}</th>)}</tr></thead>
         <tbody>{page?.items.map(item => {
           const expired = !!item.membershipExpiresOn && item.membershipExpiresOn < today
           const label = expired ? '已到期' : item.isMember ? '有效会员' : '非会员'
-          return <tr className="mall-customer-row" key={item.id} onClick={() => onSelect(item.id, item.name)}>
-            <td><button type="button" className="text-button" onClick={event => { event.stopPropagation(); onSelect(item.id, item.name) }}>{item.name}</button></td>
+          return <tr className="mall-customer-row" key={item.id}>
+            <td>{item.name}</td>
             <td>{item.mallUserId || '未绑定'}</td>
             <td><span className={`badge customer-tag customer-tag-${expired ? 'amber' : item.isMember ? 'green' : 'neutral'}`}>{label}</span></td>
             <td>{item.membershipExpiresOn || '—'}</td>
+            <td><button type="button" className="text-button" aria-label={`查看详情：${item.name}`} onClick={() => onSelect(item.id, item.name)}>查看详情</button></td>
           </tr>
         })}</tbody>
       </table>

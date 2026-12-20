@@ -53,8 +53,8 @@ export interface MallImportReceipt {
 }
 
 export const mallOrdersPath = '/admin/crm/mall-orders'
-export const mallCustomerPath = (id: string, suffix: 'mall-membership' | 'mall-user') =>
-  `/admin/crm/customers/${encodeURIComponent(id)}/${suffix}`
+export const mallCustomerPath = (id: string) =>
+  `/admin/crm/customers/${encodeURIComponent(id)}/mall-membership`
 
 export function processMallOrders(rows: MallOrderRow[], submit = false) {
   return apiClient.request<MallImportReceipt>(`${mallOrdersPath}/${submit ? 'import' : 'preview'}`, {

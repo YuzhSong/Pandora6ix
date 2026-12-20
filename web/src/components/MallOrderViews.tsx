@@ -25,15 +25,16 @@ export function OrderTable({ orders, showCustomer = false, onSelect }: {
   return <table className="personnel-table mall-orders-table">
     <thead><tr>{showCustomer && <th scope="col">客户</th>}
       <th scope="col">订单编号</th><th scope="col">商品信息</th><th scope="col">下单时间</th>
-      <th scope="col">订单金额</th><th scope="col">实付金额</th><th scope="col">订单状态</th><th scope="col">支付状态</th>
+      <th scope="col">订单金额</th><th scope="col">实付金额</th><th scope="col">订单状态</th><th scope="col">支付状态</th><th scope="col">查看详情</th>
     </tr></thead>
     <tbody>{orders.map(item => {
       const order = item.orderRecord
       return <tr key={item.id}>{showCustomer && <td>{item.customerName}<small className="mall-secondary">{item.mallUserId}</small></td>}
-        <td><button type="button" className="text-button" onClick={() => onSelect(item)}>{order['订单编号'] || '查看订单'}</button></td>
+        <td>{order['订单编号'] || '—'}</td>
         <td>{order['商品信息'] || '—'}</td><td>{serviceTime(item.orderedAt || order['下单时间'])}</td>
         <td>{displayAmount(order['订单金额'])}</td><td>{displayAmount(order['实付金额'])}</td>
         <td>{order['订单状态'] || '—'}</td><td>{order['支付状态'] || '—'}</td>
+        <td><button type="button" className="text-button" aria-label={`查看详情：${order['订单编号'] || '商城订单'}`} onClick={() => onSelect(item)}>查看详情</button></td>
       </tr>
     })}</tbody>
   </table>

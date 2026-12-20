@@ -397,7 +397,6 @@ RESPONSES = {
     ("POST", "/admin/crm/mall-orders/import"): "CrmMallOrderReceipt",
     ("GET", "/admin/crm/customers/{id}/mall-membership"): "CrmMallMembership",
     ("POST", "/admin/crm/customers/{id}/mall-membership"): "CrmMallMembership",
-    ("PUT", "/admin/crm/customers/{id}/mall-user"): "CrmMallMembership",
     ("GET", "/crm/customers"): "CrmCustomerPage",
     ("GET", "/crm/customers/{id}"): "CrmCustomerDetail",
     ("POST", "/crm/customers"): "CrmCustomerDetail",
