@@ -68,11 +68,11 @@ export function CustomerManualOrder({ mallUserId, onImported }: { mallUserId: st
         <label>订单金额（元）<input name="amount" inputMode="decimal" maxLength={18} pattern="[0-9]{1,15}(\.[0-9]{1,2})?" required /></label>
         <label>实付金额（元）<input name="paidAmount" inputMode="decimal" maxLength={18} pattern="[0-9]{1,15}(\.[0-9]{1,2})?" /></label>
         <label>{ORDER_SAVINGS_LABEL}（元）<input name="savings" inputMode="decimal" maxLength={18} pattern="[0-9]{1,15}(\.[0-9]{1,2})?" placeholder="未登记则留空" /></label>
-        <label>订单状态<select name="status" required defaultValue="">
+        <label>订单状态<select name="status" aria-label="订单状态" required defaultValue="">
           <option value="" disabled>请选择</option>
           {['已完成', '已支付', '待发货', '已发货', '待收货', '交易成功', '待付款', '已取消', '已退款'].map(value => <option key={value}>{value}</option>)}
         </select></label>
-        <label>支付状态<select name="payment" required defaultValue="">
+        <label>支付状态<select name="payment" aria-label="支付状态" required defaultValue="">
           <option value="" disabled>请选择</option>
           {['已支付', '待支付', '已退款'].map(value => <option key={value}>{value}</option>)}
         </select></label>
