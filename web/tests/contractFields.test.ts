@@ -2,6 +2,21 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { extractContractFields } from '../src/components/crm/contractFields.ts'
 
+test('extracts a fixed monthly rate from a numbered pay clause without a separate section heading', () => {
+  const fields = extractContractFields(`劳务合同
+（一）劳务报酬标准：   5,000.25 元/月   ；
+（二）劳务费用支付方式和时间：甲方每月 5 日前以银行汇款形式支付乙方上一个月的劳务报酬。`)
+  assert.match(fields.compensation ?? '', /5,000\.25 元\/月/u)
+  assert.equal(fields.monthlySalary, '5000.25')
+})
+
+test('a numbered pay standard needs a monthly rate even when the payment schedule is monthly', () => {
+  for (const rate of ['6000元', '6000元/年', '5000至6000元/月']) {
+    const fields = extractContractFields(`（一）报酬标准：${rate}；\n（二）甲方每月 5 日前支付。`)
+    assert.equal(fields.monthlySalary, undefined, rate)
+  }
+})
+
 test('extracts a role inside the duties clause without merging it into the standalone responsibilities', () => {
   const fields = extractContractFields(`劳务合同
 乙方（劳务人员）：
