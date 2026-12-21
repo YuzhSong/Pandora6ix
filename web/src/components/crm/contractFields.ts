@@ -13,6 +13,7 @@ export type ContractCandidates = Partial<Record<TextField | 'startDate' | 'endDa
 const clauseStart = /^(?:第[一二三四五六七八九十\d]+条|[一二三四五六七八九十]+[、．.]|甲[乙、]|甲方(?:负责|应|有权|支付)|乙方(?:依法|应|承诺|认为|负有)|本(?:协议|合同)|(?:合同|协议)期限|(?:工作|服务|劳务)地点|(?:工作|劳务)岗位|(?:岗位|员工|工作)职责|工作内容|劳务内容|(?:劳务|劳动)报酬|(?:签字|签章|签署|备注)[：:])/u
 const termDate = /(\d{4})\s*(?:年|[-/.])\s*(\d{1,2})\s*(?:月|[-/.])\s*(\d{1,2})\s*日?/g
 const articlePrefix = /^(?:第[一二三四五六七八九十\d]+条|[一二三四五六七八九十\d]+[、.])\s*/u
+const subsectionPrefix = /^\([一二三四五六七八九十\d]+\)\s*/u
 
 function isoDate(match: RegExpMatchArray) {
   const value = [match[1], match[2].padStart(2, '0'), match[3].padStart(2, '0')].join('-')
@@ -142,6 +143,8 @@ export function extractContractFields(text: string): ContractCandidates {
   values.duties = clauseValue(lines, /^职责\s*:/u, 2000)
     ?? clauseValue(lines, /^(?:乙方(?:应)?承担的)?(?:(?:岗位|员工|工作)职责|(?:劳务|工作|服务)内容(?:\s*[,、和]\s*要求)?)(?:\s*为)?\s*[:。.]?/u, 2000)
   values.compensation = clauseValue(lines, /^(?:甲方(?:向|支付)乙方)?(?:劳务|劳动|服务)报酬(?:的?标准(?:\s*[,、和]\s*(?:支付)?方式)?(?:\s*[,、和]\s*(?:支付)?时间)?|支付标准)?\s*[:。.]?/u, 1000)
+    ?? clauseValue(lines.map(line => line.replace(articlePrefix, '').replace(subsectionPrefix, '')),
+      /^(?:(?:劳务|劳动|服务)?报酬|工资|薪资|薪酬)\s*标准\s*(?:为|:)/u, 1000)
   const monthlyLabel = /^(?:\([一二三四五六七八九十\d]+\)\s*)?(?:每月工资|(?:基本)?月(?:度)?(?:工资|薪资|薪酬|报酬|薪))\s*(?:为|:)/u
   const salaryText = [values.compensation, ...lines.filter(line => monthlyLabel.test(line.replace(articlePrefix, '')))]
     .filter(Boolean).join('\n')
