@@ -176,7 +176,7 @@ input[type='radio'], input[type='checkbox'], .role-picker input { accent-color: 
 .primary-navigation { display: flex; align-items: center; gap: 8px; max-width: 1440px; margin: auto; padding: 0 40px 12px; overflow-x: auto; scrollbar-width: thin; scroll-padding-inline: 20px; }
 .primary-navigation a { display: flex; align-items: center; gap: 7px; flex-shrink: 0; min-height: 40px; padding: 10px 16px; border-radius: 9px; text-decoration: none; color: var(--muted); font-size: calc(13px * var(--font-scale)); border: 1px solid transparent; }
 .primary-navigation a:hover { color: var(--text); background: var(--surface-soft); }
-.primary-navigation a.active { background: var(--accent-soft); color: var(--action-text); font-weight: 600; }
+.primary-navigation a.active { background: var(--accent-soft); color: var(--action-text); }
 .primary-navigation a.active span { text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 1.5px; }
 .page-content { max-width: 1440px; padding: 36px 40px 20px; }
 .page-heading h1 { margin-top: 0; font-size: calc(28px * var(--font-scale)); letter-spacing: -.8px; }

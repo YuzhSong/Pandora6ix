@@ -126,7 +126,7 @@ export function ContractsPage({ people, refresh, units, employeeId }: { people: 
         <OrganizationGroups units={units} renderRecords={orgUnitId =>
           <ContractList key={filterKey} query={query} expiry={expiry} attachment={attachment} refresh={key} orgUnitId={orgUnitId} onOpen={openContract} />} />
       </div>}
-    {selected && <CrmDialog title="合同详情" wide onClose={() => openContract(null)}
+    {selected && <CrmDialog title="合同详情" wide className="contract-detail-dialog" onClose={() => openContract(null)}
       headerAction={record?.employeeUserId && !editing && <button className="button secondary" type="button" onClick={() => { setNotice(''); setEditing(true) }}>编辑合同</button>}>
       <RequestState loading={!record} error={detail.error} />
       {record && <div className="contract-detail-layout">
@@ -145,7 +145,7 @@ export function ContractsPage({ people, refresh, units, employeeId }: { people: 
             [ '劳务内容与职责', record.duties ], [ '报酬与结算', record.compensation ], [ '备注', record.notes ]]} />}
           {notice && <p role="status">{notice}</p>}
         </div>
-        <Attachment key={record.id} record={record} onRefresh={message => {
+        <Attachment key={record.id + ':' + record.version} record={record} onRefresh={message => {
           setSavedRecord(null)
           setNotice(message)
           setRevision(previous => previous + 1)
@@ -318,6 +318,8 @@ function Attachment({ record, onRefresh }: { record: Contract; onRefresh: (messa
   const pending = useRef(false)
   const [busy, setBusy] = useState(false)
   const [preview, setPreview] = useState(false)
+  const [attachmentFile, setAttachmentFile] = useState<File | null>(null)
+  const attachmentInput = useRef<HTMLInputElement>(null)
   const [error, setError] = useState('')
   const path = 'contracts/' + record.id + '/attachment'
 
@@ -361,18 +363,33 @@ function Attachment({ record, onRefresh }: { record: Contract; onRefresh: (messa
       setBusy(false)
     }
   }
-  return <section className="crm-subsection contract-detail-attachment" aria-label="合同附件" tabIndex={0}>
+  return <section className="contract-detail-attachment" aria-label="合同附件">
     <h3>合同附件</h3>
-    {record.attachmentName ?
-      <div className="contract-file-actions contract-attachment-actions">
-        <span>{record.attachmentName}</span>
+    <div className="contract-attachment-row">
+      <div className="contract-attachment-summary">
+        <strong>当前附件</strong>
+        <span>{record.attachmentName || '尚未上传附件'}</span>
+      </div>
+      {record.attachmentName && <div className="contract-attachment-buttons">
         {/\.(pdf|docx?)$/i.test(record.attachmentName) && <button className="button secondary" type="button" aria-expanded={preview} disabled={busy} onClick={() => setPreview(open => !open)}>{preview ? '收起预览' : /\.pdf$/i.test(record.attachmentName) ? '预览 PDF' : '预览 Word'}</button>}
         <button className="button secondary" type="button" disabled={busy} onClick={() => void download()}>下载原文件</button>
+      </div>}
+    </div>
+    <form className="contract-attachment-row" onSubmit={event => void upload(event)}>
+      <div className="contract-attachment-summary">
+        <strong>{record.attachmentName ? '替换附件' : '上传附件'}</strong>
+        <span>{attachmentFile?.name || 'PDF / Word，最多 10 MiB'}</span>
+        {attachmentFile && <button className="text-button" type="button" disabled={busy} onClick={() => {
+          if (attachmentInput.current) attachmentInput.current.value = ''
+          setAttachmentFile(null)
+        }}>取消选择</button>}
       </div>
-      : <p>尚未上传附件。</p>}
-    <form className="crm-toolbar" onSubmit={event => void upload(event)}>
-      <ContractFilePicker disabled={busy || !record.employeeUserId} />
-      <button className="button primary" disabled={busy || !record.employeeUserId}>{busy ? '正在保存…' : record.attachmentName ? '保存替换附件' : '保存附件'}</button>
+      <div className="contract-attachment-buttons">
+        <input ref={attachmentInput} name="file" type="file" accept=".pdf,.doc,.docx" hidden disabled={busy || !record.employeeUserId}
+          onChange={event => setAttachmentFile(event.currentTarget.files?.[0] ?? null)} />
+        <button className="button secondary" type="button" disabled={busy || !record.employeeUserId} onClick={() => attachmentInput.current?.click()}>选择合同文件</button>
+        <button className="button primary" type="submit" disabled={busy || !record.employeeUserId || !attachmentFile}>{busy ? '正在保存…' : record.attachmentName ? '保存替换附件' : '保存附件'}</button>
+      </div>
     </form>
     {error && <p role="alert" className="error-message">{error}</p>}
     {preview && <Suspense fallback={<p role="status">正在加载合同预览…</p>}>
