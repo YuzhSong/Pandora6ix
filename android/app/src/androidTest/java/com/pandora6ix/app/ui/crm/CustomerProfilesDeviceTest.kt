@@ -147,7 +147,7 @@ class CustomerProfilesDeviceTest {
     @Test fun unavailableCustomerDetailHasOpaqueBackgroundAndWorkingRetryAndBack() =
         checkUnavailablePage("unavailable-customer", "crm-detail-error.png")
 
-    @Test fun timelineShowsGrantedFilterAndOpensTheOriginalRecord() {
+    @Test fun profileKeepsTopNavigationWithoutSecondaryFilterAndOpensOriginalRecord() {
         val profile = CustomerProfile("customer-1", "测试客户", visibleFields = listOf("records:followups"))
         val event = buildJsonObject {
             put("id", "F:followup-1")
@@ -155,25 +155,26 @@ class CustomerProfilesDeviceTest {
             put("recordId", "followup-1")
             put("title", "确认服务时间")
         }
-        var filter: String? = null
         var opened: Pair<String, String>? = null
         compose.setContent {
             PandoraTheme {
                 CustomerDetailContent(
-                    CustomerDetailUiState(profile, null, "timeline", CustomerRecordPage(listOf(event)), false, 1),
+                    CustomerDetailUiState(profile, null, "profile", CustomerRecordPage(listOf(event)), false, 1),
                     onBack = {}, onRetry = {}, onSection = {}, onPrevious = {}, onNext = {},
-                    onTimelineType = { filter = it },
                     onEvent = { type, id -> opened = type to id },
                 )
             }
         }
         compose.onNodeWithText("刷新").assertDoesNotExist()
-        compose.onNode(hasText("跟进", substring = false) and hasClickAction()).performClick()
+        compose.onNodeWithText("客户资料").assertIsDisplayed()
+        compose.onNodeWithText("跟进记录").assertIsDisplayed()
+        compose.onNodeWithText("活动记录").assertDoesNotExist()
+        compose.onNodeWithText("筛选：", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("全部").assertDoesNotExist()
         compose.onNodeWithText("权益使用").assertDoesNotExist()
         compose.onNodeWithText("订单").assertDoesNotExist()
-        compose.onNodeWithText("查看原记录").performClick()
+        compose.onNodeWithText("查看原记录").performScrollTo().performClick()
         compose.runOnIdle {
-            assertEquals("FOLLOWUP", filter)
             assertEquals("FOLLOWUP" to "followup-1", opened)
         }
     }
