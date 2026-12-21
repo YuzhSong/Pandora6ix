@@ -9,9 +9,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.ScrollState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -121,10 +118,9 @@ private fun CustomerDetails(repository: CustomerRepository, id: String, onBack: 
     var full by remember { mutableStateOf(false) }
     var canAssign by remember { mutableStateOf(false) }
     var allocating by rememberSaveable { mutableStateOf(false) }
-    var timelineType by rememberSaveable { mutableStateOf("") }
     var event by remember { mutableStateOf<Pair<String, String>?>(null) }
     var creatingRecord by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(repository, id, section, cursor, revision, allocating, timelineType) {
+    LaunchedEffect(repository, id, section, cursor, revision, allocating) {
         if(allocating)return@LaunchedEffect
         profile=null; records=null; error=null
         try {
@@ -132,15 +128,9 @@ private fun CustomerDetails(repository: CustomerRepository, id: String, onBack: 
             full=capabilities.canViewAll
             canAssign=capabilities.canAssignCustomer
             val current=repository.profile(id)
-            if (section == "profile" && timelineTypes(current, full).none { it.first == timelineType }) {
-                timelineType = ""
-                cursor = null
-                back = emptyList()
-                return@LaunchedEffect
-            }
             profile=current
             records = when (section) {
-                "profile" -> repository.timeline(id, timelineType, cursor)
+                "profile" -> repository.timeline(id, "", cursor)
                 "orders" -> null
                 else -> repository.records(id, section, cursor)
             }
@@ -166,8 +156,6 @@ private fun CustomerDetails(repository: CustomerRepository, id: String, onBack: 
         onPrevious={cursor=back.last();back=back.dropLast(1)},
         onNext={back=back+listOf(cursor);cursor=records?.nextCursor},
         onAllocate=if(canAssign && taskRepo!=null && profile!=null) ({allocating=true}) else null,
-        timelineType = timelineType,
-        onTimelineType = { if (it != timelineType) { timelineType = it; cursor = null; back = emptyList() } },
         onEvent = { type, recordId -> event = type to recordId },
         onCreateRecord = if (!full && id.isNotBlank()) ({ creatingRecord = it }) else null,
     )
@@ -189,7 +177,7 @@ internal data class CustomerDetailUiState(
 @Composable
 internal fun CustomerDetailContent(state:CustomerDetailUiState,onBack:()->Unit,onRetry:()->Unit,
     onSection:(String)->Unit,onPrevious:()->Unit,onNext:()->Unit,
-    timelineType: String = "", onTimelineType: (String) -> Unit = {}, onEvent: ((String, String) -> Unit)? = null,
+    onEvent: ((String, String) -> Unit)? = null,
     onAllocate:(()->Unit)?=null, onCreateRecord: ((String) -> Unit)? = null) {
     val sectionScroll = rememberScrollState()
     Column(Modifier.fillMaxSize().background(PandoraTheme.colors.appBackground)) {
@@ -201,7 +189,7 @@ internal fun CustomerDetailContent(state:CustomerDetailUiState,onBack:()->Unit,o
         } else {
             val current=state.profile
             if(current==null) Box(Modifier.padding(PandoraSpacing.space16)) { CrmStatePanel("正在加载客户资料…",loading=true) }
-            else CustomerDetailLoaded(state,current,onSection,onPrevious,onNext,timelineType,onTimelineType,onEvent,
+            else CustomerDetailLoaded(state,current,onSection,onPrevious,onNext,onEvent,
                 sectionScroll,onCreateRecord)
         }
     }
@@ -210,7 +198,7 @@ internal fun CustomerDetailContent(state:CustomerDetailUiState,onBack:()->Unit,o
 @Composable
 private fun ColumnScope.CustomerDetailLoaded(state:CustomerDetailUiState,current:CustomerProfile,
     onSection:(String)->Unit,onPrevious:()->Unit,onNext:()->Unit,
-    timelineType: String, onTimelineType: (String) -> Unit, onEvent: ((String, String) -> Unit)?,
+    onEvent: ((String, String) -> Unit)?,
     sectionScroll: ScrollState, onCreateRecord: ((String) -> Unit)? = null) {
     Row(
         Modifier.fillMaxWidth().horizontalScroll(sectionScroll)
@@ -227,13 +215,11 @@ private fun ColumnScope.CustomerDetailLoaded(state:CustomerDetailUiState,current
         when(state.section) {
             "profile" -> {
                 item { CustomerProfileFields(current) }
-                item { CrmTimelineFilterSelector(timelineTypes(current, state.fullAccess), timelineType, onTimelineType) }
                 customerRecordItems(state.records, "timeline", state.pageIndex, onSection, onPrevious, onNext, onEvent)
             }
             "orders"->customerOrderItems(current)
             // 保留 timeline 分区渲染以兼容既有设备测试；时间轴 tab 已从分区列表移除。
             "timeline" -> {
-                item { CrmTimelineFilterSelector(timelineTypes(current, state.fullAccess), timelineType, onTimelineType) }
                 customerRecordItems(state.records, "timeline", state.pageIndex, onSection, onPrevious, onNext, onEvent)
             }
             else -> {
@@ -274,39 +260,6 @@ private fun androidx.compose.foundation.lazy.LazyListScope.customerOrderItems(pr
 private val timelineLabels = mapOf(
     "" to "全部", "FOLLOWUP" to "跟进", "ACTIVITY" to "活动", "SERVICE" to "权益使用", "ORDER" to "订单",
 )
-
-private fun timelineTypes(profile: CustomerProfile, full: Boolean): List<Pair<String, String>> {
-    val grants = mapOf(
-        "FOLLOWUP" to "records:followups", "ACTIVITY" to "records:activities",
-        "SERVICE" to "records:entitlements", "ORDER" to "mall:下单时间",
-    )
-    return timelineLabels.filterKeys { key -> key != "SERVICE" && (key.isEmpty() || full || grants[key] in profile.visibleFields) }.toList()
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun CrmTimelineFilterSelector(types: List<Pair<String, String>>, selected: String, onSelect: (String) -> Unit) {
-    if (types.size <= 1) return
-    var expanded by remember { mutableStateOf(false) }
-    val current = types.firstOrNull { it.first == selected }?.second ?: types.first().second
-    Column(verticalArrangement = Arrangement.spacedBy(PandoraSpacing.space8)) {
-        CrmAction(
-            "筛选：$current",
-            { expanded = !expanded },
-            icon = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-        )
-        if (expanded) {
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(PandoraSpacing.space8),
-                verticalArrangement = Arrangement.spacedBy(PandoraSpacing.space8),
-            ) {
-                types.forEach { (type, label) ->
-                    CrmChoice(label, type == selected, { onSelect(type); expanded = false }, compact = true)
-                }
-            }
-        }
-    }
-}
 
 @Composable
 private fun CustomerTimelineCard(record: JsonObject, onEvent: ((String, String) -> Unit)?) {
