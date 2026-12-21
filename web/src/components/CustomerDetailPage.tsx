@@ -145,12 +145,13 @@ export function CustomerDetailPage({ id, name, initialOrderId, onClose, onChange
   const dialog = useRef<HTMLDialogElement>(null)
   const [open, setOpen] = useState([true, true, true, true])
   const [revision, setRevision] = useState(0)
+  const [orderRevision, setOrderRevision] = useState(0)
   const [selected, setSelected] = useState<{ type: string; id: string } | null>(
     initialOrderId ? { type: 'ORDER', id: `mall-${initialOrderId}` } : null,
   )
   const [order, setOrder] = useState<Record<string, string>>()
   const customer = useServiceQuery<ServiceProfile>(servicePath(id), revision)
-  const membership = useServiceQuery<MallMembership>(mallCustomerPath(id), revision)
+  const membership = useServiceQuery<MallMembership>(mallCustomerPath(id), revision + orderRevision)
 
   useLayoutEffect(() => {
     const element = dialog.current
@@ -170,15 +171,17 @@ export function CustomerDetailPage({ id, name, initialOrderId, onClose, onChange
   const openRecord = (type: string, id: string) => setSelected({ type, id })
   const profile = customer.data
   const legacy = profile?.details.mallRecords
+  const mallUserId = membership.data?.mallUserId ?? profile?.mallUserId
   function refresh() { setRevision(value => value + 1); onChanged?.() }
+  function refreshOrders() { setOrderRevision(value => value + 1); onChanged?.() }
   const panels = profile ? [
     <CustomerProfileSection key="profile" profile={profile} membership={membership.data} error={membership.error}
       onChanged={refresh} />,
-    <CustomerTimeline key="timeline" id={id} revision={revision} onOpen={openRecord} />,
+    <CustomerTimeline key="timeline" id={id} revision={orderRevision} onOpen={openRecord} />,
     <CustomerFollowups key="followups" id={id} onOpen={recordId => openRecord('FOLLOWUP', recordId)} />,
     <div key="orders">
-      {membership.data?.mallUserId && <CustomerManualOrder mallUserId={membership.data.mallUserId} onImported={refresh} />}
-      <CustomerMallOrders id={id} revision={revision} legacy={Array.isArray(legacy) ? legacy : []} onSelect={setOrder} />
+      {mallUserId && !membership.error && <CustomerManualOrder mallUserId={mallUserId} onImported={refreshOrders} />}
+      <CustomerMallOrders id={id} revision={orderRevision} legacy={Array.isArray(legacy) ? legacy : []} onSelect={setOrder} />
     </div>,
   ] : []
 
