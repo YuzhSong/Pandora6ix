@@ -65,14 +65,16 @@ dialog.crm-dialog.crm-dialog-wide {
 .contract-detail-metadata .crm-detail > div:nth-last-child(-n+3) { grid-column: 1 / -1; }
 .contract-detail-metadata .crm-detail dd, .contract-extraction .crm-detail dd { white-space: pre-wrap; overflow-wrap: anywhere; }
 .contract-detail-attachment h3 { margin: 0 0 12px; font-size: 1rem; }
-.contract-attachment-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px 16px; align-items: center; padding-block: 14px; border-top: 1px solid var(--border); }
+.contract-attachment-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 17rem); gap: 12px 16px; align-items: center; padding-block: 14px; border-top: 1px solid var(--border); }
 .contract-attachment-summary { display: grid; justify-items: start; gap: 4px; min-width: 0; }
 .contract-attachment-summary > strong { font-size: .875rem; color: var(--text); }
 .contract-attachment-summary > span { font-size: .875rem; color: var(--muted); overflow-wrap: anywhere; }
-.contract-attachment-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; }
-.contract-attachment-buttons .button { white-space: nowrap; }
+.contract-attachment-buttons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.contract-attachment-buttons > .button { width: 100%; padding-inline: 8px; justify-content: center; }
+.contract-attachment-buttons > .button:only-of-type { grid-column: 2; }
 @media (max-width: 1040px) {
   .contract-attachment-row { grid-template-columns: minmax(0, 1fr); }
+  .contract-attachment-buttons { width: min(100%, 17rem); justify-self: end; }
 }
 .contract-link-state { display: block; font-size: .8rem; }
 .contract-extraction { display: grid; gap: .6rem; justify-items: start; min-width: 0; }
