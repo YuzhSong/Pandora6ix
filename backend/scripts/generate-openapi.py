@@ -289,15 +289,15 @@ def read_schemas():
     schemas["CustomerCapabilities"]=obj(capabilities,capabilities)
     schemas["CrmCustomerPage"] = obj({"totalCount": {"type":"integer","minimum":0}, "totalPages": {"type":"integer","minimum":1}, "items": array({"anyOf": [ref("CrmCustomer"), assigned_summary]}), "nextCursor": nullable(STRING), **capabilities}, ("items", "nextCursor", "totalCount", "totalPages"))
     contact_entry = obj({"userId": ID, "visibleFields": array(STRING), "serviceInstruction": nullable(STRING), "ownerExpiresAt": nullable(INSTANT)}, ("userId",))
-    mall_period = obj({"id": STRING, "startsOn": DATE, "endsOn": DATE, "active": BOOLEAN, "spending": STRING, "orderCount": INTEGER},
-                     ("id", "startsOn", "endsOn", "active", "spending", "orderCount"))
+    mall_period = obj({"id": STRING, "startsOn": DATE, "endsOn": DATE, "active": BOOLEAN, "spending": STRING, "savings": STRING, "missingSavingsCount": INTEGER, "orderCount": INTEGER},
+                     ("id", "startsOn", "endsOn", "active", "spending", "savings", "missingSavingsCount", "orderCount"))
     schemas["CrmMallMembership"] = obj({"mallUserId": nullable(STRING), "periods": array(mall_period)}, ("mallUserId", "periods"))
     order_item = obj({"id": STRING, "customerId": STRING, "customerName": STRING, "mallUserId": nullable(STRING),
                       "orderedAt": INSTANT, "counted": BOOLEAN, "orderRecord": {"type": "object", "additionalProperties": STRING}},
                      ("id", "customerId", "customerName", "mallUserId", "orderedAt", "counted", "orderRecord"))
     schemas["CrmMallOrderPage"] = obj({"items":array(order_item), "nextCursor":nullable(STRING)}, ("items", "nextCursor"))
     receipt_fields = {key: STRING for key in ("mallUserId", "memberName", "orderNumber", "product", "orderedAt", "amount", "status", "message")}
-    receipt_fields.update({key: nullable(STRING) for key in ("customerId", "customerName", "periodStart", "periodEnd", "orderId")})
+    receipt_fields.update({key: nullable(STRING) for key in ("customerId", "customerName", "periodStart", "periodEnd", "orderId", "savings")})
     receipt_fields.update(rowNumber=INTEGER, counted=BOOLEAN)
     receipt = {"submitted": BOOLEAN, "batchId": nullable(STRING), "rows": array(obj(receipt_fields, tuple(receipt_fields))),
                "ready": INTEGER, "imported": INTEGER, "duplicates": INTEGER, "errors": INTEGER}

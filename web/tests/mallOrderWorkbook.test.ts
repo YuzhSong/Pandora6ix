@@ -29,3 +29,36 @@ test('rejects the formatted blank template and an unrelated spreadsheet', async 
   await assert.rejects(readMallOrderWorkbook(await workbookFile([[1], [2]])), /没有可导入/)
   await assert.rejects(readMallOrderWorkbook(await workbookFile([], ['错误表头'])), /导出模板/)
 })
+
+test('reads explicit per-order savings without treating the old member snapshot as an order discount', async () => {
+  const legacy = mallHeaders.map(key => key === '订单编号' ? '00001' : key === '会员权益已省金额' ? 999 : '')
+  const [oldRow] = await readMallOrderWorkbook(await workbookFile([legacy]))
+  assert.equal(oldRow.savings, undefined)
+  assert.equal(oldRow.values['会员权益已省金额'], '999')
+
+  const heading = [...mallHeaders, '本单已省金额']
+  const rows = await readMallOrderWorkbook(await workbookFile([[...legacy, 12.3], [...legacy, 0], [...legacy, '']], heading))
+  assert.deepEqual(rows.map(row => row.savings), ['12.3', '0', undefined])
+
+  await assert.rejects(
+    readMallOrderWorkbook(await workbookFile([[...legacy, { formula: '5+5', result: 10 }]], heading)),
+    /本单已省金额.*包含公式/,
+  )
+  await assert.rejects(
+    readMallOrderWorkbook(await workbookFile([[...legacy, 1, 2]], [...heading, '本单已省金额'])),
+    /本单已省金额.*只能出现一次/,
+  )
+})
+
+test('accepts the discount column next to the order amount', async () => {
+  const position = mallHeaders.indexOf('订单金额') + 1
+  const heading: string[] = [...mallHeaders]
+  heading.splice(position, 0, '本单已省金额')
+  const row = heading.map(key => ({
+    用户名称: 'cus0021', 订单编号: '00001', 订单金额: 120, 本单已省金额: 12.3, 实付金额: 100,
+  })[key as '订单编号'] ?? '')
+  const [result] = await readMallOrderWorkbook(await workbookFile([row], heading))
+  assert.equal(result.savings, '12.3')
+  assert.equal(result.values['订单金额'], '120')
+  assert.equal(result.values['实付金额'], '100')
+})

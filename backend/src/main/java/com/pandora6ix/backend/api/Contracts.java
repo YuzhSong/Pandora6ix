@@ -34,7 +34,7 @@ public final class Contracts {
             Integer startMinute, Integer endMinute) {}
 
     public record CrmMallOrderBatch(@NotEmpty @Size(max = 1000) List<@NotNull @Valid CrmMallOrderRow> rows) {}
-    public record CrmMallOrderRow(@Min(2) int rowNumber, @NotNull @Size(max = 20) java.util.Map<String,String> values) {}
+    public record CrmMallOrderRow(@Min(2) int rowNumber, @NotNull @Size(max = 20) java.util.Map<String,String> values, @Size(max = 32) String savings) {}
     public record CrmMallPeriodCreate(@NotNull LocalDate startsOn) {}
 
     public record CustomerImport(@NotNull @Size(min = 1, max = 100) List<CustomerImportRow> rows) {}
