@@ -17058,16 +17058,6 @@
               "type": "string"
             },
             "maxLength": 20
-          },
-          "savings": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
           }
         },
         "required": [
@@ -17510,31 +17500,6 @@
               {
                 "type": "string",
                 "maxLength": 1000
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "monthlySalary": {
-            "anyOf": [
-              {
-                "type": "number",
-                "minimum": 0,
-                "maximum": 9999999999.99,
-                "multipleOf": 0.01,
-                "description": "月度报酬（人民币元）；编辑时未填表示保留。"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "clearMonthlySalary": {
-            "anyOf": [
-              {
-                "type": "boolean",
-                "description": "显式清空月度报酬；不可同时提交非空金额。"
               },
               {
                 "type": "null"
@@ -23974,13 +23939,6 @@
                 "spending": {
                   "type": "string"
                 },
-                "savings": {
-                  "type": "string"
-                },
-                "missingSavingsCount": {
-                  "type": "integer",
-                  "format": "int64"
-                },
                 "orderCount": {
                   "type": "integer",
                   "format": "int64"
@@ -23992,8 +23950,6 @@
                 "endsOn",
                 "active",
                 "spending",
-                "savings",
-                "missingSavingsCount",
                 "orderCount"
               ]
             }
@@ -24167,16 +24123,6 @@
                     }
                   ]
                 },
-                "savings": {
-                  "anyOf": [
-                    {
-                      "type": "string"
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
-                },
                 "rowNumber": {
                   "type": "integer",
                   "format": "int64"
@@ -24199,7 +24145,6 @@
                 "periodStart",
                 "periodEnd",
                 "orderId",
-                "savings",
                 "rowNumber",
                 "counted"
               ]
@@ -24389,17 +24334,6 @@
               }
             ]
           },
-          "monthlySalary": {
-            "anyOf": [
-              {
-                "type": "number",
-                "description": "月度报酬（人民币元）"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
           "version": {
             "type": "integer",
             "format": "int64"
@@ -24460,7 +24394,6 @@
           "duties",
           "workLocation",
           "compensation",
-          "monthlySalary",
           "version",
           "expiry",
           "departmentId",

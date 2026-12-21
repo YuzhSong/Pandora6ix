@@ -5,10 +5,10 @@ import type { ServiceRecord } from '../api/customerService.ts'
 import { mallOrdersPath } from '../api/mallOrders.ts'
 import type { MallOrder } from '../api/mallOrders.ts'
 import { Icon } from './Icon.tsx'
-import { displayAmount, ORDER_SAVINGS_LABEL } from '../data/mallMoney.ts'
+import { displayAmount } from '../data/mallMoney.ts'
 import { useMallCursorPage } from './useMallCursorPage.ts'
 
-const orderFields = ['订单编号', '商品信息', '订单金额', '实付金额', ORDER_SAVINGS_LABEL, '订单状态', '支付状态', '下单时间',
+const orderFields = ['订单编号', '商品信息', '订单金额', '实付金额', '订单状态', '支付状态', '下单时间',
   '交易单号', '收货人', '手机号', '收货地址', '快递公司', '快递单号']
 
 export function CursorControls({ page, setPage, canNext }: { page: number; setPage: (delta: number) => void; canNext: boolean }) {
@@ -25,7 +25,7 @@ export function OrderTable({ orders, showCustomer = false, onSelect }: {
   return <table className="personnel-table mall-orders-table">
     <thead><tr>{showCustomer && <th scope="col">客户</th>}
       <th scope="col">订单编号</th><th scope="col">商品信息</th><th scope="col">下单时间</th>
-      <th scope="col">订单金额</th><th scope="col">实付金额</th><th scope="col">{ORDER_SAVINGS_LABEL}</th><th scope="col">订单状态</th><th scope="col">支付状态</th><th scope="col">查看详情</th>
+      <th scope="col">订单金额</th><th scope="col">实付金额</th><th scope="col">订单状态</th><th scope="col">支付状态</th><th scope="col">查看详情</th>
     </tr></thead>
     <tbody>{orders.map(item => {
       const order = item.orderRecord
@@ -33,7 +33,6 @@ export function OrderTable({ orders, showCustomer = false, onSelect }: {
         <td>{order['订单编号'] || '—'}</td>
         <td>{order['商品信息'] || '—'}</td><td>{serviceTime(item.orderedAt || order['下单时间'])}</td>
         <td>{displayAmount(order['订单金额'])}</td><td>{displayAmount(order['实付金额'])}</td>
-        <td>{displayAmount(order[ORDER_SAVINGS_LABEL])}</td>
         <td>{order['订单状态'] || '—'}</td><td>{order['支付状态'] || '—'}</td>
         <td><button type="button" className="text-button" aria-label={`查看详情：${order['订单编号'] || '商城订单'}`} onClick={() => onSelect(item)}>查看详情</button></td>
       </tr>
@@ -41,11 +40,11 @@ export function OrderTable({ orders, showCustomer = false, onSelect }: {
   </table>
 }
 
-export function CustomerMallOrders({ id, revision, legacy, onSelect }: {
-  id: string; revision: number; legacy: Record<string, string>[]; onSelect: (record: Record<string, string>) => void
+export function CustomerMallOrders({ id, legacy, onSelect }: {
+  id: string; legacy: Record<string, string>[]; onSelect: (record: Record<string, string>) => void
 }) {
   const params = new URLSearchParams({ customerId: id, limit: '10' })
-  const page = useMallCursorPage<MallOrder>(`${mallOrdersPath}?${params}`, revision)
+  const page = useMallCursorPage<MallOrder>(`${mallOrdersPath}?${params}`)
   const historical = legacy.flatMap((record, index) => record['订单编号']?.trim() ? [{
     id: `legacy-${index}`, customerId: id, customerName: '', mallUserId: null, counted: false,
     orderedAt: record['下单时间'] ?? '', orderRecord: record,

@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react'
 import { useEffect, useRef, useState } from 'react'
 import type { AdminData, Person } from '../data/types.ts'
 import { roleLabels } from '../data/types.ts'
@@ -10,8 +9,8 @@ import { genderLabels, maskIdentity } from '../data/personnelProfile.ts'
 import { AccountInformation } from './AccountInformation.tsx'
 import { displayedPersonnelRoles, disableReason, canRestoreAccount, organizationPath, supervisorOptionLabel } from '../data/personnelDisplay.ts'
 
-export function PersonDetails({ person, data, onClose, onEdit, onResetPassword, actions, editLabel = '编辑资料' }: {
-  person: Person; data: AdminData; onClose: () => void; editLabel?: string; actions?: ReactNode; onEdit: () => void; onResetPassword?: () => void
+export function PersonDetails({ person, data, onClose, onEdit, onResetPassword, editLabel = '编辑资料' }: {
+  person: Person; data: AdminData; onClose: () => void; editLabel?: string; onEdit: () => void; onResetPassword?: () => void
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [identityVisible, setIdentityVisible] = useState(false)
@@ -40,7 +39,6 @@ export function PersonDetails({ person, data, onClose, onEdit, onResetPassword, 
         <div className="profile-full-row"><dt>身份证号</dt><dd><span>{identityVisible ? person.idNumber : maskIdentity(person.idNumber)}</span>{person.idNumber && <button className="text-button" type="button" aria-label={identityVisible ? '隐藏身份证号' : '查看完整身份证号'} aria-pressed={identityVisible} onClick={() => setIdentityVisible(value => !value)}>{identityVisible ? '隐藏' : '查看'}</button>}</dd></div>
       </dl></section>
       <AccountInformation compact account={{ personId: person.id, loginName: person.loginName, enterpriseDomain: data.enterprise.loginDomain }} allowHandoff={person.employmentStatus !== 'DEPARTED' && !person.roles.includes('ADMIN')} onResetPassword={onResetPassword} />
-      {actions && <section className="person-profile-section" aria-label="人员管理操作"><h3>人员管理</h3><div className="person-detail-actions">{actions}</div></section>}
     </div>
     <div className="dialog-footer"><button className="button secondary" onClick={onClose}>关闭</button>{person.employmentStatus !== 'DEPARTED' && <button className="button primary" onClick={onEdit}>{editLabel}</button>}</div>
   </dialog>
