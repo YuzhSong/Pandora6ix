@@ -187,7 +187,8 @@ class CrmContracts {
         if (input.endDate().isBefore(input.startDate())) {
             throw BusinessException.invalid("到期日期不能早于开始日期。");
         }
-        if (input.clearMonthlySalary() && input.monthlySalary() != null) {
+        boolean clearMonthlySalary = Boolean.TRUE.equals(input.clearMonthlySalary());
+        if (clearMonthlySalary && input.monthlySalary() != null) {
             throw BusinessException.invalid("清除月度报酬时不能同时填写金额。");
         }
         String employeeId = optional(input.employeeUserId());
@@ -219,7 +220,7 @@ class CrmContracts {
                     """, employeeId, input.title().trim(), input.startDate(), input.endDate(), optional(input.notes()),
                     signer, submittedField(input.jobTitle(), row, "job_title"), submittedField(input.duties(), row, "duties"),
                     submittedField(input.workLocation(), row, "work_location"), submittedField(input.compensation(), row, "compensation"),
-                    input.clearMonthlySalary() ? null : input.monthlySalary() == null ? row.get("monthly_salary") : input.monthlySalary(),
+                    clearMonthlySalary ? null : input.monthlySalary() == null ? row.get("monthly_salary") : input.monthlySalary(),
                     actor.enterpriseId(), id, version));
             record(actor, id, "UPDATE", "编辑合同", version, version + 1);
         }

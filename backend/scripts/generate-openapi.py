@@ -142,7 +142,7 @@ def command_schemas():
     pay = schemas["EmploymentContract"]["properties"]
     pay["monthlySalary"] = nullable({"type": "number", "minimum": 0, "maximum": 9999999999.99, "multipleOf": 0.01,
         "description": "月度报酬（人民币元）；编辑时未填表示保留。"})
-    pay["clearMonthlySalary"] = {"type": "boolean", "description": "显式清空月度报酬；不可同时提交非空金额。"}
+    pay["clearMonthlySalary"] = nullable({"type": "boolean", "description": "显式清空月度报酬；不可同时提交非空金额。"})
     return schemas
 
 

@@ -79,7 +79,7 @@ public final class Contracts {
             @Size(max = 2000) String duties, @Size(max = 256) String workLocation,
             @Size(max = 1000) String compensation,
             @DecimalMin("0") @Digits(integer = 10, fraction = 2) java.math.BigDecimal monthlySalary,
-            boolean clearMonthlySalary) {}
+            Boolean clearMonthlySalary) {}
 
     public record CrmCustomerEdit(
             @NotNull @Min(0) Long expectedVersion,

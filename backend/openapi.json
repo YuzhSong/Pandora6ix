@@ -17531,8 +17531,15 @@
             ]
           },
           "clearMonthlySalary": {
-            "type": "boolean",
-            "description": "显式清空月度报酬；不可同时提交非空金额。"
+            "anyOf": [
+              {
+                "type": "boolean",
+                "description": "显式清空月度报酬；不可同时提交非空金额。"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
