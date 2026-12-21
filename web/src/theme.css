@@ -684,3 +684,14 @@ dialog.editor-dialog.personnel-history-dialog { width: min(1120px, calc(100vw - 
   .company-list > .company-card { grid-template-columns: minmax(0, 1fr); }
   .company-list > .company-card .company-order-actions { grid-column: 1; grid-row: auto; justify-content: flex-start; }
 }
+
+/* Keep the brand accent on controls, not behind long tables. */
+.admin-layout { min-height: 100dvh; background: var(--canvas); }
+.admin-layout > .workspace-header { background: var(--surface); backdrop-filter: none; }
+.admin-layout .workspace-content > .panel { background: var(--surface); backdrop-filter: none; box-shadow: none; }
+@media (max-width: 680px) {
+  .personnel-directory > .filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .personnel-directory > .filters > :is(.search-box, .organization-filter) { grid-column: 1 / -1; }
+  .personnel-directory > .filters > .select-control { width: 100%; }
+  .personnel-directory > .filters > .text-button { justify-self: start; }
+}
