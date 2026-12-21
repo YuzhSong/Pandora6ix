@@ -8,7 +8,7 @@ export const contractTextFields = [
 ] as const
 
 type TextField = (typeof contractTextFields)[number]['key']
-export type ContractCandidates = Partial<Record<TextField | 'startDate' | 'endDate' | 'idNumber' | 'phoneNumber' | 'gender', string>>
+export type ContractCandidates = Partial<Record<TextField | 'startDate' | 'endDate' | 'idNumber' | 'phoneNumber' | 'gender' | 'monthlySalary', string>>
 
 const clauseStart = /^(?:第[一二三四五六七八九十\d]+条|[一二三四五六七八九十]+[、．.]|甲[乙、]|甲方(?:负责|应|有权|支付)|乙方(?:依法|应|承诺|认为|负有)|本(?:协议|合同)|(?:合同|协议)期限|(?:工作|服务|劳务)地点|(?:工作|劳务)岗位|(?:岗位|员工|工作)职责|工作内容|劳务内容|(?:劳务|劳动)报酬|(?:签字|签章|签署|备注)[：:])/u
 const termDate = /(\d{4})\s*(?:年|[-/.])\s*(\d{1,2})\s*(?:月|[-/.])\s*(\d{1,2})\s*日?/g
@@ -49,6 +49,62 @@ function inlineValue(lines: string[], label: RegExp, limit: number) {
   }
 }
 
+export function parseMonthlySalary(value: string): number | undefined {
+  const text = value.trim()
+  if (!text) return undefined
+  if (!/^\d{1,10}(?:\.\d{1,2})?$/u.test(text)) throw new Error('月度报酬须为非负数字，最多 10 位整数和 2 位小数。')
+  return Number(text)
+}
+
+const currencyNumber = String.raw`(?:\d{1,3}(?:,\d{3})+|\d{1,10})(?:\.\d{1,2})?`
+const monthUnit = /^(?:元\s*[/／]\s*月|元\s*(?:每月|\/\s*个月)|元月薪)/u
+const monthlyPrefix = /(?:每月(?:[基本固定]*\s*(?:工资|薪资|报酬)|支付|为)?|(?:基本)?月(?:度)?(?:工资|薪资|薪酬|报酬|薪))\s*(?:为|[:=])?\s*(?:人民币|[¥￥])?\s*$/u
+
+function monthlyPay(compensation: string) {
+  const found = new Set<number>()
+  for (const match of compensation.matchAll(new RegExp(currencyNumber, 'gu'))) {
+    const left = compensation.slice(0, match.index)
+    const right = compensation.slice(match.index! + match[0].length).trimStart()
+    // Avoid treating the upper bound of a range as a stand-alone monthly rate.
+    if (/[\d,.]\s*$/u.test(left) && /[\d,.]$/u.test(left)) continue
+    if (/(?:\d|元|万)\s*(?:[-–—~～]|至|到)\s*(?:人民币|[¥￥])?\s*$/u.test(left)) continue
+    if (/(?:起|以上|以下|左右|不等|(?:元)?\s*(?:[-–—~～]|至|到)\s*\d)/u.test(right.match(/^[^。;\n]*/u)?.[0].slice(0, 18) ?? '')) continue
+    if (!monthUnit.test(right) && !(monthlyPrefix.test(left) && /^元(?!\s*[/／]\s*[日天小时年])/u.test(right))) continue
+    // Explicit comparisons/ceilings are not confirmed amounts.
+    if (/(?:不少于|不低于|不超过|最高|最低|约)\s*(?:人民币|[¥￥])?\s*$/u.test(left)) continue
+    const canonical = match[0].replaceAll(',', '')
+    if (/^\d{1,10}(?:\.\d{1,2})?$/u.test(canonical)) found.add(Number(canonical))
+  }
+  return found.size === 1 ? String(found.values().next().value) : undefined
+}
+
+function validIdChecksum(value: string) {
+  if (!/^\d{17}[0-9X]$/u.test(value)) return false
+  const weights = [7, 9, 10, 5, 8, 4, 2, 1, 6, 3, 7, 9, 10, 5, 8, 4, 2]
+  const sum = weights.reduce((total, weight, index) => total + weight * Number(value[index]), 0)
+  return value[17] === '10X98765432'[sum % 11]
+}
+
+function readIdentityNumber(candidate: string) {
+  const value = candidate.trim().toUpperCase()
+  if (/^(?:\d{17}[0-9X]|\d{15})$/u.test(value)) return value
+  const compact = value.replaceAll(' ', '')
+  if (validIdChecksum(compact)) return compact
+  const withoutArtifact = value.replace(/ +2$/u, '')
+  if (withoutArtifact !== value && validIdChecksum(withoutArtifact.replaceAll(' ', ''))) return withoutArtifact.replaceAll(' ', '')
+}
+
+function readPhoneNumber(candidate: string) {
+  const value = candidate.trim()
+  const mobile = /^(?:\+86[ -]?)?1[3-9]\d[ -]?\d{4}[ -]?\d{4}$/u
+  if (mobile.test(value)) return value.replace(/[ -]/gu, '')
+  const withoutArtifact = value.replace(/ +2$/u, '')
+  if (withoutArtifact !== value && mobile.test(withoutArtifact)) return withoutArtifact.replace(/[ -]/gu, '')
+  if (/^(?:\+86[ -]?)?\(?0(?:10|2\d|[3-9]\d{2})\)?[ -]?\d{7,8}$/u.test(value)
+    || /^\d{7,8}$/u.test(value)
+    || /^\+(?!86)[1-9]\d{7,14}$/u.test(value)) return value
+}
+
 export function extractContractFields(text: string): ContractCandidates {
   const lines = text.normalize('NFKC').split(/\r?\n/u)
     .map(line => line.replace(/[ \t]+/gu, ' ').trim()).filter(Boolean)
@@ -57,9 +113,11 @@ export function extractContractFields(text: string): ContractCandidates {
   if (signerHeader >= 0) {
     const header = lines.slice(signerHeader, signerHeader + 8)
     const end = header.findIndex((line, index) => index > 0 && /^(?:第[一二三四五六七八九十\d]+条|根据|鉴于|本(?:合同|协议))/u.test(line))
-    const identity = header.slice(0, end < 0 ? header.length : end).join(' ')
-    const id = identity.match(/(?:居民)?身份证(?:件)?(?:号码|号)?\s*:?\s*([0-9]{17}[0-9Xx]|[0-9]{15})(?!\d)/u)?.[1]
-    const phone = identity.match(/(?:联系电话|电话号码|手机号|手机|电话)\s*:?\s*([+]?\d[\d ()-]{4,22}\d)(?!\d)/u)?.[1]?.trim()
+    const identity = header.slice(0, end < 0 ? header.length : end).join('\n')
+    const idRaw = identity.match(/(?:居民)?身份证(?:件)?(?:号码|号)?[ :]*([\dXx][\dXx ]*)/u)?.[1]
+    const phoneRaw = identity.match(/(?:联系电话|电话号码|手机号|手机|电话)[ :]*([\d+(][\d+ ()-]*)/u)?.[1]
+    const id = idRaw && readIdentityNumber(idRaw)
+    const phone = phoneRaw && readPhoneNumber(phoneRaw)
     const gender = identity.match(/性别\s*:?\s*([男女])/u)?.[1]
     if (id) values.idNumber = id.toUpperCase()
     if (phone) values.phoneNumber = phone
@@ -86,6 +144,11 @@ export function extractContractFields(text: string): ContractCandidates {
   values.duties = clauseValue(lines, /^职责\s*:/u, 2000)
     ?? clauseValue(lines, /^(?:乙方(?:应)?承担的)?(?:(?:岗位|员工|工作)职责|(?:劳务|工作|服务)内容(?:\s*[,、和]\s*要求)?)(?:\s*为)?\s*[:。.]?/u, 2000)
   values.compensation = clauseValue(lines, /^(?:甲方(?:向|支付)乙方)?(?:劳务|劳动|服务)报酬(?:的?标准(?:\s*[,、和]\s*(?:支付)?方式)?(?:\s*[,、和]\s*(?:支付)?时间)?|支付标准)?\s*[:。.]?/u, 1000)
+  const monthlyLabel = /^(?:\([一二三四五六七八九十\d]+\)\s*)?(?:每月工资|(?:基本)?月(?:度)?(?:工资|薪资|薪酬|报酬|薪))\s*(?:为|:)/u
+  const salaryText = [values.compensation, ...lines.filter(line => monthlyLabel.test(line.replace(articlePrefix, '')))]
+    .filter(Boolean).join('\n')
+  const salary = monthlyPay(salaryText)
+  if (salary !== undefined) values.monthlySalary = salary
   const termIndex = lines.findIndex(line => /(?:合同|协议|服务|用工|劳务)期限|(?:合同|协议|服务)有效期|开始日期/u.test(line))
   if (termIndex !== -1) {
     const term = lines.slice(termIndex, termIndex + 3).join(' ')

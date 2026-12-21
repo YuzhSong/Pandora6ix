@@ -51,8 +51,6 @@
 .crm-module { margin:0; }
 @media(max-width:640px){ .crm-module-sidebar { position:static; min-height:auto; } .crm-module-content { padding:16px 12px; } }
 
-.crm-layout .workspace-header-row,.crm-layout .primary-navigation { max-width:none; margin-inline:0; padding-inline:24px; }
-@media(max-width:680px) { .crm-layout .workspace-header-row,.crm-layout .primary-navigation { padding-inline:16px; } }
 
 /* Each active page owns one bounded data viewport; dialogs remain in the top layer. */
 .crm-module-content > div:not([hidden]) { display:flex; flex-direction:column; flex:1; min-height:0; overflow:hidden; }

@@ -1,8 +1,10 @@
 import { mallHeaders } from './mallCustomerImport.ts'
+import { ORDER_SAVINGS_LABEL } from './mallMoney.ts'
 
 export interface MallOrderRow {
   rowNumber: number
   values: Record<string, string>
+  savings?: string
 }
 
 export async function readMallOrderWorkbook(file: File): Promise<MallOrderRow[]> {
@@ -17,9 +19,17 @@ export async function readMallOrderWorkbook(file: File): Promise<MallOrderRow[]>
   )
   if (sheets.length !== 1) throw new Error('请使用商城订单导出模板，文件须有且仅有一张表头匹配的工作表。')
 
+  const [sheet] = sheets
+  const savingsColumns: number[] = []
+  sheet.getRow(1).eachCell((cell, column) => {
+    if (cell.text.trim() === ORDER_SAVINGS_LABEL) savingsColumns.push(column)
+  })
+  if (savingsColumns.length > 1) throw new Error(`「${ORDER_SAVINGS_LABEL}」表头只能出现一次。`)
+  const [savingsColumn] = savingsColumns
+
   const rows: MallOrderRow[] = []
   const identifierColumns = new Set(['用户名称', '订单编号', '手机号', '交易单号', '快递单号'])
-  sheets[0].eachRow((row, rowNumber) => {
+  sheet.eachRow((row, rowNumber) => {
     if (rowNumber === 1) return
     const pairs = mallHeaders.map((label, index) => {
       const cell = row.getCell(index + 1)
@@ -36,7 +46,14 @@ export async function readMallOrderWorkbook(file: File): Promise<MallOrderRow[]>
       const amount = label === '订单金额' || label === '实付金额'
       return [label, amount && typeof cell.value === 'number' ? String(cell.value) : cell.text.trim()]
     })
-    if (pairs.slice(1).some(([, value]) => value)) rows.push({ rowNumber, values: Object.fromEntries(pairs) })
+    const savingsCell = savingsColumn === undefined ? null : row.getCell(savingsColumn)
+    if (savingsCell?.type === ExcelJS.ValueType.Formula || savingsCell?.type === ExcelJS.ValueType.Error) {
+      throw new Error(`第 ${rowNumber} 行「${ORDER_SAVINGS_LABEL}」包含公式或错误值，请填写金额数值。`)
+    }
+    const savings = typeof savingsCell?.value === 'number' ? String(savingsCell.value) : savingsCell?.text.trim()
+    if (savings || pairs.slice(1).some(([, value]) => value)) {
+      rows.push({ rowNumber, values: Object.fromEntries(pairs), ...(savings ? { savings } : {}) })
+    }
     if (rows.length > 1000) throw new Error('每批最多 1000 条订单，请拆分 Excel 后重试。')
   })
   if (rows.length === 0) throw new Error('此文件只有表头或空行，没有可导入的订单。')

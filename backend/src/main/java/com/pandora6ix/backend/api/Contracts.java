@@ -34,7 +34,7 @@ public final class Contracts {
             Integer startMinute, Integer endMinute) {}
 
     public record CrmMallOrderBatch(@NotEmpty @Size(max = 1000) List<@NotNull @Valid CrmMallOrderRow> rows) {}
-    public record CrmMallOrderRow(@Min(2) int rowNumber, @NotNull @Size(max = 20) java.util.Map<String,String> values) {}
+    public record CrmMallOrderRow(@Min(2) int rowNumber, @NotNull @Size(max = 20) java.util.Map<String,String> values, String savings) {}
     public record CrmMallPeriodCreate(@NotNull LocalDate startsOn) {}
 
     public record CustomerImport(@NotNull @Size(min = 1, max = 100) List<CustomerImportRow> rows) {}
@@ -77,7 +77,9 @@ public final class Contracts {
             @Size(max = 2000) String notes, @Min(0) Long version,
             @Size(max = 128) String signerName, @Size(max = 128) String jobTitle,
             @Size(max = 2000) String duties, @Size(max = 256) String workLocation,
-            @Size(max = 1000) String compensation) {}
+            @Size(max = 1000) String compensation,
+            @DecimalMin("0") @Digits(integer = 10, fraction = 2) java.math.BigDecimal monthlySalary,
+            Boolean clearMonthlySalary) {}
 
     public record CrmCustomerEdit(
             @NotNull @Min(0) Long expectedVersion,

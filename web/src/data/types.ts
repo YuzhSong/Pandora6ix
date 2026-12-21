@@ -26,7 +26,7 @@ export interface CompanyImportantItem { id: string; title: string; content: stri
 export interface AdminData { schemaVersion: 2; currentUserId: string; enterprise: Enterprise; units: OrgUnit[]; people: Person[]; tags: Tag[]; companyItems: CompanyImportantItem[] }
 export type UnitInput = Omit<OrgUnit, 'id' | 'version'>
 export type PersonInput = Omit<Person, 'id' | 'version' | 'status'>
-export interface PersonnelContractImport { file: File; fields: Record<string, string> }
+export interface PersonnelContractImport { file: File; fields: Record<string, string>; monthlySalary?: number }
 export type TagInput = Omit<Tag, 'id' | 'version'>
 export type CompanyItemInput = Pick<CompanyImportantItem, 'title' | 'content' | 'displayOrder'>
 

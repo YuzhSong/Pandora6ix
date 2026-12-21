@@ -159,7 +159,7 @@ class BusinessApiIntegrationTests {
         request("POST",adminCustomer+aId+"/mall-membership",adminToken,fields("startsOn","2025-03-01"),409);
         request("POST",adminCustomer+bId+"/mall-membership",adminToken,fields("startsOn","2025-02-01"),200);
         String orders="/admin/crm/mall-orders";
-        var first=fields("rows",List.of(mallRow(2,aMall,"BATCH-A1","2025-03-01","300.00","已支付")));
+        var first=fields("rows",List.of(mallRow(2,aMall,"BATCH-A1","2025-03-01","300.00","已支付","12.30")));
         var preview=request("POST",orders+"/preview",adminToken,first,200);
         assertEquals(1,number(preview,"ready"));
         request("POST",orders+"/preview",employeeToken,first,403);
@@ -167,10 +167,10 @@ class BusinessApiIntegrationTests {
         assertEquals(1,number(request("POST",orders+"/import",adminToken,first,200),"imported"));
         var next=fields("rows",List.of(
                 mallRow(2,aMall,"BATCH-A1","2025-03-01","300.00","已支付"),
-                mallRow(3,aMall,"BATCH-A2","2025-03-02T13:00:00","120.00","已支付"),
+                mallRow(3,aMall,"BATCH-A2","2025-03-02T13:00:00","120.00","已支付","7.70"),
                 mallRow(4,aMall,"BATCH-A3","2025-03-03","80.00","已支付"),
-                mallRow(5,bMall,"BATCH-B1","2025-03-03","25.00","待支付"),
-                mallRow(6,aMall,"BATCH-OLD","2024-11-26","50.00","已支付"),
+                mallRow(5,bMall,"BATCH-B1","2025-03-03","25.00","待支付","4.00"),
+                mallRow(6,aMall,"BATCH-OLD","2024-11-26","50.00","已支付","3.50"),
                 mallRow(7,aMall,"BATCH-GAP","2025-01-15","15.00","已支付"),
                 mallRow(8,bMall,"BATCH-A1","2025-03-01","300.00","已支付"),
                 mallRow(9,"cus999999","BATCH-UNKNOWN","2025-03-01","15.00","已支付")));
@@ -180,11 +180,28 @@ class BusinessApiIntegrationTests {
         var replay=request("POST",orders+"/import",adminToken,next,200);
         assertEquals(0,number(replay,"imported"));
         assertEquals(4,number(replay,"duplicates"));
+        var conflict=fields("rows",List.of(mallRow(2,aMall,"BATCH-A1","2025-03-01","300.00","已支付","99.00")));
+        assertEquals(1,number(request("POST",orders+"/import",adminToken,conflict,200),"errors"));
+        var invalid=fields("rows",List.of(mallRow(2,aMall,"BATCH-INVALID","2025-03-01","300.00","已支付","1.234")));
+        assertEquals(1,number(request("POST",orders+"/preview",adminToken,invalid,200),"errors"));
+        var sameInBatch=fields("rows",List.of(
+                mallRow(2,aMall,"BATCH-A1","2025-03-01","300.00","已支付","12.30"),
+                mallRow(3,aMall,"BATCH-A1","2025-03-01","300.00","已支付","12.3")));
+        assertEquals(2,number(request("POST",orders+"/import",adminToken,sameInBatch,200),"duplicates"));
         var periods=(List<?>)request("GET",adminCustomer+aId+"/mall-membership",adminToken,null,200).get("periods");
         assertEquals("500.00",((Map<?,?>)periods.get(0)).get("spending"));
         assertEquals("50.00",((Map<?,?>)periods.get(1)).get("spending"));
+        assertEquals("20.00",((Map<?,?>)periods.get(0)).get("savings"));
+        assertEquals(1,((Number)((Map<?,?>)periods.get(0)).get("missingSavingsCount")).intValue());
+        assertEquals("3.50",((Map<?,?>)periods.get(1)).get("savings"));
+        assertEquals(0,((Number)((Map<?,?>)periods.get(1)).get("missingSavingsCount")).intValue());
         var allB=(List<?>)request("GET",adminCustomer+bId+"/mall-membership",adminToken,null,200).get("periods");
         assertEquals(0,new java.math.BigDecimal((String)((Map<?,?>)allB.getFirst()).get("spending")).signum());
+        assertEquals(0,new java.math.BigDecimal((String)((Map<?,?>)allB.getFirst()).get("savings")).signum());
+        var aOrders=items(request("GET",orders+"?customerId="+aId,adminToken,null,200));
+        assertEquals(4,aOrders.size());
+        assertTrue(aOrders.stream().map(item -> (Map<?,?>)item.get("orderRecord"))
+                .anyMatch(item -> "BATCH-A1".equals(item.get("订单编号")) && "12.30".equals(item.get("本单已省金额"))));
         var timeline=items(request("GET","/crm/customers/"+aId+"/timeline?type=ORDER_FOLLOWUP",adminToken,null,200));
         assertEquals(4,timeline.size());
         String recordId=str(timeline.getFirst(),"recordId");
@@ -219,8 +236,12 @@ class BusinessApiIntegrationTests {
     }
 
     private static Map<String,Object> mallRow(int rowNumber,String userId,String number,String date,String amount,String paid) {
-        return fields("rowNumber",rowNumber,"values",fields("用户名称",userId,"会员备注","Same name","订单编号",number,
-                "订单金额",amount,"实付金额",amount,"商品信息","演出纪念礼盒","订单状态","已完成","支付状态",paid,"下单时间",date));
+        return mallRow(rowNumber,userId,number,date,amount,paid,null);
+    }
+
+    private static Map<String,Object> mallRow(int rowNumber,String userId,String number,String date,String amount,String paid,String savings) {
+        return fields("rowNumber",rowNumber,"savings",savings,"values",fields("用户名称",userId,"会员备注","Same name","订单编号",number,
+                "会员权益已省金额","1234.00","订单金额",amount,"实付金额",amount,"商品信息","演出纪念礼盒","订单状态","已完成","支付状态",paid,"下单时间",date));
     }
 
     @Test void customerMultipleContactsAreIndependentAndReallocatable() throws Exception {
@@ -1463,7 +1484,8 @@ class BusinessApiIntegrationTests {
                 "orgUnitId", team, "roles", List.of("EMPLOYEE"), "gender", "MALE",
                 "idNumber", "000000199901011234", "phoneNumber", "00000991234", "jobTitle", "运营顾问");
         var terms = fields("title", "入职前已签劳务合同", "signerName", "合同测试员工",
-                "startDate", today, "endDate", today.plusYears(1), "duties", "整理客户资料");
+                "startDate", today, "endDate", today.plusYears(1), "duties", "整理客户资料",
+                "compensation", "每月报酬 5000.25 元，次月转账", "monthlySalary", new java.math.BigDecimal("5000.25"));
         var userPart = new org.springframework.mock.web.MockMultipartFile("user", "", "application/json", json.writeValueAsBytes(user));
         var contractPart = new org.springframework.mock.web.MockMultipartFile("contract", "", "application/json", json.writeValueAsBytes(terms));
         String route = "/api/v1/admin/users/with-contract";
@@ -1486,6 +1508,24 @@ class BusinessApiIntegrationTests {
         assertEquals("运营顾问", json.readTree(response.getContentAsString()).path("data").path("jobTitle").asString());
         assertEquals("整理客户资料", listed.get(0).path("duties").asString());
         assertEquals("signed.pdf", listed.get(0).path("attachmentName").asString());
+        assertEquals("每月报酬 5000.25 元，次月转账", listed.get(0).path("compensation").asString());
+        assertEquals(5000.25, listed.get(0).path("monthlySalary").asDouble());
+        String contractId = listed.get(0).path("id").asString();
+        String contractPath = "/crm/contracts/" + contractId;
+        assertEquals(new java.math.BigDecimal("5000.25"), db.entity("crm_employment_contract", enterprise, contractId).get("monthly_salary"));
+
+        var update = fields("employeeUserId", userId, "title", "更新后的合同", "startDate", today,
+                "endDate", today.plusYears(1), "version", listed.get(0).path("version").asLong());
+        var preserved = request("PUT", contractPath, adminToken, update, 200);
+        assertEquals(5000.25, ((Number) preserved.get("monthlySalary")).doubleValue());
+        assertEquals("每月报酬 5000.25 元，次月转账", preserved.get("compensation"));
+
+        update.put("version", preserved.get("version"));
+        update.put("monthlySalary", new java.math.BigDecimal("5000.251"));
+        request("PUT", contractPath, adminToken, update, 422);
+        update.remove("monthlySalary");
+        update.put("clearMonthlySalary", true);
+        assertNull(request("PUT", contractPath, adminToken, update, 200).get("monthlySalary"));
         assertEquals(0, json.readTree(raw("GET", "/crm/contracts?employeeUserId=" + peer, adminToken, null).body()).path("data").size());
     }
 

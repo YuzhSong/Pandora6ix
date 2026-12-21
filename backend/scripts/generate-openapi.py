@@ -139,6 +139,10 @@ def command_schemas():
         "then": {"required": ["ownerExpiresAt"], "properties": {"ownerExpiresAt": dict(INSTANT)}}}]
     schemas["TaskCreate"]["properties"]["customerAssignment"]["deprecated"] = True
     schemas["TaskCreate"]["properties"]["customerAssignment"]["description"] = "不再支持；请使用独立客户联系人分配接口。非空值返回错误，不创建任务。"
+    pay = schemas["EmploymentContract"]["properties"]
+    pay["monthlySalary"] = nullable({"type": "number", "minimum": 0, "maximum": 9999999999.99, "multipleOf": 0.01,
+        "description": "月度报酬（人民币元）；编辑时未填表示保留。"})
+    pay["clearMonthlySalary"] = nullable({"type": "boolean", "description": "显式清空月度报酬；不可同时提交非空金额。"})
     return schemas
 
 
@@ -285,15 +289,15 @@ def read_schemas():
     schemas["CustomerCapabilities"]=obj(capabilities,capabilities)
     schemas["CrmCustomerPage"] = obj({"totalCount": {"type":"integer","minimum":0}, "totalPages": {"type":"integer","minimum":1}, "items": array({"anyOf": [ref("CrmCustomer"), assigned_summary]}), "nextCursor": nullable(STRING), **capabilities}, ("items", "nextCursor", "totalCount", "totalPages"))
     contact_entry = obj({"userId": ID, "visibleFields": array(STRING), "serviceInstruction": nullable(STRING), "ownerExpiresAt": nullable(INSTANT)}, ("userId",))
-    mall_period = obj({"id": STRING, "startsOn": DATE, "endsOn": DATE, "active": BOOLEAN, "spending": STRING, "orderCount": INTEGER},
-                     ("id", "startsOn", "endsOn", "active", "spending", "orderCount"))
+    mall_period = obj({"id": STRING, "startsOn": DATE, "endsOn": DATE, "active": BOOLEAN, "spending": STRING, "savings": STRING, "missingSavingsCount": INTEGER, "orderCount": INTEGER},
+                     ("id", "startsOn", "endsOn", "active", "spending", "savings", "missingSavingsCount", "orderCount"))
     schemas["CrmMallMembership"] = obj({"mallUserId": nullable(STRING), "periods": array(mall_period)}, ("mallUserId", "periods"))
     order_item = obj({"id": STRING, "customerId": STRING, "customerName": STRING, "mallUserId": nullable(STRING),
                       "orderedAt": INSTANT, "counted": BOOLEAN, "orderRecord": {"type": "object", "additionalProperties": STRING}},
                      ("id", "customerId", "customerName", "mallUserId", "orderedAt", "counted", "orderRecord"))
     schemas["CrmMallOrderPage"] = obj({"items":array(order_item), "nextCursor":nullable(STRING)}, ("items", "nextCursor"))
     receipt_fields = {key: STRING for key in ("mallUserId", "memberName", "orderNumber", "product", "orderedAt", "amount", "status", "message")}
-    receipt_fields.update({key: nullable(STRING) for key in ("customerId", "customerName", "periodStart", "periodEnd", "orderId")})
+    receipt_fields.update({key: nullable(STRING) for key in ("customerId", "customerName", "periodStart", "periodEnd", "orderId", "savings")})
     receipt_fields.update(rowNumber=INTEGER, counted=BOOLEAN)
     receipt = {"submitted": BOOLEAN, "batchId": nullable(STRING), "rows": array(obj(receipt_fields, tuple(receipt_fields))),
                "ready": INTEGER, "imported": INTEGER, "duplicates": INTEGER, "errors": INTEGER}
@@ -303,6 +307,7 @@ def read_schemas():
         "startDate": DATE, "endDate": DATE, "notes": nullable(STRING), "attachmentName": nullable(STRING),
         "signerName": nullable(STRING), "jobTitle": nullable(STRING), "duties": nullable(STRING),
         "workLocation": nullable(STRING), "compensation": nullable(STRING),
+        "monthlySalary": nullable({"type": "number", "description": "月度报酬（人民币元）"}),
         "version": INTEGER, "expiry": CONTRACT_EXPIRY, "departmentId": nullable(ID), "departmentName": nullable(STRING),
         "orgUnitId": nullable(ID)}
     schemas["EmploymentContractView"] = obj(contract, contract)

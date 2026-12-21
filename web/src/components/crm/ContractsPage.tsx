@@ -12,7 +12,7 @@ import type { OrgUnit, Person } from '../../data/types.ts'
 import type { PersonnelContractImport } from '../../data/types.ts'
 import { crmPath, useCrmQuery } from './api.ts'
 import type { Labels, Row } from './api.ts'
-import { contractTextFields, extractContractFields } from './contractFields.ts'
+import { contractTextFields, extractContractFields, parseMonthlySalary } from './contractFields.ts'
 import type { ContractCandidates } from './contractFields.ts'
 import { CrmDialog, Detail, Pagination, RecordForm, RecordTable, RequestState } from './shared.tsx'
 import './crm.css'
@@ -20,12 +20,13 @@ import './crm.css'
 const ContractPdfPreview = lazy(() => import('./ContractPdfPreview.tsx'))
 const ContractWordPreview = lazy(() => import('./ContractWordPreview.tsx'))
 const maxContractBytes = 10 * 1024 * 1024
+const salaryAmount = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 2 })
 
 type Contract = Row & {
   orgUnitId?: string | null;
   employeeUserId: string | null; employeeName: string; title: string; startDate: string; endDate: string;
   signerName?: string | null; jobTitle?: string | null; duties?: string | null;
-  workLocation?: string | null; compensation?: string | null;
+  workLocation?: string | null; compensation?: string | null; monthlySalary?: number | null;
   expiry: string; notes: string | null; attachmentName: string | null; departmentId?: string | null; departmentName?: string | null;
 }
 const expiries: Labels = { EXPIRING: '30 天内到期', EXPIRED: '已到期', ACTIVE: '有效', UPCOMING: '未开始' }
@@ -37,7 +38,8 @@ export function personnelContractImport(form: FormData): PersonnelContractImport
   const fields = Object.fromEntries(keys.map(key => [key, String(form.get(key) ?? '').trim()]))
   if (!fields.title || !fields.startDate || !fields.endDate) throw new Error('请填写合同名称、开始日期和到期日期。')
   if (fields.endDate < fields.startDate) throw new Error('到期日期不能早于开始日期。')
-  return { file, fields }
+  const monthlySalary = parseMonthlySalary(String(form.get('monthlySalary') ?? ''))
+  return { file, fields, monthlySalary }
 }
 const columns = [
   { label: '合同', value: (row: Contract) => row.title },
@@ -66,12 +68,14 @@ function contractError(cause: unknown) {
 }
 
 async function saveContract(form: FormData, record: Contract) {
-  const fields = Object.fromEntries(form)
+  const { monthlySalary: salaryInput, ...fields } = Object.fromEntries(form)
+  const monthlySalary = parseMonthlySalary(String(salaryInput ?? ''))
   if (!record.employeeUserId) throw new Error('该历史档案没有所属员工，暂不能编辑。')
   if (!fields.startDate || !fields.endDate) throw new Error('请选择合同开始日期和到期日期。')
   if (String(fields.endDate) < String(fields.startDate)) throw new Error('到期日期不能早于开始日期。')
   return apiClient.request<Contract>(crmPath('contracts/' + record.id), {
-    method: 'PUT', body: { ...fields, employeeUserId: record.employeeUserId, version: record.version },
+    method: 'PUT', body: { ...fields, employeeUserId: record.employeeUserId, version: record.version,
+      monthlySalary, ...(monthlySalary === undefined && record.monthlySalary != null ? { clearMonthlySalary: true } : {}) },
   })
 }
 
@@ -126,7 +130,7 @@ export function ContractsPage({ people, refresh, units, employeeId }: { people: 
         <OrganizationGroups units={units} renderRecords={orgUnitId =>
           <ContractList key={filterKey} query={query} expiry={expiry} attachment={attachment} refresh={key} orgUnitId={orgUnitId} onOpen={openContract} />} />
       </div>}
-    {selected && <CrmDialog title="合同详情" wide onClose={() => openContract(null)}
+    {selected && <CrmDialog title="合同详情" wide className="contract-detail-dialog" onClose={() => openContract(null)}
       headerAction={record?.employeeUserId && !editing && <button className="button secondary" type="button" onClick={() => { setNotice(''); setEditing(true) }}>编辑合同</button>}>
       <RequestState loading={!record} error={detail.error} />
       {record && <div className="contract-detail-layout">
@@ -142,10 +146,11 @@ export function ContractsPage({ people, refresh, units, employeeId }: { people: 
             [ '归属部门', record.departmentName || '未分配部门' ],
             [ '开始日期', record.startDate ], [ '到期日期', record.endDate ],
             [ '到期状态', expiries[record.expiry] ], [ '岗位', record.jobTitle ], [ '工作地点', record.workLocation ],
+            [ '月度报酬（元/月）', record.monthlySalary == null ? null : salaryAmount.format(record.monthlySalary) ],
             [ '劳务内容与职责', record.duties ], [ '报酬与结算', record.compensation ], [ '备注', record.notes ]]} />}
           {notice && <p role="status">{notice}</p>}
         </div>
-        <Attachment key={record.id} record={record} onRefresh={message => {
+        <Attachment key={record.id + ':' + record.version} record={record} onRefresh={message => {
           setSavedRecord(null)
           setNotice(message)
           setRevision(previous => previous + 1)
@@ -184,6 +189,7 @@ export function ContractFields({ people, record, lockedEmployeeId, creatingPerso
   const [fields, setFields] = useState<ContractCandidates>(() => Object.fromEntries(
     contractTextFields.map(({ key }) => [key, record?.[key] ?? '']),
   ))
+  const [monthlySalary, setMonthlySalary] = useState(record?.monthlySalary == null ? '' : String(record.monthlySalary))
   const autoFilled = useRef<ContractCandidates>({})
   const [detectedSigner, setDetectedSigner] = useState('')
   const [message, setMessage] = useState('')
@@ -206,6 +212,7 @@ export function ContractFields({ people, record, lockedEmployeeId, creatingPerso
       }
       return next
     })
+    setMonthlySalary(previous => !previous || previous === previousAuto.monthlySalary ? extracted.monthlySalary ?? '' : previous)
     setStart(previous => !previous || previous === previousAuto.startDate ? extracted.startDate ?? '' : previous)
     setEnd(previous => !previous || previous === previousAuto.endDate ? extracted.endDate ?? '' : previous)
     onPersonnelExtracted?.(extracted)
@@ -288,6 +295,8 @@ export function ContractFields({ people, record, lockedEmployeeId, creatingPerso
         {long ? <textarea {...control} /> : <input {...control} />}
       </label>
     })}
+    <label>月度报酬（元/月）<input name="monthlySalary" inputMode="decimal" maxLength={13}
+      placeholder="可选，例如 5000.00" value={monthlySalary} onChange={event => setMonthlySalary(event.target.value)} /></label>
     <label className="crm-wide">备注<textarea name="notes" maxLength={2000} defaultValue={record?.notes || ''} /></label>
   </>
 }
@@ -318,6 +327,8 @@ function Attachment({ record, onRefresh }: { record: Contract; onRefresh: (messa
   const pending = useRef(false)
   const [busy, setBusy] = useState(false)
   const [preview, setPreview] = useState(false)
+  const [attachmentFile, setAttachmentFile] = useState<File | null>(null)
+  const attachmentInput = useRef<HTMLInputElement>(null)
   const [error, setError] = useState('')
   const path = 'contracts/' + record.id + '/attachment'
 
@@ -361,18 +372,33 @@ function Attachment({ record, onRefresh }: { record: Contract; onRefresh: (messa
       setBusy(false)
     }
   }
-  return <section className="crm-subsection contract-detail-attachment" aria-label="合同附件" tabIndex={0}>
+  return <section className="contract-detail-attachment" aria-label="合同附件">
     <h3>合同附件</h3>
-    {record.attachmentName ?
-      <div className="contract-file-actions contract-attachment-actions">
-        <span>{record.attachmentName}</span>
+    <div className="contract-attachment-row">
+      <div className="contract-attachment-summary">
+        <strong>当前附件</strong>
+        <span>{record.attachmentName || '尚未上传附件'}</span>
+      </div>
+      {record.attachmentName && <div className="contract-attachment-buttons">
         {/\.(pdf|docx?)$/i.test(record.attachmentName) && <button className="button secondary" type="button" aria-expanded={preview} disabled={busy} onClick={() => setPreview(open => !open)}>{preview ? '收起预览' : /\.pdf$/i.test(record.attachmentName) ? '预览 PDF' : '预览 Word'}</button>}
         <button className="button secondary" type="button" disabled={busy} onClick={() => void download()}>下载原文件</button>
+      </div>}
+    </div>
+    <form className="contract-attachment-row" onSubmit={event => void upload(event)}>
+      <div className="contract-attachment-summary">
+        <strong>{record.attachmentName ? '替换附件' : '上传附件'}</strong>
+        <span>{attachmentFile?.name || 'PDF / Word，最多 10 MiB'}</span>
+        {attachmentFile && <button className="text-button" type="button" disabled={busy} onClick={() => {
+          if (attachmentInput.current) attachmentInput.current.value = ''
+          setAttachmentFile(null)
+        }}>取消选择</button>}
       </div>
-      : <p>尚未上传附件。</p>}
-    <form className="crm-toolbar" onSubmit={event => void upload(event)}>
-      <ContractFilePicker disabled={busy || !record.employeeUserId} />
-      <button className="button primary" disabled={busy || !record.employeeUserId}>{busy ? '正在保存…' : record.attachmentName ? '保存替换附件' : '保存附件'}</button>
+      <div className="contract-attachment-buttons">
+        <input ref={attachmentInput} name="file" type="file" accept=".pdf,.doc,.docx" hidden disabled={busy || !record.employeeUserId}
+          onChange={event => setAttachmentFile(event.currentTarget.files?.[0] ?? null)} />
+        <button className="button secondary" type="button" disabled={busy || !record.employeeUserId} onClick={() => attachmentInput.current?.click()}>选择合同文件</button>
+        <button className="button primary" type="submit" disabled={busy || !record.employeeUserId || !attachmentFile}>{busy ? '正在保存…' : record.attachmentName ? '保存替换附件' : '保存附件'}</button>
+      </div>
     </form>
     {error && <p role="alert" className="error-message">{error}</p>}
     {preview && <Suspense fallback={<p role="status">正在加载合同预览…</p>}>
