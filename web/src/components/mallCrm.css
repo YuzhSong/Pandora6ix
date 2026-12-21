@@ -79,19 +79,11 @@
 .mall-date { white-space:nowrap; }
 
 .mall-manual-order { margin-block-end:12px; }
+.mall-manual-order > .button { display:flex; margin-inline-start:auto; }
 .mall-manual-order form { display:grid; gap:12px; margin-block-start:12px; padding-block-end:12px; border-block-end:1px solid var(--border); }
 .mall-manual-order .field-grid { grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr)); min-width:0; margin:0; }
 .mall-manual-order form > button { justify-self:start; }
 
-/* The customer detail is already a drawer: sections do not need separate cards. */
-.mall-customer-detail .mall-customer-scroll { background: var(--surface); }
-.mall-detail-sections { gap: 0; }
-.mall-detail-sections .mall-detail-section { border: 0; border-radius: 0; background: transparent; }
-.mall-detail-sections .mall-detail-section + .mall-detail-section { border-top: 1px solid var(--border); }
-.mall-detail-sections .mall-detail-section > header,
-.mall-detail-sections .mall-section-body { padding-inline: 0; }
-.mall-detail-sections .mall-section-body { border-top: 0; padding-block-start: 0; }
-.mall-detail-sections .mall-period { border: 0; border-radius: 0; border-top: 1px solid var(--border); background: transparent; padding-inline: 0; }
 .mall-manual-order .field-grid { gap:12px 16px; padding:0; border:0; }
 .mall-manual-order .field-grid > label { margin:0; min-width:0; }
 .mall-manual-order .field-grid :is(input,select) {

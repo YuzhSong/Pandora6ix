@@ -113,7 +113,7 @@ export function CrmMallOrdersPage({ onPendingChange, onImported }: { onPendingCh
             }}>{row.orderNumber}</button> : row.orderNumber || '—'}{row.product && <small className="mall-secondary">{row.product}</small>}</td>
             <td>{row.orderedAt || '—'}</td><td>{displayAmount(row.amount)}</td>
             <td>{batch.receipt.submitted || row.status === 'DUPLICATE' ? displayAmount(row.savings) : <input className="mall-savings-input"
-              type="text" inputMode="decimal" maxLength={18} disabled={busy} placeholder="未登记"
+              type="text" inputMode="decimal" maxLength={18} disabled={busy} placeholder="请补填"
               aria-label={`第 ${row.rowNumber} 行${ORDER_SAVINGS_LABEL}（元）`}
               value={batch.rows[index]?.savings ?? ''}
               onChange={event => setSavings(row.rowNumber, event.currentTarget.value)} />}</td>
@@ -125,7 +125,7 @@ export function CrmMallOrdersPage({ onPendingChange, onImported }: { onPendingCh
         </table>
       </div>
       {!batch.receipt.submitted && <footer className="mall-import-footer">
-        <p>{batch.needsPreview ? '已省金额已修改，请重新预检。' : '本单已省金额可直接录入；留空表示未登记。只归档通过校验的订单。'}</p>
+        <p>{batch.needsPreview ? '已省金额已修改，请重新预检。' : '请填写本单已省金额。确认没有优惠时填 0，补齐后重新预检。'}</p>
         {batch.needsPreview
           ? <button type="button" className="button primary" disabled={busy} onClick={() => void refreshPreview(batch)}>
             {busy ? '正在预检…' : '重新预检'}

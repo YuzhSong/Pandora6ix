@@ -19,13 +19,13 @@ export function CursorControls({ page, setPage, canNext }: { page: number; setPa
   </div>
 }
 
-export function OrderTable({ orders, showCustomer = false, onSelect }: {
-  orders: MallOrder[]; showCustomer?: boolean; onSelect: (order: MallOrder) => void
+export function OrderTable({ orders, showCustomer = false, showSavings = true, onSelect }: {
+  orders: MallOrder[]; showCustomer?: boolean; showSavings?: boolean; onSelect: (order: MallOrder) => void
 }) {
   return <table className="personnel-table mall-orders-table">
     <thead><tr>{showCustomer && <th scope="col">客户</th>}
       <th scope="col">订单编号</th><th scope="col">商品信息</th><th scope="col">下单时间</th>
-      <th scope="col">订单金额</th><th scope="col">实付金额</th><th scope="col">{ORDER_SAVINGS_LABEL}</th><th scope="col">订单状态</th><th scope="col">支付状态</th><th scope="col">查看详情</th>
+      <th scope="col">订单金额</th><th scope="col">实付金额</th>{showSavings && <th scope="col">{ORDER_SAVINGS_LABEL}</th>}<th scope="col">订单状态</th><th scope="col">支付状态</th><th scope="col">查看详情</th>
     </tr></thead>
     <tbody>{orders.map(item => {
       const order = item.orderRecord
@@ -33,7 +33,7 @@ export function OrderTable({ orders, showCustomer = false, onSelect }: {
         <td>{order['订单编号'] || '—'}</td>
         <td>{order['商品信息'] || '—'}</td><td>{serviceTime(item.orderedAt || order['下单时间'])}</td>
         <td>{displayAmount(order['订单金额'])}</td><td>{displayAmount(order['实付金额'])}</td>
-        <td>{displayAmount(order[ORDER_SAVINGS_LABEL])}</td>
+        {showSavings && <td>{displayAmount(order[ORDER_SAVINGS_LABEL])}</td>}
         <td>{order['订单状态'] || '—'}</td><td>{order['支付状态'] || '—'}</td>
         <td><button type="button" className="text-button" aria-label={`查看详情：${order['订单编号'] || '商城订单'}`} onClick={() => onSelect(item)}>查看详情</button></td>
       </tr>
@@ -53,12 +53,12 @@ export function CustomerMallOrders({ id, revision, legacy, onSelect }: {
   return <>
     {page.error ? <p role="alert" className="error-message">{page.error}</p> : !page.data ? <p className="service-state">正在加载订单…</p>
       : page.data.items.length > 0 ? <>
-        <div className="mall-table-scroll"><OrderTable orders={page.data.items} onSelect={order => onSelect(order.orderRecord)} /></div>
+        <div className="mall-table-scroll"><OrderTable orders={page.data.items} showSavings={false} onSelect={order => onSelect(order.orderRecord)} /></div>
         <div className="mall-pagination"><CursorControls {...page} /></div>
       </> : historical.length === 0 ? <p className="service-state">暂无订单记录。</p> : null}
     {historical.length > 0 && <div className="mall-legacy-orders">
       <h4>历史订单</h4>
-      <div className="mall-table-scroll"><OrderTable orders={historical} onSelect={order => onSelect(order.orderRecord)} /></div>
+      <div className="mall-table-scroll"><OrderTable orders={historical} showSavings={false} onSelect={order => onSelect(order.orderRecord)} /></div>
     </div>}
   </>
 }

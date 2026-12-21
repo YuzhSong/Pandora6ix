@@ -205,6 +205,9 @@ public class CrmMallOrders {
             p.periodId = str(matches.getFirst(),"id");
             p.periodStart = str(matches.getFirst(),"starts_on");
             p.periodEnd = LocalDate.parse(str(matches.getFirst(),"ends_before")).minusDays(1).toString();
+            if (p.savings == null) {
+                p.reject("请填写本单已省金额，确认没有优惠时填 0。"); continue;
+            }
             if (accepted.putIfAbsent(p.number(),p) != null) { p.duplicate(); continue; }
             p.status = "READY";
             p.message = p.counted ? "可导入，计入会员周期统计" : "可归档，当前状态不计入会员周期统计";

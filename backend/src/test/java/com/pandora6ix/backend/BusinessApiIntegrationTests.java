@@ -165,10 +165,13 @@ class BusinessApiIntegrationTests {
         request("POST",orders+"/preview",employeeToken,first,403);
         assertTrue(items(request("GET",orders+"?customerId="+aId,adminToken,null,200)).isEmpty());
         assertEquals(1,number(request("POST",orders+"/import",adminToken,first,200),"imported"));
+        var missing=fields("rows",List.of(mallRow(2,aMall,"MISSING-SAVINGS","2025-03-01","300.00","已支付")));
+        assertEquals(1,number(request("POST",orders+"/preview",adminToken,missing,200),"errors"));
+        assertEquals(0,number(request("POST",orders+"/import",adminToken,missing,200),"imported"));
         var next=fields("rows",List.of(
                 mallRow(2,aMall,"BATCH-A1","2025-03-01","300.00","已支付"),
                 mallRow(3,aMall,"BATCH-A2","2025-03-02T13:00:00","120.00","已支付","7.70"),
-                mallRow(4,aMall,"BATCH-A3","2025-03-03","80.00","已支付"),
+                mallRow(4,aMall,"BATCH-A3","2025-03-03","80.00","已支付","0"),
                 mallRow(5,bMall,"BATCH-B1","2025-03-03","25.00","待支付","4.00"),
                 mallRow(6,aMall,"BATCH-OLD","2024-11-26","50.00","已支付","3.50"),
                 mallRow(7,aMall,"BATCH-GAP","2025-01-15","15.00","已支付"),
@@ -188,6 +191,10 @@ class BusinessApiIntegrationTests {
                 mallRow(2,aMall,"BATCH-A1","2025-03-01","300.00","已支付","12.30"),
                 mallRow(3,aMall,"BATCH-A1","2025-03-01","300.00","已支付","12.3")));
         assertEquals(2,number(request("POST",orders+"/import",adminToken,sameInBatch,200),"duplicates"));
+        var zero=items(request("GET",orders+"?keyword=BATCH-A3",adminToken,null,200)).getFirst();
+        assertEquals("0.00", ((Map<?,?>)zero.get("orderRecord")).get("本单已省金额"));
+        // Keep a preexisting nullable order to exercise rollout compatibility.
+        db.update("UPDATE crm_mall_order SET savings_amount=NULL WHERE enterprise_id=? AND id=?",enterprise,zero.get("id"));
         var periods=(List<?>)request("GET",adminCustomer+aId+"/mall-membership",adminToken,null,200).get("periods");
         assertEquals("500.00",((Map<?,?>)periods.get(0)).get("spending"));
         assertEquals("50.00",((Map<?,?>)periods.get(1)).get("spending"));
@@ -225,7 +232,7 @@ class BusinessApiIntegrationTests {
             assertNotEquals(str(a,"mallUserId"),str(b,"mallUserId"));
             String aPath="/admin/crm/customers/"+str(a,"id")+"/mall-membership";
             request("POST",aPath,adminToken,fields("startsOn","2025-02-01"),200);
-            var command = fields("rows",List.of(mallRow(2,str(a,"mallUserId"),"MALL-CONCURRENT","2026-01-31","29.90","已支付")));
+            var command = fields("rows",List.of(mallRow(2,str(a,"mallUserId"),"MALL-CONCURRENT","2026-01-31","29.90","已支付","0")));
             Callable<Map<String,Object>> importOrder = () -> request("POST","/admin/crm/mall-orders/import",adminToken,command,200);
             var receipts = executor.invokeAll(List.of(importOrder,importOrder));
             assertEquals(1,number(receipts.getFirst().get(),"imported")+number(receipts.getLast().get(),"imported"));
