@@ -187,6 +187,9 @@ class CrmContracts {
         if (input.endDate().isBefore(input.startDate())) {
             throw BusinessException.invalid("到期日期不能早于开始日期。");
         }
+        if (input.clearMonthlySalary() && input.monthlySalary() != null) {
+            throw BusinessException.invalid("清除月度报酬时不能同时填写金额。");
+        }
         String employeeId = optional(input.employeeUserId());
         if (id == null) {
             String signer = optional(input.signerName());
@@ -194,11 +197,11 @@ class CrmContracts {
             id = id();
             db.update("""
                     INSERT INTO crm_employment_contract(id,enterprise_id,employee_user_id,title,start_date,end_date,notes,
-                        signer_name,job_title,duties,work_location,compensation)
-                    VALUES(?,?,?,?,?,?,?,?,?,?,?,?)
+                        signer_name,job_title,duties,work_location,compensation,monthly_salary)
+                    VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)
                     """, id, actor.enterpriseId(), employeeId, input.title().trim(), input.startDate(),
                     input.endDate(), optional(input.notes()), signer, optional(input.jobTitle()), optional(input.duties()),
-                    optional(input.workLocation()), optional(input.compensation()));
+                    optional(input.workLocation()), optional(input.compensation()), input.monthlySalary());
             record(actor, id, "CREATE", "新增合同", null, 0);
         } else {
             var row = db.entity("crm_employment_contract", actor.enterpriseId(), id);
@@ -211,11 +214,12 @@ class CrmContracts {
             long version = expectedVersion(input.version());
             BusinessException.checkVersion(db.update("""
                     UPDATE crm_employment_contract SET employee_user_id=?,title=?,start_date=?,end_date=?,notes=?,
-                        signer_name=?,job_title=?,duties=?,work_location=?,compensation=?,version=version+1
+                        signer_name=?,job_title=?,duties=?,work_location=?,compensation=?,monthly_salary=?,version=version+1
                     WHERE enterprise_id=? AND id=? AND version=?
                     """, employeeId, input.title().trim(), input.startDate(), input.endDate(), optional(input.notes()),
                     signer, submittedField(input.jobTitle(), row, "job_title"), submittedField(input.duties(), row, "duties"),
                     submittedField(input.workLocation(), row, "work_location"), submittedField(input.compensation(), row, "compensation"),
+                    input.clearMonthlySalary() ? null : input.monthlySalary() == null ? row.get("monthly_salary") : input.monthlySalary(),
                     actor.enterpriseId(), id, version));
             record(actor, id, "UPDATE", "编辑合同", version, version + 1);
         }
@@ -252,7 +256,7 @@ class CrmContracts {
         var created = directory.createUser(actor, user);
         var linked = new Contracts.EmploymentContract(str(created, "id"), input.title(), input.startDate(),
                 input.endDate(), input.notes(), null, signer == null ? user.displayName().trim() : signer,
-                jobTitle, input.duties(), input.workLocation(), input.compensation());
+                jobTitle, input.duties(), input.workLocation(), input.compensation(), input.monthlySalary(), input.clearMonthlySalary());
         createWithAttachment(actor, linked, file);
         return created;
     }

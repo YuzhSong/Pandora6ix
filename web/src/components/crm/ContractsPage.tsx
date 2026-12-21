@@ -12,7 +12,7 @@ import type { OrgUnit, Person } from '../../data/types.ts'
 import type { PersonnelContractImport } from '../../data/types.ts'
 import { crmPath, useCrmQuery } from './api.ts'
 import type { Labels, Row } from './api.ts'
-import { contractTextFields, extractContractFields } from './contractFields.ts'
+import { contractTextFields, extractContractFields, parseMonthlySalary } from './contractFields.ts'
 import type { ContractCandidates } from './contractFields.ts'
 import { CrmDialog, Detail, Pagination, RecordForm, RecordTable, RequestState } from './shared.tsx'
 import './crm.css'
@@ -25,7 +25,7 @@ type Contract = Row & {
   orgUnitId?: string | null;
   employeeUserId: string | null; employeeName: string; title: string; startDate: string; endDate: string;
   signerName?: string | null; jobTitle?: string | null; duties?: string | null;
-  workLocation?: string | null; compensation?: string | null;
+  workLocation?: string | null; compensation?: string | null; monthlySalary?: number | null;
   expiry: string; notes: string | null; attachmentName: string | null; departmentId?: string | null; departmentName?: string | null;
 }
 const expiries: Labels = { EXPIRING: '30 天内到期', EXPIRED: '已到期', ACTIVE: '有效', UPCOMING: '未开始' }
@@ -37,7 +37,8 @@ export function personnelContractImport(form: FormData): PersonnelContractImport
   const fields = Object.fromEntries(keys.map(key => [key, String(form.get(key) ?? '').trim()]))
   if (!fields.title || !fields.startDate || !fields.endDate) throw new Error('请填写合同名称、开始日期和到期日期。')
   if (fields.endDate < fields.startDate) throw new Error('到期日期不能早于开始日期。')
-  return { file, fields }
+  const monthlySalary = parseMonthlySalary(String(form.get('monthlySalary') ?? ''))
+  return { file, fields, monthlySalary }
 }
 const columns = [
   { label: '合同', value: (row: Contract) => row.title },
@@ -66,12 +67,14 @@ function contractError(cause: unknown) {
 }
 
 async function saveContract(form: FormData, record: Contract) {
-  const fields = Object.fromEntries(form)
+  const { monthlySalary: salaryInput, ...fields } = Object.fromEntries(form)
+  const monthlySalary = parseMonthlySalary(String(salaryInput ?? ''))
   if (!record.employeeUserId) throw new Error('该历史档案没有所属员工，暂不能编辑。')
   if (!fields.startDate || !fields.endDate) throw new Error('请选择合同开始日期和到期日期。')
   if (String(fields.endDate) < String(fields.startDate)) throw new Error('到期日期不能早于开始日期。')
   return apiClient.request<Contract>(crmPath('contracts/' + record.id), {
-    method: 'PUT', body: { ...fields, employeeUserId: record.employeeUserId, version: record.version },
+    method: 'PUT', body: { ...fields, employeeUserId: record.employeeUserId, version: record.version,
+      monthlySalary, ...(monthlySalary === undefined && record.monthlySalary != null ? { clearMonthlySalary: true } : {}) },
   })
 }
 
@@ -184,6 +187,7 @@ export function ContractFields({ people, record, lockedEmployeeId, creatingPerso
   const [fields, setFields] = useState<ContractCandidates>(() => Object.fromEntries(
     contractTextFields.map(({ key }) => [key, record?.[key] ?? '']),
   ))
+  const [monthlySalary, setMonthlySalary] = useState(record?.monthlySalary == null ? '' : String(record.monthlySalary))
   const autoFilled = useRef<ContractCandidates>({})
   const [detectedSigner, setDetectedSigner] = useState('')
   const [message, setMessage] = useState('')
@@ -206,6 +210,7 @@ export function ContractFields({ people, record, lockedEmployeeId, creatingPerso
       }
       return next
     })
+    setMonthlySalary(previous => !previous || previous === previousAuto.monthlySalary ? extracted.monthlySalary ?? '' : previous)
     setStart(previous => !previous || previous === previousAuto.startDate ? extracted.startDate ?? '' : previous)
     setEnd(previous => !previous || previous === previousAuto.endDate ? extracted.endDate ?? '' : previous)
     onPersonnelExtracted?.(extracted)
@@ -288,6 +293,8 @@ export function ContractFields({ people, record, lockedEmployeeId, creatingPerso
         {long ? <textarea {...control} /> : <input {...control} />}
       </label>
     })}
+    <label>月度报酬（元/月）<input name="monthlySalary" inputMode="decimal" maxLength={13}
+      placeholder="可选，例如 5000.00" value={monthlySalary} onChange={event => setMonthlySalary(event.target.value)} /></label>
     <label className="crm-wide">备注<textarea name="notes" maxLength={2000} defaultValue={record?.notes || ''} /></label>
   </>
 }
