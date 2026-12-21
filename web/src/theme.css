@@ -642,3 +642,45 @@ dialog.editor-dialog.personnel-history-dialog { width: min(1120px, calc(100vw - 
 .personnel-change-table tbody th { font-weight: 400; color: var(--muted); }
 .personnel-change-table tbody td:last-child { font-weight: 600; }
 @media (max-width: 680px) { .personnel-timeline { padding-left: 16px; }.personnel-change { padding-left: 20px; }.personnel-change-table th, .personnel-change-table td { padding: 8px; font-size: 13px; } }
+
+/* Web directories share one surface and use separators rather than stacked cards. */
+.personnel-directory .personnel-directory-table { margin: 0; border: 0; border-radius: 0; }
+.personnel-directory .personnel-table { min-width: 0; }
+.personnel-directory .personnel-table :is(th, td) { padding: 12px 16px; vertical-align: middle; }
+.personnel-directory .personnel-table :is(th, td):first-child { padding-inline-start: 24px; width: 23%; }
+.personnel-directory .personnel-table th:nth-child(2) { width: 32%; }
+.personnel-directory .personnel-table th:last-child { width: 100px; }
+.personnel-directory .personnel-table tbody tr:last-child td { border-bottom: 0; }
+.personnel-directory .personnel-table .text-button { white-space: nowrap; }
+.person-detail-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.person-detail-actions .button { min-height: 36px; }
+.organization-workspace > .panel-heading { border-bottom: 1px solid var(--border); }
+.organization-workspace > .organization-grid { grid-template-columns: minmax(250px, 1fr) minmax(0, 1.35fr); gap: 0; }
+.organization-workspace .organization-directory { border-inline-end: 1px solid var(--border); }
+.organization-workspace .organization-directory > ul { list-style: none; margin: 0; padding: 0 24px 24px; }
+.organization-workspace .organization-directory li + li { border-top: 1px solid var(--border); }
+.organization-directory li > button { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; width: 100%; padding: 10px; text-align: start; border: 0; border-radius: 8px; font: inherit; color: var(--text); background: transparent; cursor: pointer; }
+.organization-directory li > button:is(:hover, [aria-current='true']) { background: var(--accent-soft); }
+.organization-directory-name { display: grid; gap: 3px; overflow-wrap: anywhere; }
+.organization-directory small { color: var(--muted); }
+.organization-directory li > button > small { white-space: nowrap; }
+.company-list { padding-block-end: 0; gap: 0; }
+.company-list > .company-card { display: grid; grid-template-columns: minmax(0, 1fr) minmax(184px, auto); column-gap: 24px; padding: 16px 0; border: 0; border-top: 1px solid var(--border); border-radius: 0; }
+.company-list > .company-card h3 { grid-column: 1; margin: 6px 0; }
+.company-list > .company-card .company-meta { grid-column: 1; justify-content: flex-start; flex-wrap: wrap; gap: 8px 14px; }
+.company-list > .company-card .content-preview { grid-column: 1; margin: 2px 0 8px; }
+.company-list > .company-card .company-order-actions { grid-column: 2; grid-row: 2; justify-content: flex-end; margin: 0; }
+.company-list > .company-card .company-actions { grid-column: 1 / -1; }
+@media (max-width: 900px) {
+  .organization-workspace > .organization-grid { grid-template-columns: minmax(0, 1fr); }
+  .organization-workspace .organization-directory { border-inline-end: 0; border-bottom: 1px solid var(--border); }
+}
+@media (max-width: 680px) {
+  .personnel-directory-table .personnel-org-col, .personnel-directory-table .personnel-role-col { display: none; }
+  .personnel-directory .personnel-table :is(th, td) { padding-inline: 10px; }
+  .personnel-directory .personnel-table :is(th, td):first-child { padding-inline-start: 16px; width: 48%; }
+  .personnel-directory .personnel-table th:last-child { width: 78px; }
+  .organization-workspace .organization-directory > ul { padding-inline: 16px; }
+  .company-list > .company-card { grid-template-columns: minmax(0, 1fr); }
+  .company-list > .company-card .company-order-actions { grid-column: 1; grid-row: auto; justify-content: flex-start; }
+}
