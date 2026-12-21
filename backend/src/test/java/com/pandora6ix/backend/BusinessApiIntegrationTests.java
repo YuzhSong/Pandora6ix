@@ -1463,7 +1463,8 @@ class BusinessApiIntegrationTests {
                 "orgUnitId", team, "roles", List.of("EMPLOYEE"), "gender", "MALE",
                 "idNumber", "000000199901011234", "phoneNumber", "00000991234", "jobTitle", "运营顾问");
         var terms = fields("title", "入职前已签劳务合同", "signerName", "合同测试员工",
-                "startDate", today, "endDate", today.plusYears(1), "duties", "整理客户资料");
+                "startDate", today, "endDate", today.plusYears(1), "duties", "整理客户资料",
+                "compensation", "每月报酬 5000.25 元", "monthlySalary", new java.math.BigDecimal("5000.25"));
         var userPart = new org.springframework.mock.web.MockMultipartFile("user", "", "application/json", json.writeValueAsBytes(user));
         var contractPart = new org.springframework.mock.web.MockMultipartFile("contract", "", "application/json", json.writeValueAsBytes(terms));
         String route = "/api/v1/admin/users/with-contract";
@@ -1485,6 +1486,10 @@ class BusinessApiIntegrationTests {
         assertEquals("运营顾问", listed.get(0).path("jobTitle").asString());
         assertEquals("运营顾问", json.readTree(response.getContentAsString()).path("data").path("jobTitle").asString());
         assertEquals("整理客户资料", listed.get(0).path("duties").asString());
+        assertEquals("每月报酬 5000.25 元", listed.get(0).path("compensation").asString());
+        assertEquals(5000.25, listed.get(0).path("monthlySalary").asDouble());
+        String contractId = listed.get(0).path("id").asString();
+        assertEquals(new java.math.BigDecimal("5000.25"), db.entity("crm_employment_contract", enterprise, contractId).get("monthly_salary"));
         assertEquals("signed.pdf", listed.get(0).path("attachmentName").asString());
         assertEquals(0, json.readTree(raw("GET", "/crm/contracts?employeeUserId=" + peer, adminToken, null).body()).path("data").size());
     }

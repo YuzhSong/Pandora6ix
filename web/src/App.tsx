@@ -109,8 +109,10 @@ export default function App() {
   useEffect(() => {
     const nav = navigationRef.current, selected = nav?.querySelector<HTMLElement>('[aria-current="page"]')
     if (!nav || !selected) return
-    const left = selected.getBoundingClientRect().left - nav.getBoundingClientRect().left + nav.scrollLeft
-    nav.scrollTo({ left: Math.max(0, left - (nav.clientWidth - selected.offsetWidth) / 2) })
+    const viewport = nav.getBoundingClientRect()
+    const item = selected.getBoundingClientRect()
+    if (item.left < viewport.left) nav.scrollLeft -= viewport.left - item.left
+    else if (item.right > viewport.right) nav.scrollLeft += item.right - viewport.right
   }, [active, session, preferences.fontSize, data?.enterprise.id])
   useEffect(() => { window.scrollTo({ top: 0 }) }, [active])
   useEffect(() => {

@@ -241,7 +241,7 @@ export function createHttpAdminRepository(client: ReturnType<typeof createApiCli
       if (contract) {
         const multipart = new FormData()
         multipart.append('user', new Blob([JSON.stringify(body)], { type: 'application/json' }))
-        multipart.append('contract', new Blob([JSON.stringify(contract.fields)], { type: 'application/json' }))
+        multipart.append('contract', new Blob([JSON.stringify({ ...contract.fields, monthlySalary: contract.monthlySalary })], { type: 'application/json' }))
         multipart.append('file', contract.file)
         return write('/admin/users/with-contract', multipart, verifyCreated, (data, value) => { data.people = replace(data.people, value) }, false)
       }

@@ -139,6 +139,10 @@ def command_schemas():
         "then": {"required": ["ownerExpiresAt"], "properties": {"ownerExpiresAt": dict(INSTANT)}}}]
     schemas["TaskCreate"]["properties"]["customerAssignment"]["deprecated"] = True
     schemas["TaskCreate"]["properties"]["customerAssignment"]["description"] = "不再支持；请使用独立客户联系人分配接口。非空值返回错误，不创建任务。"
+    pay = schemas["EmploymentContract"]["properties"]
+    pay["monthlySalary"] = nullable({"type": "number", "minimum": 0, "maximum": 9999999999.99, "multipleOf": 0.01,
+        "description": "月薪（人民币元）；编辑时未填表示保留。"})
+    pay["clearMonthlySalary"] = nullable({"type": "boolean", "description": "清空月薪；不可同时提交月薪金额。"})
     return schemas
 
 
@@ -303,6 +307,7 @@ def read_schemas():
         "startDate": DATE, "endDate": DATE, "notes": nullable(STRING), "attachmentName": nullable(STRING),
         "signerName": nullable(STRING), "jobTitle": nullable(STRING), "duties": nullable(STRING),
         "workLocation": nullable(STRING), "compensation": nullable(STRING),
+        "monthlySalary": nullable({"type": "number", "description": "月薪（人民币元）"}),
         "version": INTEGER, "expiry": CONTRACT_EXPIRY, "departmentId": nullable(ID), "departmentName": nullable(STRING),
         "orgUnitId": nullable(ID)}
     schemas["EmploymentContractView"] = obj(contract, contract)
