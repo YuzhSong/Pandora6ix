@@ -6,11 +6,11 @@ import type { MallOrderRow } from '../data/mallOrderWorkbook.ts'
 import { CrmSearchField } from './CrmSearchField.tsx'
 import { CustomerDetailPage } from './CustomerDetailPage.tsx'
 import { CursorControls, MallRecordDialog, OrderFacts, OrderTable } from './MallOrderViews.tsx'
-import { displayAmount, ORDER_SAVINGS_LABEL } from '../data/mallMoney.ts'
+import { displayAmount } from '../data/mallMoney.ts'
 import { useMallCursorPage } from './useMallCursorPage.ts'
 import { Icon } from './Icon.tsx'
 
-type ImportState = { fileName: string; rows: MallOrderRow[]; receipt: MallImportReceipt; needsPreview?: boolean }
+type ImportState = { fileName: string; rows: MallOrderRow[]; receipt: MallImportReceipt }
 const statusLabels = { READY: '可导入', IMPORTED: '已归档', DUPLICATE: '重复', ERROR: '待处理' }
 
 export function CrmMallOrdersPage({ onPendingChange, onImported }: { onPendingChange: (pending: boolean) => void; onImported: () => void }) {
@@ -46,22 +46,7 @@ export function CrmMallOrdersPage({ onPendingChange, onImported }: { onPendingCh
     })
   }
 
-  function setSavings(rowNumber: number, savings: string) {
-    setBatch(current => current && {
-      ...current, needsPreview: true,
-      rows: current.rows.map(row => row.rowNumber === rowNumber ? { ...row, savings } : row),
-    })
-  }
-
-  async function refreshPreview(current: ImportState) {
-    await run(async () => {
-      const receipt = await processMallOrders(current.rows)
-      setBatch({ ...current, receipt, needsPreview: false })
-    })
-  }
-
   async function submit(current: ImportState) {
-    if (current.needsPreview) return
     await run(async () => {
       const readyRows = new Set(current.receipt.rows.filter(row => row.status === 'READY').map(row => row.rowNumber))
       const result = await processMallOrders(current.rows.filter(row => readyRows.has(row.rowNumber)), true)
@@ -103,7 +88,7 @@ export function CrmMallOrdersPage({ onPendingChange, onImported }: { onPendingCh
       </div>
       <div className="mall-table-scroll mall-import-scroll">
         <table className="personnel-table mall-preview-table">
-          <thead><tr>{['Excel 行', '商城用户 ID', 'CRM 客户 / 会员备注', '订单编号 / 商品', '下单时间', '订单金额', ORDER_SAVINGS_LABEL, '结果'].map(heading =>
+          <thead><tr>{['Excel 行', '商城用户 ID', 'CRM 客户 / 会员备注', '订单编号 / 商品', '下单时间', '订单金额', '结果'].map(heading =>
             <th key={heading} scope="col">{heading}</th>)}</tr></thead>
           <tbody>{batch.receipt.rows.map((row, index) => <tr key={`${row.rowNumber}-${index}`}>
             <td>{row.rowNumber}</td><td>{row.mallUserId || '—'}</td>
@@ -112,11 +97,6 @@ export function CrmMallOrdersPage({ onPendingChange, onImported }: { onPendingCh
               if (row.customerId && row.orderId) setSelectedCustomer({ id: row.customerId, name: row.customerName || '客户详情', orderId: row.orderId })
             }}>{row.orderNumber}</button> : row.orderNumber || '—'}{row.product && <small className="mall-secondary">{row.product}</small>}</td>
             <td>{row.orderedAt || '—'}</td><td>{displayAmount(row.amount)}</td>
-            <td>{batch.receipt.submitted ? displayAmount(row.savings) : <input className="mall-savings-input"
-              type="text" inputMode="decimal" maxLength={18} disabled={busy} placeholder="未登记"
-              aria-label={`第 ${row.rowNumber} 行${ORDER_SAVINGS_LABEL}（元）`}
-              value={batch.rows[index]?.savings ?? ''}
-              onChange={event => setSavings(row.rowNumber, event.currentTarget.value)} />}</td>
             <td><span className={row.status === 'ERROR' ? 'mall-row-error' : ''}>{statusLabels[row.status]}</span>
               <small className="mall-secondary">{row.message}</small>
               {row.periodStart && <small className="mall-secondary">{row.periodStart} 至 {row.periodEnd}</small>}
@@ -125,14 +105,10 @@ export function CrmMallOrdersPage({ onPendingChange, onImported }: { onPendingCh
         </table>
       </div>
       {!batch.receipt.submitted && <footer className="mall-import-footer">
-        <p>{batch.needsPreview ? '已省金额已修改，请重新预检。' : '本单已省金额可直接录入；留空表示未登记。只归档通过校验的订单。'}</p>
-        {batch.needsPreview
-          ? <button type="button" className="button primary" disabled={busy} onClick={() => void refreshPreview(batch)}>
-            {busy ? '正在预检…' : '重新预检'}
-          </button>
-          : <button type="button" className="button primary" disabled={busy || batch.receipt.ready === 0} onClick={() => void submit(batch)}>
-            {busy ? '正在导入…' : `确认导入 ${batch.receipt.ready} 条`}
-          </button>}
+        <p>本次只归档通过校验的订单。待处理行可修正后重导。</p>
+        <button type="button" className="button primary" disabled={busy || batch.receipt.ready === 0} onClick={() => void submit(batch)}>
+          {busy ? '正在导入…' : `确认导入 ${batch.receipt.ready} 条`}
+        </button>
       </footer>}
     </section> : <>
       <div className="crm-directory-toolbar">
