@@ -31,7 +31,6 @@ function PeriodSummary({ period }: { period: MallPeriod }) {
       <div><dt>会员周期</dt><dd><span className="mall-date">{period.startsOn}</span> 至 <span className="mall-date">{period.endsOn}</span></dd></div>
       <div><dt>会员期间累计消费</dt><dd className="mall-spending">{displayAmount(period.spending)}</dd></div>
       <div><dt>会员期间累计已省</dt><dd className="mall-spending">{displayAmount(period.savings)}</dd>
-        {period.missingSavingsCount > 0 && <small className="mall-secondary">{period.missingSavingsCount} 笔未登记，未计入</small>}
       </div>
     </dl>
   </div>
