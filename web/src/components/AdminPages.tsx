@@ -2,6 +2,7 @@ import { departureBlocker, managerRole } from '../data/personnelResponsibility.t
 import { PersonnelLifecycleDialog } from './PersonnelLifecycleDialog.tsx'
 import type { PersonnelAction } from './PersonnelLifecycleDialog.tsx'
 import { useState } from 'react'
+import type { ReactNode } from 'react'
 import type { AdminData, OrgUnit, Role } from '../data/types.ts'
 import { roleLabels, unitLabels } from '../data/types.ts'
 import type { EditRequest } from './AdminEditor.tsx'
@@ -24,6 +25,20 @@ interface PageProps { data: AdminData; onEdit: (request: EditRequest) => void }
 
 function Search({ value, onChange, placeholder }: { value: string; onChange: (value: string) => void; placeholder: string }) {
   return <label className="search-box"><Icon name="search" size={18} /><input aria-label={placeholder} placeholder={placeholder} value={value} onChange={event => onChange(event.target.value)} />{value && <button className="icon-button" aria-label="清空搜索" onClick={() => onChange('')}><Icon name="close" size={15} /></button>}</label>
+}
+
+function DirectoryHeader({ title, children }: { title: string; children: ReactNode }) {
+  return <header className="panel-heading">
+    <h2>{title}</h2>
+    <div className="personnel-toolbar">{children}</div>
+  </header>
+}
+
+function DirectorySidebar({ label, children }: { label: string; children: ReactNode }) {
+  return <nav className="directory-sidebar" aria-label={label}>
+    <header className="directory-sidebar-heading"><h3>组织架构</h3></header>
+    {children}
+  </nav>
 }
 
 export function PeoplePage({ data, onEdit, onCredentialTool, onResetPassword, onUpdated }: PageProps & { onUpdated: (data: AdminData) => void; onCredentialTool: (tool: 'bulk' | 'export') => void; onResetPassword: (person: Person) => void }) {
@@ -77,17 +92,13 @@ export function PeoplePage({ data, onEdit, onCredentialTool, onResetPassword, on
   }
 
   return <section className="panel admin-directory" aria-label="人员与角色">
-    <header className="panel-heading">
-      <h2>企业人员</h2>
-      <div className="personnel-toolbar">
-        <button className="button secondary" onClick={() => onCredentialTool('export')}>批量交付</button>
-        <button className="button secondary" onClick={() => onCredentialTool('bulk')}>批量创建</button>
-        <button className="button primary" onClick={() => onEdit({ kind: 'person' })}><Icon name="plus" size={18} />新增人员</button>
-      </div>
-    </header>
+    <DirectoryHeader title="企业人员">
+      <button className="button secondary" onClick={() => onCredentialTool('export')}>批量交付</button>
+      <button className="button secondary" onClick={() => onCredentialTool('bulk')}>批量创建</button>
+      <button className="button primary" onClick={() => onEdit({ kind: 'person' })}><Icon name="plus" size={18} />新增人员</button>
+    </DirectoryHeader>
     <div className="directory-columns">
-      <nav className="directory-sidebar" aria-label="按组织筛选">
-        <header className="directory-sidebar-heading"><h3>组织架构</h3></header>
+      <DirectorySidebar label="按组织筛选">
         <button className="directory-tree-choice directory-scope" aria-pressed={!unitFilter} onClick={() => setUnitFilter('')}>
           <Icon name="people" size={16} /><span className="directory-node-name">全部人员</span><span className="directory-node-count">{eligible.length}</span>
         </button>
@@ -97,7 +108,7 @@ export function PeoplePage({ data, onEdit, onCredentialTool, onResetPassword, on
           aria-pressed={unitFilter === 'unassigned'} onClick={() => setUnitFilter('unassigned')}>
           <span className="directory-node-name">未分配组织</span><span className="directory-node-count">{unassigned.length}</span>
         </button>}
-      </nav>
+      </DirectorySidebar>
       <section className="directory-main" aria-labelledby="personnel-results">
         <div className="directory-title">
           <h3 id="personnel-results">{selectedName}</h3><span role="status">{matches.length} 人</span>
@@ -147,36 +158,27 @@ export function OrganizationPage({ data, onEdit, selectedId, onSelect, onDelete 
   const members = currentOrganizationMembers(data.people, selected.id)
   const children = data.units.filter(unit => unit.parentId === selected.id)
   return <section className="panel admin-directory" aria-label="组织管理">
-    <header className="panel-heading">
-      <h2>{data.enterprise.name}</h2>
+    <DirectoryHeader title={data.enterprise.name}>
       <button className="button secondary" onClick={() => onEdit({ kind: 'enterprise', item: data.enterprise })}>编辑公司信息</button>
-    </header>
+      <button className="button primary" onClick={() => onEdit({
+        kind: 'unit', parentId: selected.kind === 'TEAM' ? selected.parentId ?? undefined : selected.id,
+      })}><Icon name="plus" size={18} />新增组织</button>
+    </DirectoryHeader>
     <div className="directory-columns">
-      <nav className="directory-sidebar" aria-label="组织架构">
-        <header className="directory-sidebar-heading">
-          <h3>组织架构</h3>
-          <button className="icon-button bordered" aria-label="新增组织"
-            onClick={() => onEdit({ kind: 'unit', parentId: selected.kind === 'TEAM' ? selected.parentId ?? undefined : selected.id })}>
-            <Icon name="plus" size={19} />
-          </button>
-        </header>
+      <DirectorySidebar label="组织架构">
         <OrganizationTree units={data.units} selection={selected.id} onSelect={onSelect}
           count={id => organizationCounts(data, id).inclusive} />
-      </nav>
+      </DirectorySidebar>
       <section className="directory-main" aria-labelledby="selected-organization">
-        <div className="directory-title directory-organization-heading">
-          <div><span>{unitLabels[selected.kind]}</span><h3 id="selected-organization">{selected.name}</h3></div>
-          <div className="organization-actions">
-            {selected.kind !== 'TEAM' && <button className="button secondary" onClick={() => onEdit({ kind: 'unit', parentId: selected.id })}>
-              <Icon name="plus" size={16} />{selected.kind === 'COMPANY' ? '新增部门' : '新增团队'}
-            </button>}
-            {selected.kind !== 'COMPANY' && <>
-              <button className="button secondary" onClick={() => onEdit({ kind: 'unit', item: selected })}>编辑组织</button>
-              <button className="button danger" disabled={!!blocker} title={blocker ?? undefined} onClick={() => onDelete(selected)}>删除组织</button>
-            </>}
-          </div>
+        <div className="directory-title">
+          <h3 id="selected-organization">{selected.name}</h3>
+          <span>{unitLabels[selected.kind]} · {organizationCounts(data, selected.id).inclusive} 人</span>
         </div>
-        {selected.kind !== 'COMPANY' && blocker && <p className="directory-note">{blocker}</p>}
+        {selected.kind !== 'COMPANY' && <div className="directory-context-actions">
+          <button className="button secondary" onClick={() => onEdit({ kind: 'unit', item: selected })}>编辑组织</button>
+          <button className="button danger" disabled={!!blocker} title={blocker ?? undefined} onClick={() => onDelete(selected)}>删除组织</button>
+          {blocker && <span className="directory-note">{blocker}</span>}
+        </div>}
         <dl className="directory-org-summary">
           <div><dt>上级组织</dt><dd>{parent?.name ?? '无上级（公司根组织）'}</dd></div>
           <div><dt>直属人数</dt><dd>{members.length} 人</dd></div>

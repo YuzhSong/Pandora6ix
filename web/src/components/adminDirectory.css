@@ -36,6 +36,13 @@
 }
 .directory-filters .search-box { width: 100%; min-width: 0; box-sizing: border-box; }
 .directory-filters .text-button { justify-self: start; white-space: nowrap; }
+.directory-context-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-block: 14px 16px;
+}
 
 .directory-tree { list-style: none; margin: 0; padding: 0; }
 .directory-tree .directory-tree { margin-inline-start: 15px; padding-inline-start: 13px; }
