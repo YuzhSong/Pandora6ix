@@ -6,6 +6,7 @@ import type { ServiceProfile, ServiceRecord, TimelineRecord } from '../api/custo
 import { errorMessage } from '../api/feedback.ts'
 import { mallCustomerPath } from '../api/mallOrders.ts'
 import type { MallMembership, MallPeriod } from '../api/mallOrders.ts'
+import { CustomerManualOrder } from './CustomerManualOrder.tsx'
 import { CrmSearchField } from './CrmSearchField.tsx'
 import { CustomerMallOrders, CustomerRecordDetail, CursorControls, MallRecordDialog, OrderFacts } from './MallOrderViews.tsx'
 import { displayAmount } from '../data/mallMoney.ts'
@@ -29,6 +30,9 @@ function PeriodSummary({ period }: { period: MallPeriod }) {
       <div><dt>会员资格</dt><dd><span className={`badge customer-tag customer-tag-${period.active ? 'green' : 'neutral'}`}>{period.active ? '有效会员' : '已到期'}</span></dd></div>
       <div><dt>会员周期</dt><dd><span className="mall-date">{period.startsOn}</span> 至 <span className="mall-date">{period.endsOn}</span></dd></div>
       <div><dt>会员期间累计消费</dt><dd className="mall-spending">{displayAmount(period.spending)}</dd></div>
+      <div><dt>会员期间累计已省</dt><dd className="mall-spending">{displayAmount(period.savings)}</dd>
+        {period.missingSavingsCount > 0 && <small className="mall-secondary">{period.missingSavingsCount} 笔未登记，未计入</small>}
+      </div>
     </dl>
   </div>
 }
@@ -94,8 +98,8 @@ function CustomerProfileSection({ profile, membership, error, onChanged }: {
   </>
 }
 
-function CustomerTimeline({ id, onOpen }: { id: string; onOpen: (type: string, recordId: string) => void }) {
-  const page = useMallCursorPage<TimelineRecord>(servicePath(id, '/timeline?type=ORDER_FOLLOWUP&limit=10'))
+function CustomerTimeline({ id, revision, onOpen }: { id: string; revision: number; onOpen: (type: string, recordId: string) => void }) {
+  const page = useMallCursorPage<TimelineRecord>(servicePath(id, '/timeline?type=ORDER_FOLLOWUP&limit=10'), revision)
   if (page.error || !page.data) return <State error={page.error}>正在加载客户时间轴…</State>
   if (!page.data.items.length) return <State>暂无订单或跟进记录。</State>
   return <>
@@ -166,12 +170,16 @@ export function CustomerDetailPage({ id, name, initialOrderId, onClose, onChange
   const openRecord = (type: string, id: string) => setSelected({ type, id })
   const profile = customer.data
   const legacy = profile?.details.mallRecords
+  function refresh() { setRevision(value => value + 1); onChanged?.() }
   const panels = profile ? [
     <CustomerProfileSection key="profile" profile={profile} membership={membership.data} error={membership.error}
-      onChanged={() => { setRevision(value => value + 1); onChanged?.() }} />,
-    <CustomerTimeline key="timeline" id={id} onOpen={openRecord} />,
+      onChanged={refresh} />,
+    <CustomerTimeline key="timeline" id={id} revision={revision} onOpen={openRecord} />,
     <CustomerFollowups key="followups" id={id} onOpen={recordId => openRecord('FOLLOWUP', recordId)} />,
-    <CustomerMallOrders key="orders" id={id} legacy={Array.isArray(legacy) ? legacy : []} onSelect={setOrder} />,
+    <div key="orders">
+      {membership.data?.mallUserId && <CustomerManualOrder mallUserId={membership.data.mallUserId} onImported={refresh} />}
+      <CustomerMallOrders id={id} revision={revision} legacy={Array.isArray(legacy) ? legacy : []} onSelect={setOrder} />
+    </div>,
   ] : []
 
   return <dialog className="service-workspace service-workspace-dialog mall-customer-detail" ref={dialog} aria-labelledby={`${unique}-title`}

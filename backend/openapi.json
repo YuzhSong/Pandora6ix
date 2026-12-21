@@ -17058,6 +17058,16 @@
               "type": "string"
             },
             "maxLength": 20
+          },
+          "savings": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -23939,6 +23949,13 @@
                 "spending": {
                   "type": "string"
                 },
+                "savings": {
+                  "type": "string"
+                },
+                "missingSavingsCount": {
+                  "type": "integer",
+                  "format": "int64"
+                },
                 "orderCount": {
                   "type": "integer",
                   "format": "int64"
@@ -23950,6 +23967,8 @@
                 "endsOn",
                 "active",
                 "spending",
+                "savings",
+                "missingSavingsCount",
                 "orderCount"
               ]
             }
@@ -24123,6 +24142,16 @@
                     }
                   ]
                 },
+                "savings": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
                 "rowNumber": {
                   "type": "integer",
                   "format": "int64"
@@ -24145,6 +24174,7 @@
                 "periodStart",
                 "periodEnd",
                 "orderId",
+                "savings",
                 "rowNumber",
                 "counted"
               ]
