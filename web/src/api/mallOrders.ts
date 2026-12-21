@@ -7,6 +7,8 @@ export interface MallPeriod {
   endsOn: string
   active: boolean
   spending: string
+  savings: string
+  missingSavingsCount: number
   orderCount: number
 }
 
@@ -36,6 +38,7 @@ export interface MallImportResult {
   product: string
   orderedAt: string
   amount: string
+  savings: string | null
   periodStart: string | null
   periodEnd: string | null
   status: 'READY' | 'IMPORTED' | 'DUPLICATE' | 'ERROR'

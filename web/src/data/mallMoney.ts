@@ -1,3 +1,5 @@
+export const ORDER_SAVINGS_LABEL = '本单已省金额'
+
 const currency = new Intl.NumberFormat('zh-CN', { style: 'currency', currency: 'CNY' })
 
 export function displayAmount(value?: string | null) {

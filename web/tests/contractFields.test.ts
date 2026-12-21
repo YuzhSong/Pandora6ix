@@ -33,7 +33,7 @@ test('extracts the signer, term, role, duties and compensation from Chinese cont
   assert.deepEqual(fields, {
     title: '劳务协议书', signerName: '林青', gender: 'FEMALE', startDate: '2026-12-04', endDate: '2027-12-03',
     jobTitle: '运营顾问', workLocation: '杭州市', duties: '编制运营报告。\n负责每月业务回顾。',
-    compensation: '(一)每月 5000 元。\n(二)次月 10 日通过银行转账。',
+    compensation: '(一)每月 5000 元。\n(二)次月 10 日通过银行转账。', monthlySalary: '5000',
   })
 })
 
@@ -67,4 +67,26 @@ test('extracts personnel identity only from the employee header', () => {
   assert.equal(fields.phoneNumber, '13800000000')
   assert.equal(fields.gender, 'FEMALE')
   assert.equal(fields.jobTitle, '客户专员')
+})
+
+test('flags a trailing extra digit without filling either identity field', () => {
+  const fields = extractContractFields(`劳务合同
+乙方：姓名 林青 性别 女
+身份证号：11010519491231002X 2 手机号：13800000000 2
+本协议期限为一年。`)
+  assert.equal(fields.idNumber, undefined)
+  assert.equal(fields.phoneNumber, undefined)
+  assert.match(fields.identityWarning ?? '', /身份证号、电话号码/u)
+})
+
+test('normalizes standard phone spacing and never treats a salary range as a fixed amount', () => {
+  const fields = extractContractFields(`劳务合同
+乙方：姓名 林青
+身份证号：110105 19491231 002X 手机号：138 0000 0000
+本协议期限为一年。
+劳务报酬：每月 5000 至 6000 元。`)
+  assert.equal(fields.idNumber, '11010519491231002X')
+  assert.equal(fields.phoneNumber, '13800000000')
+  assert.equal(fields.monthlySalary, undefined)
+  assert.equal(fields.identityWarning, undefined)
 })

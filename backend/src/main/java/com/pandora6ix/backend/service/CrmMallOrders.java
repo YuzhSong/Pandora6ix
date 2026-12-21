@@ -23,6 +23,7 @@ public class CrmMallOrders {
     private static final TypeReference<List<Map<String,String>>> LEGACY_ORDERS = new TypeReference<>() {};
     private static final Pattern USER_ID = Pattern.compile("cus[0-9]{4,20}");
     private static final Pattern AMOUNT = Pattern.compile("[0-9]{1,15}(?:\\.[0-9]{1,2})?");
+    private static final String SAVINGS_FIELD = "本单已省金额";
     private static final Set<String> PAID = Set.of("已支付", "支付成功");
     private static final Set<String> COUNTABLE_ORDER_STATUS = Set.of("已完成", "已支付", "待发货", "已发货", "待收货", "交易成功");
     private static final List<String> IDENTITY_FIELDS = CustomerFieldGrants.MALL.subList(7, CustomerFieldGrants.MALL.size());
@@ -93,6 +94,8 @@ public class CrmMallOrders {
         var periods = db.rows("""
                 SELECT p.id,p.starts_on,p.ends_before,
                     COALESCE(SUM(CASE WHEN o.counted THEN o.order_amount ELSE 0 END),0) AS spending,
+                    COALESCE(SUM(CASE WHEN o.counted THEN o.savings_amount ELSE NULL END),0) AS savings,
+                    COUNT(CASE WHEN o.counted AND o.savings_amount IS NULL THEN 1 END) AS missing_savings_count,
                     COUNT(o.id) AS order_count
                 FROM crm_mall_membership_period p LEFT JOIN crm_mall_order o
                     ON o.enterprise_id=p.enterprise_id AND o.customer_id=p.customer_id AND o.period_id=p.id
@@ -102,6 +105,7 @@ public class CrmMallOrders {
             LocalDate start = LocalDate.parse(str(period, "starts_on")), end = LocalDate.parse(str(period, "ends_before"));
             return fields("id", str(period,"id"), "startsOn", start, "endsOn", end.minusDays(1),
                     "active", !today.isBefore(start) && today.isBefore(end), "spending", str(period,"spending"),
+                    "savings", str(period,"savings"), "missingSavingsCount", number(period,"missing_savings_count"),
                     "orderCount", number(period,"order_count"));
         }).toList();
         return fields("mallUserId", str(customer,"mall_user_id"), "periods", periods);
@@ -124,9 +128,9 @@ public class CrmMallOrders {
             p.orderId = id();
             db.update("""
                     INSERT INTO crm_mall_order(id,enterprise_id,customer_id,period_id,order_number,ordered_at,
-                        order_amount,counted,product,order_fields,fingerprint) VALUES(?,?,?,?,?,?,?,?,?,?,?)
+                        order_amount,savings_amount,counted,product,order_fields,fingerprint) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)
                     """, p.orderId, enterprise, p.customerId, p.periodId, p.number(), p.orderedAt,
-                    p.amount, p.counted, p.value("商品信息"), JSON.writeValueAsString(p.values), p.fingerprint);
+                    p.amount, p.savings, p.counted, p.value("商品信息"), JSON.writeValueAsString(p.orderFields()), p.fingerprint);
             p.status = "IMPORTED";
             p.message = "已归档";
             imported++;
@@ -148,7 +152,7 @@ public class CrmMallOrders {
             var args = new ArrayList<Object>();
             args.add(enterprise);
             args.addAll(numbers);
-            for (var row : db.rows("SELECT id,order_number,customer_id,fingerprint FROM crm_mall_order WHERE enterprise_id=? AND order_number IN ("
+            for (var row : db.rows("SELECT id,order_number,customer_id,fingerprint,savings_amount FROM crm_mall_order WHERE enterprise_id=? AND order_number IN ("
                     + Pages.placeholders(numbers) + ")", args.toArray())) known.put(str(row,"order_number"),row);
         }
         var legacyNumbers = new HashSet<String>();
@@ -164,7 +168,8 @@ public class CrmMallOrders {
         for (var p : rows) {
             if (!p.validate()) continue;
             var same = byNumber.get(p.number());
-            if (same.stream().anyMatch(row -> !row.userId().equals(p.userId()) || !row.fingerprint.equals(p.fingerprint))) {
+            if (same.stream().anyMatch(row -> !row.userId().equals(p.userId()) || !row.fingerprint.equals(p.fingerprint)
+                    || !Objects.equals(row.savingsKey(), p.savingsKey()))) {
                 p.reject("文件内的订单编号重复且内容冲突。"); continue;
             }
             var customer = customers.computeIfAbsent(p.userId(), userId -> db.optional(
@@ -175,7 +180,14 @@ public class CrmMallOrders {
             var saved = known.get(p.number());
             if (saved != null) {
                 if (p.customerId.equals(str(saved,"customer_id")) && p.fingerprint.equals(str(saved,"fingerprint"))) {
-                    p.orderId = str(saved,"id"); p.duplicate();
+                    var savedSavings = (BigDecimal) saved.get("savings_amount");
+                    if (p.savings != null && (savedSavings == null || p.savings.compareTo(savedSavings) != 0)) {
+                        p.reject("已归档订单的本单已省金额不同，请核对订单号和数据来源。");
+                    } else {
+                        p.savings = savedSavings;
+                        p.orderId = str(saved,"id");
+                        p.duplicate();
+                    }
                 } else p.reject("该订单号已存在，客户或内容与原记录不一致。");
                 continue;
             }
@@ -193,9 +205,12 @@ public class CrmMallOrders {
             p.periodId = str(matches.getFirst(),"id");
             p.periodStart = str(matches.getFirst(),"starts_on");
             p.periodEnd = LocalDate.parse(str(matches.getFirst(),"ends_before")).minusDays(1).toString();
+            if (p.savings == null) {
+                p.reject("请填写本单已省金额，确认没有优惠时填 0。"); continue;
+            }
             if (accepted.putIfAbsent(p.number(),p) != null) { p.duplicate(); continue; }
             p.status = "READY";
-            p.message = p.counted ? "可导入，计入累计消费" : "可归档，当前状态不计入累计消费";
+            p.message = p.counted ? "可导入，计入会员周期统计" : "可归档，当前状态不计入会员周期统计";
         }
         return rows;
     }
@@ -254,16 +269,29 @@ public class CrmMallOrders {
         final int rowNumber;
         final Map<String,String> values = new LinkedHashMap<>();
         final String fingerprint;
+        final String savingsText;
         String customerId, customerName, periodId, periodStart, periodEnd, orderId, status, message;
         OffsetDateTime orderedAt;
-        BigDecimal amount;
+        BigDecimal amount, savings;
         boolean counted;
 
         Row(Contracts.CrmMallOrderRow row) {
             rowNumber = row.rowNumber();
+            savingsText = Objects.toString(row.savings(), "").strip();
             for (String key : CustomerFieldGrants.MALL)
                 values.put(key, Objects.toString(row.values().get(key),"").strip());
             fingerprint = IdentityService.hash(JSON.writeValueAsString(IDENTITY_FIELDS.stream().map(this::value).toList()));
+        }
+
+        String savingsKey() {
+            return AMOUNT.matcher(savingsText).matches()
+                    ? new BigDecimal(savingsText).setScale(2).toPlainString() : savingsText;
+        }
+
+        Map<String,String> orderFields() {
+            var fields = new LinkedHashMap<>(values);
+            if (savings != null) fields.put(SAVINGS_FIELD, savings.toPlainString());
+            return fields;
         }
 
         String value(String key) { return values.get(key); }
@@ -282,13 +310,21 @@ public class CrmMallOrders {
             }
             if (!AMOUNT.matcher(value("订单金额")).matches()) { reject("订单金额须为非负数字，最多两位小数。"); return false; }
             amount = new BigDecimal(value("订单金额"));
+            if (!savingsText.isEmpty()) {
+                if (!AMOUNT.matcher(savingsText).matches()) {
+                    reject("本单已省金额须为非负数字，最多两位小数。");
+                    return false;
+                }
+                savings = new BigDecimal(savingsText).setScale(2);
+            }
             counted = PAID.contains(value("支付状态")) && COUNTABLE_ORDER_STATUS.contains(value("订单状态"));
             return true;
         }
 
         Map<String,Object> view() {
             return fields("rowNumber", rowNumber, "mallUserId", userId(), "memberName", value("会员备注"), "orderNumber",number(),
-                    "product",value("商品信息"), "orderedAt",value("下单时间"), "amount",value("订单金额"), "counted",counted,
+                    "product",value("商品信息"), "orderedAt",value("下单时间"), "amount",value("订单金额"),
+                    "savings", savings == null ? null : savings.toPlainString(), "counted",counted,
                     "customerId",customerId,"customerName",customerName,"periodStart",periodStart,"periodEnd",periodEnd,
                     "orderId",orderId, "status",status,"message",message);
         }
