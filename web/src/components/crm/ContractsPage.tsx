@@ -20,6 +20,7 @@ import './crm.css'
 const ContractPdfPreview = lazy(() => import('./ContractPdfPreview.tsx'))
 const ContractWordPreview = lazy(() => import('./ContractWordPreview.tsx'))
 const maxContractBytes = 10 * 1024 * 1024
+const salaryAmount = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 2 })
 
 type Contract = Row & {
   orgUnitId?: string | null;
@@ -145,6 +146,7 @@ export function ContractsPage({ people, refresh, units, employeeId }: { people: 
             [ '归属部门', record.departmentName || '未分配部门' ],
             [ '开始日期', record.startDate ], [ '到期日期', record.endDate ],
             [ '到期状态', expiries[record.expiry] ], [ '岗位', record.jobTitle ], [ '工作地点', record.workLocation ],
+            [ '月度报酬（元/月）', record.monthlySalary == null ? null : salaryAmount.format(record.monthlySalary) ],
             [ '劳务内容与职责', record.duties ], [ '报酬与结算', record.compensation ], [ '备注', record.notes ]]} />}
           {notice && <p role="status">{notice}</p>}
         </div>
