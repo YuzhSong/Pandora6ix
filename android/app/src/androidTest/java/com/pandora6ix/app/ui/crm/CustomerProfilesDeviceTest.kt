@@ -149,51 +149,41 @@ class CustomerProfilesDeviceTest {
     @Test fun unavailableCustomerDetailHasOpaqueBackgroundAndWorkingRetryAndBack() =
         checkUnavailablePage("unavailable-customer", "crm-detail-error.png")
 
-    @Test fun timelineShowsActivitiesAndFollowupHistoryIsSeparate() {
+    @Test fun unifiedHistoryShowsAuthorizedActivitiesAndFollowups() {
         val profile = CustomerProfile("customer-1", "测试客户", visibleFields = listOf("records:followups", "records:activities"))
         val followup = buildJsonObject {
-            put("id", "F:followup-1")
-            put("type", "FOLLOWUP")
-            put("recordId", "followup-1")
-            put("title", "确认服务时间")
+            put("id", "F:followup-1"); put("type", "FOLLOWUP")
+            put("recordId", "followup-1"); put("title", "确认服务时间")
         }
         val activity = buildJsonObject {
-            put("id", "A:activity-1")
-            put("type", "ACTIVITY")
-            put("recordId", "activity-1")
-            put("title", "客户参访活动")
+            put("id", "A:activity-1"); put("type", "ACTIVITY")
+            put("recordId", "activity-1"); put("title", "客户参访活动")
         }
-        val section = mutableStateOf("timeline")
         var opened: Pair<String, String>? = null
         var created: String? = null
         compose.setContent {
             PandoraTheme {
                 CustomerDetailContent(
-                    CustomerDetailUiState(profile, null, section.value, CustomerRecordPage(
-                        if (section.value == "followups") listOf(followup) else listOf(followup, activity)), false, 1),
-                    onBack = {}, onRetry = {}, onSection = { section.value = it }, onPrevious = {}, onNext = {},
+                    CustomerDetailUiState(profile, null, "followups", CustomerRecordPage(listOf(followup, activity)), false, 1),
+                    onBack = {}, onRetry = {}, onSection = {}, onPrevious = {}, onNext = {},
                     onEvent = { type, id -> opened = type to id }, onCreateRecord = { created = it },
                 )
             }
         }
-        compose.onNodeWithText("时间轴").assertIsDisplayed()
-        compose.onNodeWithText("新增跟进").assertDoesNotExist()
+        compose.onNodeWithText("跟进历史").assertIsDisplayed()
+        compose.onNodeWithText("时间轴").assertDoesNotExist()
+        compose.onNodeWithText("订单记录").assertDoesNotExist()
         compose.onNodeWithText("客户参访活动").performScrollTo().performClick()
         compose.runOnIdle { assertEquals("ACTIVITY" to "activity-1", opened) }
-        compose.onNodeWithTag("customer-view-picker").performScrollTo().performClick()
-        compose.onNodeWithText("订单记录").assertDoesNotExist()
-        compose.onNodeWithText("跟进历史").performClick()
-        compose.onNodeWithText("客户参访活动").assertDoesNotExist()
         compose.onNodeWithText("确认服务时间").performScrollTo().performClick()
         compose.runOnIdle { assertEquals("FOLLOWUP" to "followup-1", opened) }
         compose.onNodeWithText("新增跟进").performScrollTo().performClick()
         compose.runOnIdle { assertEquals("followups", created) }
     }
 
-    @Test fun onlyAuthorizedRecordViewsAreOffered() {
+    @Test fun unauthorizedOrdersAreNotOffered() {
         val restricted = CustomerProfile("restricted", "受限客户", visibleFields = listOf("phone"))
-        assertEquals(listOf("timeline"), customerRecordViews(restricted, false).map { it.first })
-        assertEquals(listOf("timeline", "followups"), customerRecordViews(restricted, true).map { it.first })
+        assertEquals(listOf("followups"), customerRecordViews(restricted).map { it.first })
     }
 
     @Test fun followupEditorUsesCompactMethodRowAndKeepsOtherInput() {
@@ -215,7 +205,7 @@ class CustomerProfilesDeviceTest {
     }
 
     @Test fun orderDropdownUsesSingleTableAndOpensRowDetails() {
-        val section = mutableStateOf("timeline")
+        val section = mutableStateOf("followups")
         val profile = CustomerProfile("orders-1", "测试档案", details = buildJsonObject {
             put("phone", "000-0000")
             put("mallRecords", buildJsonArray {
@@ -245,8 +235,6 @@ class CustomerProfilesDeviceTest {
         compose.onNodeWithText("关闭").performClick()
         compose.onNodeWithTag("customer-view-picker").performScrollTo().performTouchInput { swipeRight() }
         compose.runOnIdle { assertEquals("followups", section.value) }
-        compose.onNodeWithTag("customer-view-picker").performScrollTo().performTouchInput { swipeRight() }
-        compose.runOnIdle { assertEquals("timeline", section.value) }
     }
 
     @Test fun founderCanOpenFollowupPermissionsWhileEmployeeCannot() {

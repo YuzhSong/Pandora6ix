@@ -8,23 +8,22 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class CustomerRecordViewsTest {
-    @Test fun timelineAlwaysAvailableButFollowupsNeedGrant() {
+    @Test fun historyIsTheOnlyViewWithoutOrders() {
         val profile = CustomerProfile("demo", "Demo", visibleFields = listOf("phone"))
-        assertEquals(listOf("timeline"), customerRecordViews(profile, false).map { it.first })
-        assertEquals(listOf("timeline", "followups"), customerRecordViews(profile, true).map { it.first })
-        assertEquals(listOf("timeline", "followups"),
-            customerRecordViews(profile.copy(visibleFields = listOf("records:followups")), false).map { it.first })
+        assertEquals(listOf("followups"), customerRecordViews(profile).map { it.first })
+        assertEquals(listOf("followups"),
+            customerRecordViews(profile.copy(visibleFields = listOf("records:followups", "records:activities"))).map { it.first })
     }
 
     @Test fun explicitlyReturnedEmptyOrdersStillHaveAView() {
         val profile = CustomerProfile("demo", "Demo", details = buildJsonObject {
             put("mallRecords", buildJsonArray { })
         }, visibleFields = listOf("records:followups"))
-        assertEquals(listOf("timeline", "followups", "orders"), customerRecordViews(profile, false).map { it.first })
+        assertEquals(listOf("followups", "orders"), customerRecordViews(profile).map { it.first })
     }
 
-    @Test fun activityOnlyGrantDoesNotExposeFollowupView() {
+    @Test fun activityOnlyGrantHasTheUnifiedHistoryView() {
         val profile = CustomerProfile("demo", "Demo", visibleFields = listOf("records:activities"))
-        assertEquals(listOf("timeline"), customerRecordViews(profile, false).map { it.first })
+        assertEquals(listOf("followups"), customerRecordViews(profile).map { it.first })
     }
 }

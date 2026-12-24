@@ -2,7 +2,7 @@
 
 ### Requirement: Customer directory and details use the application theme and grouped panels
 
-Android SHALL render the active account theme, with one card per customer with alphabet headings outside cards. Customer identity and authorized fields SHALL share one card; a full-width chooser SHALL switch between the complete timeline, authorized follow-up history and authorized order records. Below the supported reading width at larger font scales, the grid SHALL become a single column.
+Android SHALL render the active account theme, with one card per customer with alphabet headings outside cards. Customer identity and authorized fields SHALL share one card; a full-width chooser SHALL switch between the unified follow-up history and authorized order records. Below the supported reading width at larger font scales, the grid SHALL become a single column.
 
 #### Scenario: Directory letter headings are outside customer cards
 
@@ -10,12 +10,12 @@ Android SHALL render the active account theme, with one card per customer with a
 - **THEN** customers each have a single independent card below an external name-initial heading
 - **AND** customer search and the existing role-based filters remain available
 
-#### Scenario: Customer records use separate mobile views
+#### Scenario: Customer records use two mobile views
 
 - **WHEN** a user opens an accessible customer
 - **THEN** the identity and authorized profile fields share one card above the record selector
-- **AND** the timeline uses a date-ordered vertical rail with links to permitted source records, including authorized activity events, orders, follow-ups and entitlement uses
-- **AND** the follow-up history uses only follow-up events with independent pagination; creating follow-ups is available only with the existing employee grant
+- **AND** the unified follow-up history uses a date-ordered vertical rail with links to permitted source records, including authorized activity events, orders, follow-ups and entitlement uses
+- **AND** the history has no duplicate timeline view; creating follow-ups is available only with the existing employee grant
 - **AND** the order option appears only when order data are exposed in the existing profile response
 - **AND** the order view uses one horizontally scrollable table with a fixed detail action, revealing only fields in the authorized source
 
