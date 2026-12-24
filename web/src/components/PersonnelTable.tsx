@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { AdminData, Person } from '../data/types.ts'
-import { displayedPersonnelRoles, organizationPath } from '../data/personnelDisplay.ts'
+import { displayedPersonnelRoles, organizationPath, sortPersonnel } from '../data/personnelDisplay.ts'
 import { PersonStatusBadge } from './PersonStatusBadge.tsx'
 import { RoleBadge } from './RoleBadge.tsx'
 
@@ -14,12 +14,13 @@ export function PersonnelTable({ people, data, onDetail }: {
   const [page, setPage] = useState(1)
   const pages = Math.max(1, Math.ceil(people.length / pageSize))
   const current = Math.min(page, pages)
+  const sortedPeople = sortPersonnel(people)
   return <>
     <div className="personnel-table-scroll directory-table-scroll" role="region" aria-label="人员列表" tabIndex={0}>
       <table className="personnel-table directory-people-table">
         <thead><tr>{['姓名 / 账号', '所属组织', '角色', '状态', '详情'].map(label =>
           <th key={label} scope="col">{label}</th>)}</tr></thead>
-        <tbody>{people.slice((current - 1) * pageSize, current * pageSize).map(person => <tr key={person.id}>
+        <tbody>{sortedPeople.slice((current - 1) * pageSize, current * pageSize).map(person => <tr key={person.id}>
           <td><strong>{person.displayName}</strong><small>{person.loginName}</small></td>
           <td title={organizationPath(data, person.orgUnitId)}>{data.units.find(unit => unit.id === person.orgUnitId)?.name ?? '未分配组织'}</td>
           <td><div className="badges">{displayedPersonnelRoles(person).map(role => <RoleBadge key={role} role={role} />)}</div></td>

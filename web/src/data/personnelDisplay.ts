@@ -1,5 +1,12 @@
 import type { AdminData, Person } from './types.ts'
 import { managerRole } from './personnelResponsibility.ts'
+import { businessRank } from './supervisors.ts'
+
+export function sortPersonnel(people: readonly Person[]): Person[] {
+  return [...people].sort((left, right) => businessRank(right.roles) - businessRank(left.roles)
+    || left.displayName.localeCompare(right.displayName, 'zh-CN-u-co-pinyin')
+    || left.id.localeCompare(right.id))
+}
 
 export function displayedPersonnelRoles(person: Pick<Person, 'roles'>) {
   return managerRole(person) ? person.roles.filter(role => role !== 'EMPLOYEE') : person.roles
