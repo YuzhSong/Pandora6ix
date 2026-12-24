@@ -77,7 +77,7 @@ fun PandoraStatusChip(text: String, tone: StatusTone, modifier: Modifier = Modif
 
 /** 筛选/范围选择胶囊：选中 PrimaryContainer + TextPrimary（暖米 Primary 在淡底上不足 4.5:1），未选透明 + 中性边框 */
 @Composable
-fun PandoraChoiceChip(label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun PandoraChoiceChip(label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, compact: Boolean = false) {
     val c = PandoraTheme.colors
     Surface(
         onClick = onClick,
@@ -87,7 +87,7 @@ fun PandoraChoiceChip(label: String, selected: Boolean, onClick: () -> Unit, mod
         color = if (selected) c.primaryContainer else Color.Transparent,
         border = if (selected) null else BorderStroke(PandoraDimensions.borderWidth, c.border)
     ) {
-        Row(Modifier.padding(horizontal = PandoraSpacing.space12, vertical = PandoraSpacing.space4),
+        Row(Modifier.padding(horizontal = if (compact) PandoraSpacing.space8 else PandoraSpacing.space12, vertical = PandoraSpacing.space4),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
             Text(label, style = PandoraTypography.labelLarge, color = if (selected) c.textPrimary else c.textSecondary, maxLines = 1, softWrap = false)
         }

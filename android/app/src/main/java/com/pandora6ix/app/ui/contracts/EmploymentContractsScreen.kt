@@ -8,6 +8,8 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -41,7 +43,7 @@ import com.pandora6ix.app.ui.components.MentionSearchField
 import com.pandora6ix.app.ui.components.mentionSearchKeyword
 import com.pandora6ix.app.ui.components.PandoraTopBar
 import com.pandora6ix.app.ui.components.RemoteAvatar
-import com.pandora6ix.app.ui.crm.CrmChoice
+import com.pandora6ix.app.ui.components.PandoraChoiceChip
 import com.pandora6ix.app.ui.theme.PandoraSpacing
 import com.pandora6ix.app.ui.theme.PandoraTheme
 import com.pandora6ix.app.ui.theme.PandoraTypography
@@ -135,14 +137,14 @@ internal fun EmploymentContractsScreen(api: ApiClient, userId: String, userRepo:
                             }
                         }
                     }
-                    FlowRow(
-                        Modifier.fillMaxWidth().padding(horizontal = PandoraSpacing.space16, vertical = PandoraSpacing.space8),
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = PandoraSpacing.space16, vertical = PandoraSpacing.space8)
+                            .horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(PandoraSpacing.space8),
-                        verticalArrangement = Arrangement.spacedBy(PandoraSpacing.space8),
                     ) {
-                        CrmChoice("全部状态", expiry.isEmpty(), { expiry = "" }, compact = true)
+                        PandoraChoiceChip("全部状态", expiry.isEmpty(), onClick = { expiry = "" }, compact = true)
                         contractExpiryLabels.forEach { (status, label) ->
-                            CrmChoice(label, expiry == status, { expiry = status }, compact = true)
+                            PandoraChoiceChip(label, expiry == status, onClick = { expiry = status }, compact = true)
                         }
                     }
                     val keyword = mentionSearchKeyword(employeeSearch)
