@@ -22,7 +22,9 @@ import androidx.compose.runtime.mutableStateOf
 import com.pandora6ix.app.ui.theme.PandoraTheme
 import com.pandora6ix.app.ui.theme.appThemes
 import java.io.File
+import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.add
 import kotlinx.serialization.json.put
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -79,7 +81,7 @@ class CustomerProfilesDeviceTest {
         }
         compose.onNodeWithText("我负责的客户").assertDoesNotExist()
         compose.onNodeWithText("筛选").performClick()
-        compose.onNodeWithText("下属负责的客户").performClick()
+        compose.onNodeWithText("下属跟进客户").performClick()
         compose.onNodeWithText("筛选 (1)").performClick()
         compose.onNode(hasText("会员") and hasAnyAncestor(isPopup())).performClick()
         compose.runOnIdle {
@@ -147,7 +149,7 @@ class CustomerProfilesDeviceTest {
     @Test fun unavailableCustomerDetailHasOpaqueBackgroundAndWorkingRetryAndBack() =
         checkUnavailablePage("unavailable-customer", "crm-detail-error.png")
 
-    @Test fun profileKeepsTopNavigationWithoutSecondaryFilterAndOpensOriginalRecord() {
+    @Test fun timelineHidesActivitiesAndOpensOriginalFollowup() {
         val profile = CustomerProfile("customer-1", "测试客户", visibleFields = listOf("records:followups"))
         val event = buildJsonObject {
             put("id", "F:followup-1")
@@ -159,24 +161,104 @@ class CustomerProfilesDeviceTest {
         compose.setContent {
             PandoraTheme {
                 CustomerDetailContent(
-                    CustomerDetailUiState(profile, null, "profile", CustomerRecordPage(listOf(event)), false, 1),
+                    CustomerDetailUiState(profile, null, "timeline", CustomerRecordPage(listOf(event, buildJsonObject {
+                        put("type", "ACTIVITY")
+                        put("title", "不在时间轴显示的活动")
+                    })), false, 1),
                     onBack = {}, onRetry = {}, onSection = {}, onPrevious = {}, onNext = {},
                     onEvent = { type, id -> opened = type to id },
                 )
             }
         }
         compose.onNodeWithText("刷新").assertDoesNotExist()
-        compose.onNodeWithText("客户资料").assertIsDisplayed()
-        compose.onNodeWithText("跟进记录").assertIsDisplayed()
+        compose.onNodeWithText("时间轴").assertIsDisplayed()
+        compose.onNodeWithText("客户资料").assertDoesNotExist()
+        compose.onNodeWithText("订单记录").assertDoesNotExist()
+        compose.onNodeWithText("不在时间轴显示的活动").assertDoesNotExist()
         compose.onNodeWithText("活动记录").assertDoesNotExist()
         compose.onNodeWithText("筛选：", substring = true).assertDoesNotExist()
         compose.onNodeWithText("全部").assertDoesNotExist()
         compose.onNodeWithText("权益使用").assertDoesNotExist()
         compose.onNodeWithText("订单").assertDoesNotExist()
-        compose.onNodeWithText("查看原记录").performScrollTo().performClick()
+        compose.onNodeWithText("确认服务时间").performScrollTo().performClick()
         compose.runOnIdle {
             assertEquals("FOLLOWUP" to "followup-1", opened)
         }
+    }
+
+    @Test fun orderDropdownUsesSingleTableAndOpensRowDetails() {
+        val section = mutableStateOf("timeline")
+        val profile = CustomerProfile("orders-1", "测试档案", details = buildJsonObject {
+            put("phone", "000-0000")
+            put("mallRecords", buildJsonArray {
+                add(buildJsonObject {
+                    put("订单编号", "DEMO-101")
+                    put("实付金额", "29.00")
+                    put("商品信息", "预览商品")
+                })
+            })
+        })
+        compose.setContent {
+            PandoraTheme {
+                CustomerDetailContent(
+                    CustomerDetailUiState(profile, null, section.value, CustomerRecordPage(), true, 1),
+                    onBack = {}, onRetry = {}, onSection = { section.value = it }, onPrevious = {}, onNext = {},
+                )
+            }
+        }
+        compose.onNodeWithText("测试档案").assertIsDisplayed()
+        compose.onNodeWithText("联系电话").assertIsDisplayed()
+        compose.onNodeWithTag("customer-view-picker").performScrollTo().performClick()
+        compose.onNodeWithText("订单记录").performClick()
+        compose.onNodeWithTag("customer-order-table").assertExists()
+        compose.onNodeWithText("查看详情").performScrollTo().performClick()
+        compose.onNodeWithText("订单详情").assertIsDisplayed()
+        compose.onNodeWithText("预览商品").assertExists()
+        compose.onNodeWithText("关闭").performClick()
+        compose.onNodeWithTag("customer-view-picker").performScrollTo().performTouchInput { swipeRight() }
+        compose.runOnIdle { assertEquals("timeline", section.value) }
+    }
+
+    @Test fun founderCanOpenFollowupPermissionsWhileEmployeeCannot() {
+        val founder = mutableStateOf(true)
+        var permissionId = ""
+        var profileId = ""
+        compose.setContent {
+            PandoraTheme {
+                val customer = CustomerSummary("sample", "示例客户", ownerName = "已有授权员工", isMember = true)
+                CustomerDirectoryContent(
+                    CustomerDirectoryUiState(CustomerCapabilities(founder.value, founder.value), "all", "", listOf(customer), null),
+                    onBack = {}, onScope = {}, onKeyword = {}, onRetry = {},
+                    onCustomer = { profileId = it },
+                    onAllocate = if (founder.value) ({ permissionId = it }) else null
+                )
+            }
+        }
+        compose.onNodeWithTag("customer-section-S").assertIsDisplayed()
+        compose.onNodeWithTag("customer-card-sample").assertIsDisplayed()
+        compose.onNodeWithText("分配联系人").assertDoesNotExist()
+        compose.onNodeWithText("跟进权限").performClick()
+        compose.runOnIdle { assertEquals("sample", permissionId); assertEquals("", profileId); founder.value = false }
+        compose.onNodeWithText("跟进权限").assertDoesNotExist()
+        compose.onNodeWithText("示例客户").performClick()
+        compose.runOnIdle { assertEquals("sample", profileId) }
+    }
+
+    @Test fun pagerAppearsOnlyWhenAnotherPageIsReachable() {
+        val next = mutableStateOf(false)
+        var usedNext = false
+        compose.setContent {
+            PandoraTheme {
+                CrmPagination(page = 1, canPrevious = false, canNext = next.value,
+                    onPrevious = {}, onNext = { usedNext = true })
+            }
+        }
+        compose.onNodeWithText("第 1 页").assertDoesNotExist()
+        compose.runOnIdle { next.value = true }
+        compose.onNodeWithContentDescription("上一页").assertIsNotEnabled()
+        compose.onNodeWithText("第 1 页").assertIsDisplayed()
+        compose.onNodeWithContentDescription("下一页").performClick()
+        compose.runOnIdle { assertTrue(usedNext) }
     }
 
     private fun checkUnavailablePage(customerId: String?, screenshot: String) {

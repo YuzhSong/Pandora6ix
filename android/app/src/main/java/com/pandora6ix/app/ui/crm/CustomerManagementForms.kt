@@ -2,6 +2,7 @@ package com.pandora6ix.app.ui.crm
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -12,6 +13,8 @@ import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -53,7 +56,7 @@ internal fun CustomerContactRoute(repository:CustomerRepository,tasks:TaskReposi
     } else {
         BackHandler(onBack=onBack)
         Column(Modifier.fillMaxSize().background(PandoraTheme.colors.appBackground)) {
-            PandoraTopBar("分配联系人",onBack=onBack)
+            PandoraTopBar("跟进权限",onBack=onBack)
             Box(Modifier.padding(PandoraSpacing.space16)) {
                 CrmStatePanel(error ?: "正在加载客户资料…",loading=error==null,onRetry=if(error==null)null else ({retry++}))
             }
@@ -126,13 +129,15 @@ internal fun CustomerContactScreen(repository: CustomerRepository, tasks: TaskRe
     }
     BackHandler(enabled=!busy,onBack=onBack)
     Column(Modifier.fillMaxSize().background(PandoraTheme.colors.appBackground)) {
-        PandoraTopBar("分配联系人",onBack={if(!busy)onBack()})
+        PandoraTopBar("跟进权限",onBack={if(!busy)onBack()})
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(PandoraSpacing.space16),
             verticalArrangement=Arrangement.spacedBy(PandoraSpacing.space16)) {
             PandoraPanel(Modifier.fillMaxWidth()) {
                 Column(verticalArrangement=Arrangement.spacedBy(PandoraSpacing.space12)) {
                     Text(profile.name,style=PandoraTypography.titleSmall)
-                    Text("已选联系人（${drafts.size}）",style=PandoraTypography.labelLarge)
+                    Text("已选员工（${drafts.size}）",style=PandoraTypography.labelLarge)
+                    Text("可选择多名员工，并分别设置可见信息和有效期。这里不创建单次跟进任务。",
+                        style=PandoraTypography.bodyMedium, color=PandoraTheme.colors.textSecondary)
                     CustomerContactsOwnerGroups(drafts,people,loading,loadError,{retry++},{if(!busy)toggleEmployee(it)})
                 }
             }
@@ -147,26 +152,40 @@ internal fun CustomerContactScreen(repository: CustomerRepository, tasks: TaskRe
                                 Modifier.fillMaxWidth().semantics { contentDescription = "服务说明" },minLines=2,enabled=!busy)
                             val issue=if(draft.serviceInstruction.isBlank())"服务说明为必填项" else null
                             if(issue!=null) Text(issue,color=PandoraTheme.colors.error,style=PandoraTypography.bodyMedium)
-                            CrmAction(draft.expiresOn?.toString() ?: "选择有效期",{choosingDateFor=draft.userId},
-                                Modifier.fillMaxWidth(),enabled=!busy)
-                            CrmAction("可见信息（已选 ${draft.visibleFields.size} 项）",
-                                {fieldsOpenFor=if(fieldsOpenFor==draft.userId)null else draft.userId},
-                                Modifier.fillMaxWidth(),
-                                if(fieldsOpenFor==draft.userId) Icons.Default.ExpandLess else Icons.Default.ExpandMore,enabled=!busy)
-                            if(fieldsOpenFor==draft.userId) customerGrantSections.forEach { (title,options) ->
-                                Text(title,style=PandoraTypography.labelLarge,color=PandoraTheme.colors.textPrimary)
-                                options.forEach { (field,label)->CrmSelectionRow(label,field in draft.visibleFields,radio=false){
-                                    updateDraft(draft.userId){d->d.copy(visibleFields=if(field in d.visibleFields)d.visibleFields-field else d.visibleFields+field)}
-                                } }
+                            PandoraDivider()
+                            PandoraListItem("授权期限", supporting = draft.expiresOn?.toString() ?: "选择有效期",
+                                onClick = if (busy) null else ({ choosingDateFor = draft.userId }))
+                            PandoraDivider()
+                            PandoraListItem("可见信息", supporting = "已选 ${draft.visibleFields.size} 项",
+                                onClick = if (busy) null else ({
+                                    fieldsOpenFor = if (fieldsOpenFor == draft.userId) null else draft.userId
+                                }),
+                                trailing = { Icon(if (fieldsOpenFor == draft.userId) Icons.Default.ExpandLess else Icons.Default.ExpandMore, null) })
+                            if (fieldsOpenFor == draft.userId) customerGrantSections.forEach { (title, options) ->
+                                Text(title, style = PandoraTypography.labelLarge, color = PandoraTheme.colors.textPrimary)
+                                options.forEach { (field, label) ->
+                                    val checked = field in draft.visibleFields
+                                    Row(Modifier.fillMaxWidth().heightIn(min = PandoraDimensions.touchTarget)
+                                        .toggleable(checked, enabled = !busy, role = Role.Checkbox) {
+                                            updateDraft(draft.userId) { d ->
+                                                d.copy(visibleFields = if (field in d.visibleFields) d.visibleFields - field else d.visibleFields + field)
+                                            }
+                                        }.padding(horizontal = PandoraSpacing.space8),
+                                        horizontalArrangement = Arrangement.spacedBy(PandoraSpacing.space8),
+                                        verticalAlignment = Alignment.CenterVertically) {
+                                        Checkbox(checked, onCheckedChange = null, enabled = !busy)
+                                        Text(label, style = PandoraTypography.bodyMedium)
+                                    }
+                                }
                             }
                         }
                     }
                 }
             }
             error?.let { Text(it,color=PandoraTheme.colors.error,style=PandoraTypography.bodyMedium) }
-            CrmAction(if(busy)"正在保存…" else "保存分配",{save(false)},Modifier.fillMaxWidth(),primary=true,
+            CrmAction(if(busy)"正在保存…" else "保存权限",{save(false)},Modifier.fillMaxWidth(),primary=true,
                 enabled=!busy && !loading && loadError==null)
-            if(drafts.isNotEmpty()) CrmAction("撤销全部分配",{save(true)},Modifier.fillMaxWidth(),destructive=true,enabled=!busy)
+            if(drafts.isNotEmpty()) CrmAction("撤销全部授权",{save(true)},Modifier.fillMaxWidth(),destructive=true,enabled=!busy)
         }
     }
     choosingDateFor?.let { userId ->

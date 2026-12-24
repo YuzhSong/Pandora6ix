@@ -22,6 +22,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
@@ -80,26 +82,39 @@ internal fun CustomerDirectoryContent(
         }
     }
     val matches = remember(sections) { sections?.values?.flatten() }
-    Column(Modifier.fillMaxSize().background(PandoraTheme.colors.appBackground)) {
+    CustomerPageFrame {
         PandoraTopBar("客户", onBack = onBack) {
-            if (onCreate != null) OutlinedIconButton(onCreate) { Icon(Icons.Default.Add, "新增客户") }
+            onCreate?.let { PandoraIconButton(Icons.Default.Add, "新增客户", it) }
         }
-        PandoraPanel(Modifier.fillMaxWidth().padding(horizontal = PandoraSpacing.space16), tone = PandoraPanelTone.White) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(PandoraSpacing.space8),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                MentionSearchField(state.keyword, onKeyword, "@ 检索客户", Modifier.weight(1f),
-                    clearOnClose = false) { close ->
-                    CustomerSearchResults(matches, state.error, onRetry) { customerId ->
-                        close()
-                        onCustomer(customerId)
+        Column(Modifier.fillMaxWidth().padding(horizontal = PandoraSpacing.pageHorizontal),
+            verticalArrangement = Arrangement.spacedBy(PandoraSpacing.space12)) {
+            PandoraPanel(Modifier.fillMaxWidth(), tone = PandoraPanelTone.White,
+                contentPadding = PaddingValues(horizontal = PandoraSpacing.space8, vertical = PandoraSpacing.space4)) {
+                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    val search: @Composable (Modifier) -> Unit = { width ->
+                        MentionSearchField(state.keyword, onKeyword, "搜索客户", width,
+                            clearOnClose = false, compactToolbar = true) { close ->
+                            CustomerSearchResults(matches, state.error, onRetry) { customerId ->
+                                close()
+                                onCustomer(customerId)
+                            }
+                        }
+                    }
+                    if (maxWidth < 330.dp && LocalDensity.current.fontScale >= 1.5f) {
+                        Column(horizontalAlignment = Alignment.End) {
+                            search(Modifier.fillMaxWidth())
+                            CustomerFilters(state, onScope, onMembership)
+                        }
+                    } else Row(Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(PandoraGrid.gutter),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        search(Modifier.weight(1f))
+                        CustomerFilters(state, onScope, onMembership)
                     }
                 }
-                CustomerFilters(state, onScope, onMembership)
             }
+            CrmSectionTitle("客户目录")
         }
-        Box(Modifier.padding(horizontal = PandoraSpacing.space16)) { CrmSectionTitle("联系安排") }
         when {
             state.error != null -> Box(Modifier.padding(PandoraSpacing.space16)) {
                 CrmStatePanel(state.error, onRetry = onRetry)
@@ -112,7 +127,7 @@ internal fun CustomerDirectoryContent(
                 CrmStatePanel(message)
             }
             else -> key(state.ownership, state.memberFilter, term) {
-                CustomerAlphabeticalList(sections, onCustomer, onAllocate, Modifier.weight(1f))
+                CustomerAlphabeticalList(sections, onCustomer, onAllocate, Modifier.weight(1f), showIndex = term.isEmpty())
             }
         }
     }
@@ -124,6 +139,7 @@ private fun CustomerAlphabeticalList(
     onCustomer: (String) -> Unit,
     onAllocate: ((String) -> Unit)?,
     modifier: Modifier = Modifier,
+    showIndex: Boolean = true,
 ) {
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
@@ -132,25 +148,28 @@ private fun CustomerAlphabeticalList(
         var position = 0
         sections.mapValues { (_, customers) -> position.also { position += customers.size + 1 } }
     }
-    Box(modifier.fillMaxWidth().padding(top = 12.dp)) {
+    Box(modifier.fillMaxWidth().padding(horizontal = PandoraSpacing.pageHorizontal)
+        .padding(top = PandoraSpacing.space12)) {
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize().clipToBounds(),
-            contentPadding = PaddingValues(start = 16.dp, end = 42.dp, bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(PandoraSpacing.space8),
+            contentPadding = PaddingValues(end = if (showIndex) PandoraSpacing.space24 else 0.dp,
+                bottom = PandoraSpacing.space16),
+            verticalArrangement = Arrangement.spacedBy(PandoraSpacing.space12),
         ) {
             sections.forEach { (letter, customers) ->
-                item(key = "letter:$letter") {
-                    Text(letter, style = PandoraTypography.titleSmall, color = PandoraTheme.colors.primary,
-                        modifier = Modifier.padding(vertical = PandoraSpacing.space4))
+                item(key = "letter:$letter", contentType = "letter") {
+                    Text(letter, style = PandoraTypography.labelLarge, color = PandoraTheme.colors.primary,
+                        modifier = Modifier.padding(start = PandoraSpacing.space4, top = PandoraSpacing.space4)
+                            .semantics { heading() }.testTag("customer-section-$letter"))
                 }
-                items(customers, key = { "customer:${it.id}" }) { customer ->
+                items(customers, key = { "customer:${it.id}" }, contentType = { "customer" }) { customer ->
                     CustomerSummaryCard(customer, { onCustomer(customer.id) },
-                        onAllocate = onAllocate?.let { allocate -> { allocate(customer.id) } })
+                        onAllocate?.let { allocate -> { allocate(customer.id) } })
                 }
             }
         }
-        CustomerLetterIndex(sectionPositions.keys, Modifier.align(Alignment.CenterEnd)) { letter ->
+        if (showIndex) CustomerLetterIndex(sectionPositions.keys, Modifier.align(Alignment.CenterEnd)) { letter ->
             val position = sectionPositions[letter] ?: return@CustomerLetterIndex
             jump?.cancel()
             jump = scope.launch { listState.scrollToItem(position) }
@@ -170,7 +189,7 @@ private fun CustomerLetterIndex(
     BoxWithConstraints(modifier.heightIn(max = 486.dp).fillMaxHeight()) {
         val rowHeight = maxHeight / customerLetters.size
         Row(
-            Modifier.width(28.dp).fillMaxHeight().align(Alignment.CenterEnd).testTag("customer-letter-index")
+            Modifier.width(PandoraSpacing.space24).fillMaxHeight().align(Alignment.CenterEnd).testTag("customer-letter-index")
                 .pointerInput(available) {
                     awaitEachGesture {
                         val down = awaitFirstDown()
@@ -205,11 +224,11 @@ private fun CustomerLetterIndex(
             }
         }
         selected?.let { index ->
-            val bubbleSize = 40.dp
+            val bubbleSize = PandoraSpacing.space40
             val offset = (rowHeight * (index + 0.5f) - bubbleSize / 2)
                 .coerceIn(0.dp, (maxHeight - bubbleSize).coerceAtLeast(0.dp))
             Box(
-                Modifier.align(Alignment.TopEnd).offset(x = (-33).dp, y = offset)
+                Modifier.align(Alignment.TopEnd).offset(x = -PandoraSpacing.space32, y = offset)
                     .size(bubbleSize).background(colors.primary, PandoraShapes.medium).testTag("customer-letter-bubble"),
                 contentAlignment = Alignment.Center,
             ) {
@@ -273,22 +292,15 @@ private fun CustomerFilters(
     onMembership: (Boolean?) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
-    val colors = PandoraTheme.colors
     val scopes = state.capabilities?.let(::customerScopes).orEmpty()
     val defaultScope = scopes.firstOrNull()?.first
     val count = (if (state.ownership != defaultScope && defaultScope != null) 1 else 0) +
         (if (state.memberFilter != null) 1 else 0)
     Box {
-        FilledTonalButton(
-            onClick = { expanded = true },
-            shape = PandoraShapes.medium,
-            colors = ButtonDefaults.filledTonalButtonColors(
-                containerColor = colors.primaryContainer, contentColor = colors.textPrimary,
-            ),
-            contentPadding = PaddingValues(horizontal = PandoraSpacing.space12),
-        ) {
-            Text(if (count == 0) "筛选" else "筛选 ($count)")
-            Icon(Icons.Default.ArrowDropDown, null)
+        PandoraButton(onClick = { expanded = true }, variant = PandoraButtonVariant.Text,
+            size = PandoraButtonSize.Compact) {
+            Text(if (count == 0) "筛选" else "筛选 ($count)", style = PandoraTypography.labelLarge)
+            Icon(Icons.Default.ArrowDropDown, null, Modifier.size(PandoraDimensions.iconSmall))
         }
         PandoraDropdownMenu(expanded, onDismissRequest = { expanded = false }) {
             if (scopes.size > 1) {

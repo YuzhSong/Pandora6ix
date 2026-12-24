@@ -1,20 +1,32 @@
 package com.pandora6ix.app.ui.crm
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.ScrollState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
+import androidx.compose.material.icons.Icons
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -111,37 +123,47 @@ private fun CustomerDetails(repository: CustomerRepository, id: String, onBack: 
     taskRepo: TaskRepository?, businessTimezone: String?, revision: Int) {
     var profile by remember { mutableStateOf<CustomerProfile?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
-    var section by rememberSaveable { mutableStateOf("profile") }
+    var section by rememberSaveable { mutableStateOf("timeline") }
     var cursor by remember { mutableStateOf<String?>(null) }
     var records by remember { mutableStateOf<CustomerRecordPage?>(null) }
+    var timelineError by remember { mutableStateOf<String?>(null) }
     var back by remember { mutableStateOf<List<String?>>(emptyList()) }
     var full by remember { mutableStateOf(false) }
     var canAssign by remember { mutableStateOf(false) }
     var allocating by rememberSaveable { mutableStateOf(false) }
     var event by remember { mutableStateOf<Pair<String, String>?>(null) }
     var creatingRecord by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(repository, id, section, cursor, revision, allocating) {
-        if(allocating)return@LaunchedEffect
-        profile=null; records=null; error=null
+    LaunchedEffect(repository, id, revision, allocating) {
+        if (allocating) return@LaunchedEffect
+        error = null
         try {
-            val capabilities=repository.capabilities()
-            full=capabilities.canViewAll
-            canAssign=capabilities.canAssignCustomer
-            val current=repository.profile(id)
-            profile=current
-            records = when (section) {
-                "profile" -> repository.timeline(id, "", cursor)
-                "orders" -> null
-                else -> repository.records(id, section, cursor)
-            }
+            val capabilities = repository.capabilities()
+            full = capabilities.canViewAll
+            canAssign = capabilities.canAssignCustomer
+            profile = repository.profile(id)
         } catch (cancelled: CancellationException) { throw cancelled }
-        catch (failure: Exception) { profile=null; records=null; event=null; error=(failure as? ApiException)?.friendlyMessage() ?: "加载失败，请重试" }
+        catch (failure: Exception) {
+            profile = null; records = null; event = null
+            error = (failure as? ApiException)?.friendlyMessage() ?: "加载客户资料失败，请重试"
+        }
+    }
+    val showOrderView = section == "orders" && profile?.details?.containsKey("mallRecords") == true
+    LaunchedEffect(repository, id, showOrderView, cursor, revision, allocating, profile != null) {
+        records = null
+        timelineError = null
+        if (allocating || profile == null || showOrderView) return@LaunchedEffect
+        try {
+            records = repository.timeline(id, "", cursor)
+        } catch (cancelled: CancellationException) { throw cancelled }
+        catch (failure: Exception) {
+            timelineError = (failure as? ApiException)?.friendlyMessage() ?: "加载时间轴失败，请重试"
+        }
     }
     LaunchedEffect(profile?.ownerExpiresAt) {
         val expires=profile?.ownerExpiresAt ?: return@LaunchedEffect
         val until=runCatching {java.time.OffsetDateTime.parse(expires).toInstant().toEpochMilli()-System.currentTimeMillis()}.getOrNull() ?: return@LaunchedEffect
         delay(until.coerceAtLeast(0))
-        if(!full) {profile=null;records=null;event=null;error="联系人有效期已结束"}
+        if(!full) {profile=null;records=null;event=null;error="跟进授权已到期"}
         onRetry()
     }
     val loaded=profile
@@ -150,11 +172,11 @@ private fun CustomerDetails(repository: CustomerRepository, id: String, onBack: 
         return
     }
     CustomerDetailContent(
-        CustomerDetailUiState(profile,error,section,records,full,back.size+1),
+        CustomerDetailUiState(profile,error,section,records,full,back.size+1,timelineError),
         onBack,onRetry,
-        onSection={section=it;cursor=null;back=emptyList()},
+        onSection={ if (section != it) { cursor=null;back=emptyList();records=null;timelineError=null;section=it } },
         onPrevious={cursor=back.last();back=back.dropLast(1)},
-        onNext={back=back+listOf(cursor);cursor=records?.nextCursor},
+        onNext={ records?.nextCursor?.let { next -> back=back+listOf(cursor);cursor=next } },
         onAllocate=if(canAssign && taskRepo!=null && profile!=null) ({allocating=true}) else null,
         onEvent = { type, recordId -> event = type to recordId },
         onCreateRecord = if (!full && id.isNotBlank()) ({ creatingRecord = it }) else null,
@@ -171,7 +193,7 @@ private fun CustomerDetails(repository: CustomerRepository, id: String, onBack: 
 
 internal data class CustomerDetailUiState(
     val profile:CustomerProfile?,val error:String?,val section:String,val records:CustomerRecordPage?,
-    val fullAccess:Boolean,val pageIndex:Int,
+    val fullAccess:Boolean,val pageIndex:Int,val timelineError:String? = null,
 )
 
 @Composable
@@ -179,102 +201,282 @@ internal fun CustomerDetailContent(state:CustomerDetailUiState,onBack:()->Unit,o
     onSection:(String)->Unit,onPrevious:()->Unit,onNext:()->Unit,
     onEvent: ((String, String) -> Unit)? = null,
     onAllocate:(()->Unit)?=null, onCreateRecord: ((String) -> Unit)? = null) {
-    val sectionScroll = rememberScrollState()
-    Column(Modifier.fillMaxSize().background(PandoraTheme.colors.appBackground)) {
-        // 右上角不再提供“分配联系人”，分配统一从列表卡片“联系人：XXX”进入。
-        PandoraTopBar("客户", onBack = onBack)
-        val failure=state.error
-        if(failure!=null) {
-            Box(Modifier.padding(PandoraSpacing.space16)) { CrmStatePanel(failure,onRetry=onRetry) }
-        } else {
-            val current=state.profile
-            if(current==null) Box(Modifier.padding(PandoraSpacing.space16)) { CrmStatePanel("正在加载客户资料…",loading=true) }
-            else CustomerDetailLoaded(state,current,onSection,onPrevious,onNext,onEvent,
-                sectionScroll,onCreateRecord)
+    CustomerPageFrame {
+        PandoraTopBar(if (state.profile != null) "客户详情" else "客户", onBack = onBack)
+        val failure = state.error
+        val current = state.profile
+        when {
+            failure != null -> Box(Modifier.padding(PandoraSpacing.pageHorizontal)) {
+                CrmStatePanel(failure, onRetry = onRetry)
+            }
+            current == null -> Box(Modifier.padding(PandoraSpacing.pageHorizontal)) {
+                CrmStatePanel("正在加载客户资料…", loading = true)
+            }
+            else -> CustomerDetailLoaded(state, current, onSection, onPrevious, onNext, onEvent, onCreateRecord, onRetry)
         }
     }
 }
 
 @Composable
-private fun ColumnScope.CustomerDetailLoaded(state:CustomerDetailUiState,current:CustomerProfile,
-    onSection:(String)->Unit,onPrevious:()->Unit,onNext:()->Unit,
-    onEvent: ((String, String) -> Unit)?,
-    sectionScroll: ScrollState, onCreateRecord: ((String) -> Unit)? = null) {
-    Row(
-        Modifier.fillMaxWidth().horizontalScroll(sectionScroll)
-            .padding(horizontal = PandoraSpacing.space16, vertical = PandoraSpacing.space4),
-        horizontalArrangement = Arrangement.spacedBy(PandoraSpacing.space8),
-    ) {
-        customerDetailSections(current,state.fullAccess).forEach { (key,label)->
-            CrmChoice(label, state.section == key, { onSection(key) }, compact = true)
-        }
-    }
-    LazyColumn(Modifier.weight(1f),contentPadding=PaddingValues(PandoraSpacing.space16),
-        verticalArrangement=Arrangement.spacedBy(PandoraSpacing.space12)) {
-        item { CustomerProfileHeader(current) }
-        when(state.section) {
-            "profile" -> {
-                item { CustomerProfileFields(current) }
-                customerRecordItems(state.records, "timeline", state.pageIndex, onSection, onPrevious, onNext, onEvent)
-            }
-            "orders"->customerOrderItems(current)
-            // 保留 timeline 分区渲染以兼容既有设备测试；时间轴 tab 已从分区列表移除。
-            "timeline" -> {
-                customerRecordItems(state.records, "timeline", state.pageIndex, onSection, onPrevious, onNext, onEvent)
-            }
-            else -> {
-                if (onCreateRecord != null && (state.section == "followups" || state.section == "activities")) {
-                    item {
-                        CrmAction(if (state.section == "followups") "新增跟进记录" else "新增活动记录",
-                            { onCreateRecord(state.section) }, Modifier.fillMaxWidth(), primary = true)
-                    }
+private fun CustomerViewPicker(
+    current: String, showOrders: Boolean, onSection: (String) -> Unit,
+) {
+    val colors = PandoraTheme.colors
+    var expanded by remember { mutableStateOf(false) }
+    val currentOnSection by rememberUpdatedState(onSection)
+    val choices = if (showOrders) listOf("timeline" to "时间轴", "orders" to "订单记录")
+        else listOf("timeline" to "时间轴")
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val anchorWidth = maxWidth
+        val swipe = if (showOrders) Modifier.pointerInput(current) {
+            var dx = 0f
+            detectHorizontalDragGestures(
+                onDragStart = { dx = 0f },
+                onDragEnd = {
+                    val threshold = 48.dp.toPx()
+                    if (dx < -threshold && current != "orders") currentOnSection("orders")
+                    if (dx > threshold && current == "orders") currentOnSection("timeline")
                 }
-                customerRecordItems(state.records,state.section,state.pageIndex,onSection,onPrevious,onNext,onEvent)
+            ) { change, distance -> change.consume(); dx += distance }
+        } else Modifier
+        PandoraPanel(
+            Modifier.fillMaxWidth().then(swipe).testTag("customer-view-picker"),
+            tone = PandoraPanelTone.White,
+            contentPadding = PaddingValues(horizontal = PandoraSpacing.space12, vertical = PandoraSpacing.space4),
+            onClick = if (showOrders) ({ expanded = true }) else null
+        ) {
+            Row(Modifier.fillMaxWidth().heightIn(min = PandoraDimensions.touchTarget),
+                verticalAlignment = Alignment.CenterVertically) {
+                Text(if (current == "orders") "订单记录" else "时间轴", Modifier.weight(1f),
+                    color = colors.textPrimary, style = PandoraTypography.titleSmall)
+                if (showOrders) Icon(Icons.Default.ArrowDropDown, "切换客户记录视图", tint = colors.primary)
+            }
+        }
+        if (showOrders) {
+            PandoraDropdownMenu(expanded, { expanded = false }, modifier = Modifier.width(anchorWidth)) {
+                choices.forEach { (key, label) ->
+                    DropdownMenuItem(text = { Text(label) }, modifier = Modifier.semantics { selected = key == current },
+                        trailingIcon = if (key == current) ({ Text("✓", color = colors.primary) }) else null,
+                        onClick = { expanded = false; onSection(key) })
+                }
             }
         }
     }
 }
 
-private fun customerDetailSections(profile:CustomerProfile,full:Boolean):List<Pair<String,String>> = buildList {
-    add("profile" to "客户资料")
-    if(profile.details.containsKey("mallRecords")) add("orders" to "订单消费")
-    for(section in listOf("followups" to "跟进记录","activities" to "活动记录")) {
-        if(full || "records:"+section.first in profile.visibleFields) add(section)
-    }
-}
-
-private fun androidx.compose.foundation.lazy.LazyListScope.customerOrderItems(profile:CustomerProfile) {
-    val orders=(profile.details["mallRecords"] as? JsonArray).orEmpty()
-    if(orders.isEmpty()) item { CrmStatePanel("暂无订单记录") }
-    itemsIndexed(orders) { index,order->
-        PandoraPanel(Modifier.fillMaxWidth(),tone=PandoraPanelTone.White) {
-            Column(verticalArrangement=Arrangement.spacedBy(PandoraSpacing.space12)) {
-                CrmSectionTitle("商城订单 ${index+1}")
-                val fields=order as? JsonObject
-                fields?.forEach { (key,value)->CustomerValue(key,value) }
-            }
+@Composable
+private fun ColumnScope.CustomerDetailLoaded(state: CustomerDetailUiState, current: CustomerProfile,
+    onSection: (String) -> Unit, onPrevious: () -> Unit, onNext: () -> Unit,
+    onEvent: ((String, String) -> Unit)?, onCreateRecord: ((String) -> Unit)?, onRetry: () -> Unit) {
+    // An absent mallRecords field is different from an authorized but empty array.
+    val showOrders = current.details.containsKey("mallRecords")
+    val section = if (showOrders && state.section == "orders") "orders" else "timeline"
+    val scroll = rememberLazyListState()
+    LazyColumn(Modifier.weight(1f).testTag("customer-detail-list"), state = scroll,
+        contentPadding = PaddingValues(PandoraSpacing.pageHorizontal),
+        verticalArrangement = Arrangement.spacedBy(PandoraSpacing.space12)) {
+        item(key = "identity") { CustomerProfileHeader(current) { CustomerProfileFields(current) } }
+        item(key = "sections") { CustomerViewPicker(section, showOrders, onSection) }
+        item(key = section) {
+            if (section == "orders") CustomerOrdersTable(current)
+            else CustomerTimelinePanel(state, onPrevious, onNext, onEvent, onRetry,
+                if (!state.fullAccess && "records:followups" in current.visibleFields) onCreateRecord else null)
         }
     }
 }
 
 private val timelineLabels = mapOf(
-    "" to "全部", "FOLLOWUP" to "跟进", "ACTIVITY" to "活动", "SERVICE" to "权益使用", "ORDER" to "订单",
+    "FOLLOWUP" to "跟进", "ACTIVITY" to "活动", "SERVICE" to "权益使用", "ORDER" to "订单",
 )
 
+private fun JsonObject.displayValue(key: String): String? =
+    (this[key] as? JsonPrimitive)?.contentOrNull?.trim()?.takeIf { it.isNotEmpty() }
+
 @Composable
-private fun CustomerTimelineCard(record: JsonObject, onEvent: ((String, String) -> Unit)?) {
-    val type = (record["type"] as? JsonPrimitive)?.contentOrNull
-    val recordId = (record["recordId"] as? JsonPrimitive)?.contentOrNull
+private fun CustomerTimelinePanel(state: CustomerDetailUiState, onPrevious: () -> Unit, onNext: () -> Unit,
+    onEvent: ((String, String) -> Unit)?, onRetry: () -> Unit, onCreateRecord: ((String) -> Unit)?) {
+    val c = PandoraTheme.colors
+    val page = state.records
+    val records = remember(page) { page?.items.orEmpty().filter { it.displayValue("type") != "ACTIVITY" } }
+    val failure = state.timelineError
     PandoraPanel(Modifier.fillMaxWidth(), tone = PandoraPanelTone.White) {
         Column(verticalArrangement = Arrangement.spacedBy(PandoraSpacing.space8)) {
-            CrmSectionTitle(timelineLabels[type] ?: "客户记录")
-            listOf("title", "occurredAt", "executorName", "note").forEach { key ->
-                record[key]?.let { CustomerValue(customerLabels.getValue(key), it) }
+            if (onCreateRecord != null) {
+                PandoraPanelHeader("跟进历史") {
+                    PandoraButton("新增跟进", { onCreateRecord("followups") },
+                        variant = PandoraButtonVariant.Text, size = PandoraButtonSize.Compact)
+                }
             }
-            if (type != null && recordId != null && onEvent != null && type in timelineLabels && type.isNotEmpty()) {
-                CrmAction("查看原记录", { onEvent(type, recordId) })
+            when {
+                failure != null -> {
+                    Text(failure, color = c.textSecondary, style = PandoraTypography.bodyMedium)
+                    PandoraButton("重试", onRetry, variant = PandoraButtonVariant.Text)
+                }
+                page == null -> Text("正在加载时间轴…", color = c.textSecondary, style = PandoraTypography.bodyMedium)
+                records.isEmpty() -> Text("本页暂无可显示的记录", color = c.textSecondary, style = PandoraTypography.bodyMedium)
+                else -> Column {
+                    records.forEachIndexed { index, record ->
+                        CustomerTimelineEntry(record, index == 0, index == records.lastIndex, onEvent)
+                    }
+                }
+            }
+            if (page != null) {
+                CrmPagination(state.pageIndex, state.pageIndex > 1, page.nextCursor != null, onPrevious, onNext)
             }
         }
+    }
+}
+
+@Composable
+private fun CustomerTimelineEntry(record: JsonObject, first: Boolean, last: Boolean,
+    onEvent: ((String, String) -> Unit)?) {
+    val c = PandoraTheme.colors
+    val type = record.displayValue("type")
+    val id = record.displayValue("recordId")
+    val label = timelineLabels[type] ?: "客户记录"
+    val action = if (type in timelineLabels && type != null && id != null && onEvent != null)
+        ({ onEvent(type, id) }) else null
+    val tint = when (type) { "ORDER" -> c.warning; "SERVICE" -> c.info; else -> c.primary }
+    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+        Canvas(Modifier.width(PandoraSpacing.space24).fillMaxHeight()) {
+            val point = Offset(size.width / 2, 20.dp.toPx().coerceAtMost(size.height))
+            if (!first) drawLine(c.border, Offset(point.x, 0f), point, strokeWidth = 1.dp.toPx())
+            if (!last) drawLine(c.border, point, Offset(point.x, size.height), strokeWidth = 1.dp.toPx())
+            drawCircle(tint, radius = 4.dp.toPx(), center = point)
+        }
+        Column(Modifier.weight(1f).then(if (action != null) Modifier.clickable(role = Role.Button, onClick = action) else Modifier)
+            .padding(top = PandoraSpacing.space8, bottom = PandoraSpacing.space12),
+            verticalArrangement = Arrangement.spacedBy(PandoraSpacing.space4)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(PandoraGrid.gutter),
+                verticalAlignment = Alignment.CenterVertically) {
+                Text(label, color = tint, style = PandoraTypography.labelLarge)
+                record.displayValue("occurredAt")?.let { raw ->
+                    Text(beijingDateTimeLabel(raw).let { if (it.length == 19) it.take(16) else it },
+                        Modifier.weight(1f), color = c.textSecondary, style = PandoraTypography.caption)
+                }
+            }
+            Text(record.displayValue("title") ?: label, style = PandoraTypography.bodyLarge, color = c.textPrimary)
+            record.displayValue("note")?.let {
+                Text(it, style = PandoraTypography.bodyMedium, color = c.textSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+            if (action != null) Text("查看详情 ›", color = c.primary, style = PandoraTypography.caption)
+        }
+    }
+}
+
+private data class CustomerOrderColumn(val name: String, val width: Int)
+private val orderColumns = listOf(
+    CustomerOrderColumn("订单编号", 132), CustomerOrderColumn("实付金额", 88),
+    CustomerOrderColumn("下单时间", 128), CustomerOrderColumn("商品信息", 144),
+    CustomerOrderColumn("订单金额", 88), CustomerOrderColumn("本单已省金额", 104),
+    CustomerOrderColumn("订单状态", 92), CustomerOrderColumn("支付状态", 92),
+)
+private const val orderRowsPerPage = 8
+
+@Composable
+private fun CustomerOrdersTable(profile: CustomerProfile) {
+    val colors = PandoraTheme.colors
+    val raw = profile.details["mallRecords"] as? JsonArray
+    val orders = remember(raw) { raw.orEmpty().filterIsInstance<JsonObject>() }
+    var requestedPage by rememberSaveable(profile.id) { mutableIntStateOf(1) }
+    val totalPages = ((orders.size + orderRowsPerPage - 1) / orderRowsPerPage).coerceAtLeast(1)
+    val page = requestedPage.coerceIn(1, totalPages)
+    val offset = (page - 1) * orderRowsPerPage
+    val shown = orders.drop(offset).take(orderRowsPerPage)
+    val columns = remember(orders) { orderColumns.filterIndexed { index, column ->
+        index <= 2 || orders.any { it.displayValue(column.name) != null }
+    } }
+    var detailIndex by remember(profile.id, raw) { mutableStateOf<Int?>(null) }
+    val orderScroll = rememberScrollState()
+    val headerHeight = (40f * LocalDensity.current.fontScale.coerceAtLeast(1f)).dp
+    PandoraPanel(Modifier.fillMaxWidth().testTag("customer-order-table"), tone = PandoraPanelTone.White,
+        contentPadding = PaddingValues(vertical = PandoraSpacing.space12)) {
+        Column {
+            Row(Modifier.fillMaxWidth().padding(horizontal = PandoraSpacing.space12),
+                verticalAlignment = Alignment.CenterVertically) {
+                Text("共 ${orders.size} 笔", Modifier.weight(1f), style = PandoraTypography.labelLarge, color = colors.textPrimary)
+                if (orders.isNotEmpty()) Text("横滑查看更多列", style = PandoraTypography.caption, color = colors.textSecondary)
+            }
+            Spacer(Modifier.height(PandoraSpacing.space8))
+            if (orders.isEmpty()) {
+                Text("暂无订单记录", Modifier.padding(horizontal = PandoraSpacing.space12), style = PandoraTypography.bodyMedium,
+                    color = colors.textSecondary)
+            } else {
+                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    val tableWidth = columns.sumOf { it.width }.dp.coerceAtLeast(maxWidth - 88.dp)
+                    Row(Modifier.fillMaxWidth()) {
+                        // 固定操作列，其余表头和订单行用同一个横向滚动位置。
+                        Column(Modifier.weight(1f).horizontalScroll(orderScroll).width(tableWidth)) {
+                            Row(Modifier.fillMaxWidth().height(headerHeight).background(colors.primaryContainer),
+                                verticalAlignment = Alignment.CenterVertically) {
+                                columns.forEach { CustomerOrderCell(it.name, it.width, header = true) }
+                            }
+                            shown.forEach { order ->
+                                PandoraDivider()
+                                Row(Modifier.fillMaxWidth().height(orderRowHeight()), verticalAlignment = Alignment.CenterVertically) {
+                                    columns.forEach { column ->
+                                        val rawValue = order.displayValue(column.name)
+                                        val value = if (column.name == "下单时间" && rawValue != null)
+                                            beijingDateTimeLabel(rawValue) else rawValue
+                                        CustomerOrderCell(value ?: "—", column.width)
+                                    }
+                                }
+                            }
+                        }
+                        Column(Modifier.width(88.dp).background(colors.surface)) {
+                            Box(Modifier.fillMaxWidth().height(headerHeight).background(colors.primaryContainer),
+                                contentAlignment = Alignment.Center) {
+                                Text("操作", style = PandoraTypography.caption, color = colors.textPrimary, maxLines = 1)
+                            }
+                            shown.forEachIndexed { index, _ ->
+                                PandoraDivider()
+                                Box(Modifier.fillMaxWidth().height(orderRowHeight()), contentAlignment = Alignment.Center) {
+                                    PandoraButton("查看详情", { detailIndex = offset + index },
+                                        variant = PandoraButtonVariant.Text, size = PandoraButtonSize.Compact)
+                                }
+                            }
+                        }
+                    }
+                }
+                Box(Modifier.fillMaxWidth().padding(horizontal = PandoraSpacing.space12)) {
+                    CrmPagination(page, page > 1, page < totalPages,
+                        { requestedPage = page - 1 }, { requestedPage = page + 1 }, totalPages)
+                }
+            }
+        }
+    }
+    val selected = detailIndex?.let(orders::getOrNull)
+    if (selected != null) {
+        PandoraDialog(onDismissRequest = { detailIndex = null }) {
+            LazyColumn(Modifier.heightIn(max = 520.dp), verticalArrangement = Arrangement.spacedBy(PandoraSpacing.space12)) {
+                item {
+                    PandoraPanelHeader("订单详情") {
+                        PandoraButton("关闭", { detailIndex = null },
+                            variant = PandoraButtonVariant.Text, size = PandoraButtonSize.Compact)
+                    }
+                }
+                item {
+                    val keys = listOf("订单编号", "商品信息", "下单时间", "订单金额", "实付金额", "本单已省金额")
+                    val fields = (keys + selected.keys.filterNot { it in keys }).mapNotNull { name ->
+                        selected[name]?.let { name to it }
+                    }
+                    CustomerFieldGrid(fields)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun orderRowHeight() = (52f * LocalDensity.current.fontScale.coerceAtLeast(1f)).dp
+
+@Composable
+private fun CustomerOrderCell(value: String, width: Int, header: Boolean = false) {
+    val colors = PandoraTheme.colors
+    Box(Modifier.width(width.dp).padding(horizontal = PandoraSpacing.space12), contentAlignment = Alignment.CenterStart) {
+        Text(value, style = if (header) PandoraTypography.caption else PandoraTypography.bodyMedium,
+            color = if (header) colors.textSecondary else colors.textPrimary, maxLines = if (header) 1 else 2,
+            overflow = TextOverflow.Ellipsis, softWrap = !header)
     }
 }
 
@@ -296,9 +498,15 @@ private fun CustomerTimelineDetail(
             error = (failure as? ApiException)?.friendlyMessage() ?: "加载原记录失败，请重试"
         }
     }
-    Dialog(onDismissRequest = onClose) {
-        PandoraPanel(Modifier.fillMaxWidth(), tone = PandoraPanelTone.White) {
-            LazyColumn(
+    CustomerTimelineDetailDialog(type, record, error, { retry++ }, onClose)
+}
+
+@Composable
+internal fun CustomerTimelineDetailDialog(
+    type: String, record: JsonObject?, error: String?, onRetry: () -> Unit, onClose: () -> Unit,
+) {
+    PandoraDialog(onDismissRequest = onClose) {
+        LazyColumn(
                 Modifier.heightIn(max = 560.dp),
                 verticalArrangement = Arrangement.spacedBy(PandoraSpacing.space12),
             ) {
@@ -306,7 +514,7 @@ private fun CustomerTimelineDetail(
                 val failure = error
                 val current = record
                 when {
-                    failure != null -> item { CrmStatePanel(failure, onRetry = { retry++ }) }
+                    failure != null -> item { CrmStatePanel(failure, onRetry = onRetry) }
                     current == null -> item { CrmStatePanel("正在加载原记录…", loading = true) }
                     else -> {
                         val fields = (current["orderRecord"] as? JsonObject) ?: current
@@ -317,35 +525,9 @@ private fun CustomerTimelineDetail(
                         items(visible) { (key, value) -> CustomerValue(customerLabels[key] ?: key, value) }
                     }
                 }
-                item { CrmAction("返回时间轴", onClose, Modifier.fillMaxWidth()) }
-            }
-        }
-    }
-}
-
-private fun androidx.compose.foundation.lazy.LazyListScope.customerRecordItems(page:CustomerRecordPage?,section:String,
-    pageIndex:Int,onSection:(String)->Unit,onPrevious:()->Unit,onNext:()->Unit,onEvent: ((String, String) -> Unit)?) {
-    if(page==null) { item { CrmStatePanel("正在加载记录…",loading=true) }; return }
-    if(page.items.isEmpty()) item { CrmStatePanel("暂无记录") }
-    items(page.items) { record ->
-        if (section == "timeline") CustomerTimelineCard(record, onEvent)
-        else CustomerRecordCard(record, section == "entitlements", onSection)
-    }
-    if(page.items.isNotEmpty() || pageIndex>1) item {
-        CrmPagination(pageIndex,pageIndex>1,page.nextCursor!=null,onPrevious,onNext)
-    }
-}
-
-@Composable
-private fun CustomerRecordCard(record:JsonObject,showUses:Boolean,onSection:(String)->Unit) {
-    PandoraPanel(Modifier.fillMaxWidth(),tone=PandoraPanelTone.White) {
-        Column(verticalArrangement=Arrangement.spacedBy(PandoraSpacing.space12)) {
-            record.forEach { (key,value)->
-                val label=customerLabels[key]
-                if(label!=null) CustomerValue(label,value)
-            }
-            val entitlement=(record["id"] as? JsonPrimitive)?.contentOrNull
-            if(showUses && entitlement!=null) CrmAction("查看使用记录",{onSection("entitlements/$entitlement/uses")},Modifier.fillMaxWidth())
+                item { Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    PandoraDialogConfirm("关闭", onClose)
+                } }
         }
     }
 }
@@ -353,26 +535,45 @@ private fun CustomerRecordCard(record:JsonObject,showUses:Boolean,onSection:(Str
 @Composable
 internal fun CustomerProfileFields(profile: CustomerProfile) {
     val basic=buildMap<String,JsonElement> {
-        profile.customerType?.let { put("customerType",JsonPrimitive(it)) }
+        profile.customerType?.takeUnless { it == "PERSONAL" || it == "ENTERPRISE" }?.let { put("customerType",JsonPrimitive(it)) }
         profile.source?.let { put("source",JsonPrimitive(it)) }
         profile.details.filterKeys { it!="mallRecords" && it!="isMember" && !it.startsWith("membership") }.forEach { (key,value)->put(key,value) }
     }
-    val membership=profile.details.filterKeys { it=="isMember" || profile.details["isMember"]?.jsonPrimitive?.booleanOrNull!=false && it in setOf("membershipNumber","membershipExpiresOn") }
-    Column(verticalArrangement=Arrangement.spacedBy(PandoraSpacing.space16)) {
-        listOf("基本资料" to basic,"会员信息" to membership).forEach { (title,fields)->
-            // 只保留可显示的字段，避免空字段留下多余的横线。
-            val visibleFields=fields.entries.filter { (_,value)->
-                value!=JsonNull && (value as? JsonPrimitive)?.contentOrNull?.isNotBlank()==true
+    val membership = if ((profile.details["isMember"] as? JsonPrimitive)?.booleanOrNull == false) emptyMap()
+        else profile.details.filterKeys { it in setOf("membershipNumber", "membershipExpiresOn") }
+    val groups = listOf("基本资料" to basic, "会员信息" to membership).map { (title, fields) ->
+        title to fields.mapNotNull { (key, value) ->
+            if ((value as? JsonPrimitive)?.contentOrNull?.isNotBlank() == true) (customerLabels[key] ?: key) to value else null
+        }
+    }.filter { it.second.isNotEmpty() }
+    if (groups.isNotEmpty()) {
+        PandoraDivider()
+        Column(verticalArrangement = Arrangement.spacedBy(PandoraSpacing.space12)) {
+            groups.forEachIndexed { index, (title, fields) ->
+                if (index > 0) PandoraDivider()
+                CrmSectionTitle(title)
+                CustomerFieldGrid(fields)
             }
-            if(visibleFields.isNotEmpty()) PandoraPanel(Modifier.fillMaxWidth(),tone=PandoraPanelTone.White) {
-                Column(verticalArrangement=Arrangement.spacedBy(PandoraSpacing.space12)) {
-                    CrmSectionTitle(title)
-                    visibleFields.forEachIndexed { index, (key,value)->
-                        if(index>0) PandoraDivider()
-                        CustomerValue(customerLabels[key] ?: key,value)
+        }
+    }
+
+}
+
+/** 与导图相同等宽双列，在窄屏大字时收为单列。 */
+@Composable
+private fun CustomerFieldGrid(fields: List<Pair<String, JsonElement>>) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val columns = if (maxWidth < 292.dp || LocalDensity.current.fontScale >= 1.45f) 1 else 2
+        Column(verticalArrangement = Arrangement.spacedBy(PandoraSpacing.space8)) {
+            fields.filter { (_, v) -> (v as? JsonPrimitive)?.contentOrNull?.isNotBlank() == true }
+                .chunked(columns).forEach { row ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(PandoraGrid.gutter)) {
+                        row.forEach { (label, value) ->
+                            Box(Modifier.weight(1f)) { CustomerValue(label, value) }
+                        }
+                        repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
-            }
         }
     }
 }
@@ -389,7 +590,7 @@ private fun CustomerValue(label: String, value: JsonElement) {
     }
 }
 
-private val dateTimeLabels = setOf("发生时间", "录入时间", "下次联系")
+private val dateTimeLabels = setOf("发生时间", "录入时间", "下次联系", "下单时间")
 
 internal fun beijingDateTimeLabel(raw: String): String = runCatching {
     java.time.OffsetDateTime.parse(raw.trim().replace(' ', 'T'))
@@ -397,4 +598,4 @@ internal fun beijingDateTimeLabel(raw: String): String = runCatching {
         .format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"))
 }.getOrDefault(raw)
 
-private val customerLabels=mapOf("contactName" to "联系人","phone" to "联系电话","email" to "邮箱","membershipNumber" to "会员编号","isMember" to "是否为会员","membershipExpiresOn" to "会员到期日","customerType" to "客户类型","source" to "来源","occurredAt" to "发生时间","occurredOn" to "发生日期","createdAt" to "录入时间","executorName" to "执行人员","recorderName" to "录入人员","method" to "跟进方式","content" to "跟进内容","feedback" to "客户反馈","outcome" to "处理结果","nextContactAt" to "下次联系","activityType" to "活动类型","title" to "名称","note" to "说明","kind" to "类别","status" to "状态","result" to "服务结果","enabled" to "是否启用")
+private val customerLabels=mapOf("contactName" to "客户联系人","phone" to "联系电话","email" to "邮箱","membershipNumber" to "会员编号","isMember" to "是否为会员","membershipExpiresOn" to "会员到期日","customerType" to "客户类型","source" to "来源","occurredAt" to "发生时间","occurredOn" to "发生日期","createdAt" to "录入时间","executorName" to "执行人员","recorderName" to "录入人员","method" to "跟进方式","content" to "跟进内容","feedback" to "客户反馈","outcome" to "处理结果","nextContactAt" to "下次联系","activityType" to "活动类型","title" to "名称","note" to "说明","kind" to "类别","status" to "状态","result" to "服务结果","enabled" to "是否启用")

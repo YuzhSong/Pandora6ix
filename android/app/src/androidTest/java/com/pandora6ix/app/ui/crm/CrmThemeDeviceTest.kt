@@ -56,9 +56,9 @@ class CrmThemeDeviceTest {
         }
         compose.onNodeWithText("刷新").assertDoesNotExist()
         compose.onNodeWithContentDescription("新增客户").assertIsDisplayed()
-        compose.onNodeWithText("分配客户").performScrollTo().performClick()
+        compose.onNodeWithText("跟进权限").performScrollTo().performClick()
         compose.runOnIdle {assertEquals("sample",allocated);assertNull(opened);founder=false}
-        compose.onNodeWithText("分配客户").assertDoesNotExist()
+        compose.onNodeWithText("跟进权限").assertDoesNotExist()
         compose.onNodeWithContentDescription("新增客户").assertDoesNotExist()
     }
 
@@ -93,10 +93,10 @@ class CrmThemeDeviceTest {
         }
         appThemes.forEach { candidate ->
             compose.runOnIdle { theme=candidate;detail=false }
-            compose.onNodeWithText("@ 检索客户").assertHeightIsAtLeast(48.dp).performTextInput("@")
+            compose.onNodeWithText("搜索客户").assertHeightIsAtLeast(48.dp).performTextInput("@")
             compose.onNodeWithText("完成").performClick()
             compose.onNodeWithText("筛选 (1)").performClick()
-            compose.onNodeWithText("✓ 下属负责的客户").assertIsDisplayed().performClick()
+            compose.onNodeWithText("✓ 下属跟进客户").assertIsDisplayed().performClick()
             compose.onNode(hasText("张女士") and hasClickAction()).performScrollTo().performClick()
             save("${candidate.key}-directory")
             compose.runOnIdle { detail=true }
@@ -104,8 +104,8 @@ class CrmThemeDeviceTest {
             save("${candidate.key}-detail")
         }
         compose.runOnIdle { assertEquals(appThemes.size*2,opened);assertEquals(appThemes.size,searched);detail=false;narrow=true;fontScale=1.5f }
-        compose.onNodeWithText("@ 检索客户").assertIsDisplayed()
-        assertInsideViewport(compose.onNodeWithText("@ 检索客户"))
+        compose.onNodeWithText("搜索客户").assertIsDisplayed()
+        assertInsideViewport(compose.onNodeWithText("搜索客户"))
         save("narrow-large-text-directory")
     }
 

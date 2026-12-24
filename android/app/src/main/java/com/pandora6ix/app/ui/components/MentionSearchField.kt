@@ -1,6 +1,13 @@
 package com.pandora6ix.app.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.Icon
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -31,6 +38,7 @@ internal fun MentionSearchField(
     placeholder: String,
     modifier: Modifier = Modifier,
     clearOnClose: Boolean = true,
+    compactToolbar: Boolean = false,
     candidates: @Composable ColumnScope.(onSelect: () -> Unit) -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
@@ -47,18 +55,36 @@ internal fun MentionSearchField(
         Unit
     }
     Box(modifier.onSizeChanged { width = it.width }) {
-        PandoraTextField(
-            value,
-            { input -> onValueChange(input); open = mentionSearchKeyword(input) != null },
-            Modifier.fillMaxWidth(),
-            placeholder = { Text(placeholder) },
-            singleLine = true,
-        )
+        val update: (String) -> Unit = { input ->
+            onValueChange(input)
+            open = mentionSearchKeyword(input) != null
+        }
+        if (compactToolbar) {
+            val colors = PandoraTheme.colors
+            TextField(
+                value, update, Modifier.fillMaxWidth(), singleLine = true,
+                placeholder = { Text(placeholder, style = PandoraTypography.bodyMedium) },
+                textStyle = PandoraTypography.bodyMedium,
+                leadingIcon = { Icon(Icons.Default.Search, null, tint = colors.textSecondary) },
+                trailingIcon = if (value.isBlank()) null else {
+                    { PandoraIconButton(Icons.Default.Close, "清除搜索", onClick = { update("") }) }
+                },
+                colors = TextFieldDefaults.colors(
+                    focusedContainerColor = Color.Transparent,
+                    unfocusedContainerColor = Color.Transparent,
+                    focusedIndicatorColor = colors.primary,
+                    unfocusedIndicatorColor = colors.divider,
+                ),
+            )
+        } else {
+            PandoraTextField(value, update, Modifier.fillMaxWidth(),
+                placeholder = { Text(placeholder) }, singleLine = true)
+        }
         if (open && width > 0 && mentionSearchKeyword(value) != null) {
             Popup(position, onDismissRequest = close, properties = PopupProperties(focusable = false)) {
                 Column(
                     Modifier.width(with(density) { width.toDp() }).heightIn(max = 280.dp)
-                        .clip(PandoraShapes.medium).background(PandoraTheme.colors.primaryContainer)
+                        .clip(PandoraShapes.medium).background(if (compactToolbar) PandoraTheme.colors.elevatedSurface else PandoraTheme.colors.primaryContainer)
                         .border(1.dp, PandoraTheme.colors.border, PandoraShapes.medium)
                         .padding(vertical = PandoraSpacing.space4),
                 ) {
