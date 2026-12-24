@@ -89,7 +89,7 @@ internal fun CustomerDirectoryContent(
         Column(Modifier.fillMaxWidth().padding(horizontal = PandoraSpacing.pageHorizontal),
             verticalArrangement = Arrangement.spacedBy(PandoraSpacing.space12)) {
             PandoraPanel(Modifier.fillMaxWidth(), tone = PandoraPanelTone.White,
-                contentPadding = PaddingValues(horizontal = PandoraSpacing.space8, vertical = PandoraSpacing.space4)) {
+                contentPadding = PaddingValues(horizontal = PandoraSpacing.space8)) {
                 BoxWithConstraints(Modifier.fillMaxWidth()) {
                     val search: @Composable (Modifier) -> Unit = { width ->
                         MentionSearchField(state.keyword, onKeyword, "搜索客户", width,
@@ -297,8 +297,9 @@ private fun CustomerFilters(
     val count = (if (state.ownership != defaultScope && defaultScope != null) 1 else 0) +
         (if (state.memberFilter != null) 1 else 0)
     Box {
-        PandoraButton(onClick = { expanded = true }, variant = PandoraButtonVariant.Text,
-            size = PandoraButtonSize.Compact) {
+        PandoraButton(onClick = { expanded = true }, modifier = if (LocalDensity.current.fontScale <= 1.2f)
+                Modifier.height(PandoraDimensions.searchFieldHeight) else Modifier,
+            variant = PandoraButtonVariant.Text, size = PandoraButtonSize.Compact) {
             Text(if (count == 0) "筛选" else "筛选 ($count)", style = PandoraTypography.labelLarge)
             Icon(Icons.Default.ArrowDropDown, null, Modifier.size(PandoraDimensions.iconSmall))
         }

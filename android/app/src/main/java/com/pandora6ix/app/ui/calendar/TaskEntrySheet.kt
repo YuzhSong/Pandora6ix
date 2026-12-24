@@ -398,7 +398,7 @@ fun TaskEntrySheet(initialDate: DemoDate, canCreatePersonal: Boolean, canCreateD
                     queryWidth = coordinates.size.width
                     queryTop = coordinates.boundsInWindow().top.toInt()
                 }) {
-                    PandoraTextField(recipientQuery, { recipientQuery = it; candidateOpen = it.contains("@") }, Modifier.fillMaxWidth(), placeholder = { Text("@ 检索接收人，勾选候选") }, singleLine = true, colors = fieldColors)
+                    PandoraSearchField(recipientQuery, { recipientQuery = it; candidateOpen = it.contains("@") }, "@ 检索接收人，勾选候选", Modifier.fillMaxWidth(), clearLabel = null)
                     if (candidateOpen && queryWidth > 0) Popup(
                         popupPositionProvider = candidatePosition,
                         onDismissRequest = { candidateOpen = false },

@@ -7,12 +7,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -127,21 +123,8 @@ private fun AssignmentSectionTitle(title: String) {
 
 @Composable
 internal fun CustomerAssignmentSearch(keyword: String, onKeyword: (String) -> Unit, onSearch: () -> Unit) {
-    val c = PandoraTheme.colors
-    val cartoon = LocalAppTheme.current.art != null
-    PandoraTextField(keyword, onKeyword, Modifier.fillMaxWidth(), singleLine = true,
-        placeholder = { Text("搜索客户", style = PandoraTypography.bodyMedium, color = c.textTertiary) },
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        keyboardActions = KeyboardActions(onSearch = { onSearch() }),
-        trailingIcon = {
-            OutlinedIconButton(onSearch, Modifier.padding(end = PandoraSpacing.space4).size(PandoraDimensions.touchTarget),
-                shape = PandoraShapes.small,
-                border = BorderStroke(if (cartoon) PandoraDimensions.focusWidth else PandoraDimensions.borderWidth,
-                    if (cartoon) c.cardBorder else c.inputBorder),
-                colors = IconButtonDefaults.outlinedIconButtonColors(containerColor = c.panelSurface, contentColor = c.primary)) {
-                Icon(Icons.Default.Search, contentDescription = "搜索客户", Modifier.size(PandoraDimensions.icon))
-            }
-        })
+    PandoraSearchField(keyword, onKeyword, "搜索客户",
+        clearLabel = null, showLeadingIcon = false, onSearch = onSearch)
 }
 
 internal val customerGrantSections = listOf(

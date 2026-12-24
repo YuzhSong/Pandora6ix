@@ -1,13 +1,6 @@
 package com.pandora6ix.app.ui.components
 
 import androidx.compose.foundation.background
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.Icon
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
-import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -17,7 +10,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -60,27 +52,12 @@ internal fun MentionSearchField(
             onValueChange(input)
             open = mentionSearchKeyword(input) != null
         }
-        if (compactToolbar) {
-            val colors = PandoraTheme.colors
-            TextField(
-                value, update, Modifier.fillMaxWidth().onFocusChanged { if (!it.hasFocus) open = false }, singleLine = true,
-                placeholder = { Text(placeholder, style = PandoraTypography.bodyMedium) },
-                textStyle = PandoraTypography.bodyMedium,
-                leadingIcon = { Icon(Icons.Default.Search, null, tint = colors.textSecondary) },
-                trailingIcon = if (value.isBlank()) null else {
-                    { PandoraIconButton(Icons.Default.Close, "清除搜索", onClick = { update("") }) }
-                },
-                colors = TextFieldDefaults.colors(
-                    focusedContainerColor = Color.Transparent,
-                    unfocusedContainerColor = Color.Transparent,
-                    focusedIndicatorColor = colors.primary,
-                    unfocusedIndicatorColor = colors.divider,
-                ),
-            )
-        } else {
-            PandoraTextField(value, update, Modifier.fillMaxWidth(),
-                placeholder = { Text(placeholder) }, singleLine = true)
-        }
+        PandoraSearchField(
+            value, update, placeholder, Modifier.fillMaxWidth(),
+            outlined = !compactToolbar,
+            clearLabel = if (compactToolbar) "清除搜索" else null,
+            onFocusChange = { focused -> if (!focused && compactToolbar) open = false },
+        )
         if (open && width > 0 && mentionSearchKeyword(value) != null) {
             // The IME (including the floating Chinese input toolbar) is outside this popup.
             // A tap there must not invoke the explicit Done/selection action that hides the IME.

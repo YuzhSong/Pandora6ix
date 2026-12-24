@@ -29,6 +29,11 @@ The Android client SHALL render buttons, panels, dialogs, bottom sheets, text fi
 - **WHEN** a task, assignment or review status is shown
 - **THEN** its color comes from the central status mapping and is always accompanied by text.
 
+#### Scenario: Compact search fields
+- **WHEN** a user searches customers, employees, task recipients or subordinate journals
+- **THEN** the search field uses the shared 40dp standard height at default font scale, grows for accessibility as needed, and retains its existing search behavior and keyboard actions
+- **AND** ordinary form fields keep their existing minimum height
+
 ### Requirement: Business behavior preserved
 The UI unification SHALL NOT change navigation, repositories, API calls, permissions, task and journal workflows, or the information structure of the calendar, task summary and organization views.
 

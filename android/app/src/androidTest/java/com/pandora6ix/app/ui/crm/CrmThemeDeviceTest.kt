@@ -93,7 +93,7 @@ class CrmThemeDeviceTest {
         }
         appThemes.forEach { candidate ->
             compose.runOnIdle { theme=candidate;detail=false }
-            compose.onNodeWithText("搜索客户").assertHeightIsAtLeast(48.dp).performTextInput("@")
+            compose.onNodeWithTag("pandora-search-field").assertHeightIsEqualTo(40.dp).performTextInput("@")
             compose.onNodeWithText("完成").performClick()
             compose.onNodeWithText("筛选 (1)").performClick()
             compose.onNodeWithText("✓ 下属跟进客户").assertIsDisplayed().performClick()
