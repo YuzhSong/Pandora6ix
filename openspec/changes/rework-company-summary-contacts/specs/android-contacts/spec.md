@@ -28,3 +28,8 @@ Contacts SHALL offer a subordinate journal list (scope managed) and per-member j
 #### Scenario: Member list under a filter
 - **WHEN** a member's journal list is filtered to 近 7 天 and the loaded pages contain none of that member's journals while more pages exist
 - **THEN** the list offers continued paging instead of claiming the member has no journals in that range
+
+#### Scenario: Filter subordinate journals by name and date
+- **WHEN** a manager enters a partial employee name in the compact search field above the date filters
+- **THEN** only matching authors from the authorized managed journal results are listed, with the chosen date range preserved
+- **AND** clearing the name restores all authors for that date range, and additional pages remain available

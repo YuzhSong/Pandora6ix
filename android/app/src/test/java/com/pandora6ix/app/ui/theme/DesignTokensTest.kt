@@ -18,6 +18,12 @@ class DesignTokensTest {
     }
 
     @Test
+    fun searchHeightIsSeparateFromOrdinaryFormFields() {
+        assertEquals(40f, PandoraDimensions.searchFieldHeight.value, 0f)
+        assertEquals(56f, PandoraDimensions.textFieldMinHeight.value, 0f)
+    }
+
+    @Test
     fun cartoonThemesProvideCompleteArt() {
         appThemes.drop(5).forEach { theme ->
             val art = requireNotNull(theme.art) { theme.key }

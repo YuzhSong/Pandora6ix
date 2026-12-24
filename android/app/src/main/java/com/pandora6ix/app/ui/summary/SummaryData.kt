@@ -78,6 +78,15 @@ internal fun summaryTaskStatus(task: TaskDto, businessTimezone: String?, nowMill
 
 internal fun memberJournals(journals: List<JournalDto>, userId: String) = journals.filter { it.authorUserId == userId }
 
+/** Match the author name, not journal contents; dates have already been filtered by the server. */
+internal fun filterJournalAuthors(journals: List<JournalDto>, query: String, name: (String) -> String): List<JournalDto> {
+    val keyword = query.trim()
+    return if (keyword.isEmpty()) journals else journals.filter {
+        (it.author?.displayName?.takeIf { value -> value.isNotBlank() } ?: name(it.authorUserId))
+            .contains(keyword, ignoreCase = true)
+    }
+}
+
 internal fun summaryPersonName(userId: String, user: UserDto, people: List<RecipientDto>): String =
     (if (userId == user.id) user.displayName.ifBlank { user.name } else people.firstOrNull { it.id == userId }?.displayName)
         ?.takeIf { it.isNotBlank() } ?: "成员 ${userId.takeLast(4)}"

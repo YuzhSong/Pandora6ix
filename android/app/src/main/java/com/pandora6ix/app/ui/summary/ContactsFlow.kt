@@ -22,11 +22,14 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.dp
 import com.pandora6ix.app.data.*
 import com.pandora6ix.app.ui.calendar.DateWheelDialog
 import com.pandora6ix.app.ui.components.*
 import com.pandora6ix.app.ui.theme.*
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 
 /**
  * 通讯录：承接原任务汇总里的直属下属、组织架构、成员详情与下属日志；
@@ -63,6 +66,8 @@ fun ContactsFlow(
     var memberParent by rememberSaveable(user.id) { mutableStateOf("contacts") }
     var listParent by rememberSaveable(user.id) { mutableStateOf("contacts") }
     var listMemberId by rememberSaveable(user.id) { mutableStateOf<String?>(null) }
+    var journalNameQuery by rememberSaveable(user.id) { mutableStateOf("") }
+    var directoryRetry by remember(user.id) { mutableIntStateOf(0) }
     var taskId by rememberSaveable(user.id) { mutableStateOf<String?>(null) }
     var journalId by rememberSaveable(user.id) { mutableStateOf<String?>(null) }
     var memberRefresh by remember(user.id) { mutableIntStateOf(0) }
@@ -75,6 +80,22 @@ fun ContactsFlow(
         if (!canManage) return@LaunchedEffect
         if (page == "member") recentJournals.ensureLoaded()
         if (page == "journals") filteredJournals.ensureLoaded()
+    }
+
+    // The managed endpoint filters dates, not authors. Preserve its authorization and cursor.
+    // Resolve names from authorized candidates, then seek the first matching journal page.
+    LaunchedEffect(page, canManage, listMemberId, journalNameQuery, filteredJournals, directoryRetry) {
+        if (!canManage || page != "journals" || listMemberId != null || journalNameQuery.isBlank()) return@LaunchedEffect
+        delay(300)
+        snapshotFlow { people.loading }.first { !it }
+        if (!people.initialized || people.error != null) people.load()
+        while (people.nextCursor != null && people.error == null) people.load()
+        snapshotFlow { filteredJournals.loading }.first { !it }
+        if (!filteredJournals.initialized) filteredJournals.ensureLoaded()
+        while (people.error == null && filteredJournals.nextCursor != null && filteredJournals.error == null &&
+            filterJournalAuthors(filteredJournals.items, journalNameQuery, name).isEmpty()) {
+            filteredJournals.load()
+        }
     }
 
     fun back() {
@@ -95,6 +116,7 @@ fun ContactsFlow(
     fun openJournals(personId: String?) {
         listParent = page
         listMemberId = personId
+        journalNameQuery = ""
         page = "journals"
     }
     BackHandler { back() }
@@ -118,14 +140,24 @@ fun ContactsFlow(
                 } else when (page) {
                     "organization" -> OrganizationContent(people, canManage, userRepo, { openMember(it) }, { scope.launch { people.load() } })
                     "journals" -> SummaryPanel(Modifier.weight(1f).padding(PandoraSpacing.space16)) {
-                        val records = listMemberId?.let { memberJournals(filteredJournals.items, it) } ?: filteredJournals.items
+                        val records = listMemberId?.let { memberJournals(filteredJournals.items, it) }
+                            ?: filterJournalAuthors(filteredJournals.items, journalNameQuery, name)
                         PanelHeading(listMemberId?.let { "${name(it)} · 日志" } ?: "下属日志")
+                        if (listMemberId == null) {
+                            JournalNameFilter(journalNameQuery) { journalNameQuery = it }
+                            if (journalNameQuery.isNotBlank() && people.error != null) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Note("姓名加载失败")
+                                    androidx.compose.material3.TextButton(onClick = { directoryRetry++ }) { Text("重试") }
+                                }
+                            }
+                        }
                         JournalRangeBar(range, pickedDay, bounds, { range = it }, { pickingDay = true })
                         LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(PandoraSpacing.space12)) {
                             items(records, key = { it.id }) { journal -> JournalRow(journal, name(journal.authorUserId), user.businessTimezone, userRepo) { journalId = journal.id } }
                             item {
                                 CollectionFooter(filteredJournals, records.isEmpty(), if (bounds == null) "暂无相关日志" else "所选日期范围内暂无日志",
-                                    filtered = listMemberId != null) { scope.launch { filteredJournals.load() } }
+                                    filtered = listMemberId != null || journalNameQuery.isNotBlank()) { scope.launch { filteredJournals.load() } }
                             }
                         }
                     }
@@ -170,7 +202,7 @@ fun ContactsFlow(
                         item {
                             SummaryPanel {
                                 EntryRow(Icons.Default.AccountTree, "组织架构", "按部门查看全部可见成员") { page = "organization" }
-                                EntryRow(Icons.Default.Description, "下属日志", "按日期筛选下属提交的日志") { openJournals(null) }
+                                EntryRow(Icons.Default.Description, "下属日志", "按姓名和日期筛选下属日志") { openJournals(null) }
                             }
                         }
                         item {
@@ -203,6 +235,11 @@ private fun journalPager(journalRepo: JournalRepository, bounds: Pair<String, St
         journalRepo.journals(from = bounds?.first, to = bounds?.second, scope = "managed", cursor = cursor, limit = 20)
             .let { SummaryPage(it.items, it.nextCursor) }
     }
+
+@Composable
+private fun JournalNameFilter(value: String, onChange: (String) -> Unit) {
+    PandoraSearchField(value, onChange, "筛选姓名", clearLabel = "清除姓名筛选")
+}
 
 @Composable
 private fun JournalRangeBar(

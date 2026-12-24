@@ -55,6 +55,19 @@ class SummaryDataTest {
         assertEquals(listOf(own), memberJournals(listOf(own, other), "member"))
     }
 
+    @Test fun journalsCanBeFilteredByPartialNameAndCleared() {
+        val one = JournalDto("j1", authorUserId = "a")
+        val two = JournalDto("j2", authorUserId = "b")
+        val three = JournalDto("j3", authorUserId = "c")
+        val all = listOf(one, two, three)
+        val names = mapOf("a" to "高远", "b" to "陆川", "c" to "高楠")
+        val resolve: (String) -> String = { names.getValue(it) }
+        assertEquals(listOf(one, three), filterJournalAuthors(all, " 高 ", resolve))
+        assertEquals(listOf(two), filterJournalAuthors(all, "陆川", resolve))
+        assertEquals(emptyList<JournalDto>(), filterJournalAuthors(all, "不存在", resolve))
+        assertEquals(all, filterJournalAuthors(all, " ", resolve))
+    }
+
     @Test fun namesComeFromCurrentUserOrAuthorizedCandidates() {
         val me = UserDto("me", displayName = "本人")
         val people = listOf(RecipientDto("member", displayName = "同事"))

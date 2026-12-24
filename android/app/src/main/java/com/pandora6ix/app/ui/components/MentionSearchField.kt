@@ -31,6 +31,7 @@ internal fun MentionSearchField(
     placeholder: String,
     modifier: Modifier = Modifier,
     clearOnClose: Boolean = true,
+    compactToolbar: Boolean = false,
     candidates: @Composable ColumnScope.(onSelect: () -> Unit) -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
@@ -47,18 +48,25 @@ internal fun MentionSearchField(
         Unit
     }
     Box(modifier.onSizeChanged { width = it.width }) {
-        PandoraTextField(
-            value,
-            { input -> onValueChange(input); open = mentionSearchKeyword(input) != null },
-            Modifier.fillMaxWidth(),
-            placeholder = { Text(placeholder) },
-            singleLine = true,
+        val update: (String) -> Unit = { input ->
+            onValueChange(input)
+            open = mentionSearchKeyword(input) != null
+        }
+        PandoraSearchField(
+            value, update, placeholder, Modifier.fillMaxWidth(),
+            outlined = !compactToolbar,
+            clearLabel = if (compactToolbar) "清除搜索" else null,
+            onFocusChange = { focused -> if (!focused && compactToolbar) open = false },
         )
         if (open && width > 0 && mentionSearchKeyword(value) != null) {
-            Popup(position, onDismissRequest = close, properties = PopupProperties(focusable = false)) {
+            // The IME (including the floating Chinese input toolbar) is outside this popup.
+            // A tap there must not invoke the explicit Done/selection action that hides the IME.
+            Popup(position,
+                onDismissRequest = if (compactToolbar) ({ open = false }) else close,
+                properties = PopupProperties(focusable = false, dismissOnClickOutside = !compactToolbar)) {
                 Column(
                     Modifier.width(with(density) { width.toDp() }).heightIn(max = 280.dp)
-                        .clip(PandoraShapes.medium).background(PandoraTheme.colors.primaryContainer)
+                        .clip(PandoraShapes.medium).background(if (compactToolbar) PandoraTheme.colors.elevatedSurface else PandoraTheme.colors.primaryContainer)
                         .border(1.dp, PandoraTheme.colors.border, PandoraShapes.medium)
                         .padding(vertical = PandoraSpacing.space4),
                 ) {

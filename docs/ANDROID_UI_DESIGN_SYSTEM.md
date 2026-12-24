@@ -196,6 +196,7 @@ IconButton：24dp图标、48dp触区；默认TextSecondary、选中Primary、危
 | TagChip | 原业务色/胶囊/Border1/0 | 横8纵4，LabelLarge；主标签前置并加“主” |
 | StatusChip | 语义Container/胶囊/0 | 横8纵4，Caption；文字/状态图标不能只用色块 |
 | TextField | Surface/12角/InputBorder1；focus2；error Error | 单行最小56dp，横16；BodyLarge；label BodyMedium；多行至少3行并可增长 |
+| SearchField | 统一搜索图标、Surface/InputBorder 或工具栏底线；focus2 | 单行标准40dp，BodyMedium；大字号可扩展；普通表单输入框保持56dp |
 
 行之间采用8dp间隔和独立1dp框，或0间隔+1dp Divider，**同类列表选择一种**；任务/日志各自独立框以满足已确认的清晰分界。不要在条目框下再叠加重分割线。点击整个条目有ripple与role；子级按钮独立操作且不串触发。加载、空态、失败重试、无权限、部分加载分别显示，不能用“暂无”掩盖错误。
 

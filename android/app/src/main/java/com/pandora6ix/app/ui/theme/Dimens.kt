@@ -44,6 +44,7 @@ object PandoraDimensions {
     val buttonHeight = 48.dp
     val compactButtonHeight = 40.dp
     val chipButtonHeight = 32.dp
+    val searchFieldHeight = 40.dp
     val textFieldMinHeight = 56.dp
     val navigationBarHeight = 80.dp
     val topBarMinHeight = 64.dp
