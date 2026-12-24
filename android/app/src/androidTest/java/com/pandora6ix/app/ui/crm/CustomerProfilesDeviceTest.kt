@@ -149,41 +149,69 @@ class CustomerProfilesDeviceTest {
     @Test fun unavailableCustomerDetailHasOpaqueBackgroundAndWorkingRetryAndBack() =
         checkUnavailablePage("unavailable-customer", "crm-detail-error.png")
 
-    @Test fun timelineHidesActivitiesAndOpensOriginalFollowup() {
-        val profile = CustomerProfile("customer-1", "测试客户", visibleFields = listOf("records:followups"))
-        val event = buildJsonObject {
+    @Test fun timelineShowsActivitiesAndFollowupHistoryIsSeparate() {
+        val profile = CustomerProfile("customer-1", "测试客户", visibleFields = listOf("records:followups", "records:activities"))
+        val followup = buildJsonObject {
             put("id", "F:followup-1")
             put("type", "FOLLOWUP")
             put("recordId", "followup-1")
             put("title", "确认服务时间")
         }
+        val activity = buildJsonObject {
+            put("id", "A:activity-1")
+            put("type", "ACTIVITY")
+            put("recordId", "activity-1")
+            put("title", "客户参访活动")
+        }
+        val section = mutableStateOf("timeline")
         var opened: Pair<String, String>? = null
+        var created: String? = null
         compose.setContent {
             PandoraTheme {
                 CustomerDetailContent(
-                    CustomerDetailUiState(profile, null, "timeline", CustomerRecordPage(listOf(event, buildJsonObject {
-                        put("type", "ACTIVITY")
-                        put("title", "不在时间轴显示的活动")
-                    })), false, 1),
-                    onBack = {}, onRetry = {}, onSection = {}, onPrevious = {}, onNext = {},
-                    onEvent = { type, id -> opened = type to id },
+                    CustomerDetailUiState(profile, null, section.value, CustomerRecordPage(
+                        if (section.value == "followups") listOf(followup) else listOf(followup, activity)), false, 1),
+                    onBack = {}, onRetry = {}, onSection = { section.value = it }, onPrevious = {}, onNext = {},
+                    onEvent = { type, id -> opened = type to id }, onCreateRecord = { created = it },
                 )
             }
         }
-        compose.onNodeWithText("刷新").assertDoesNotExist()
         compose.onNodeWithText("时间轴").assertIsDisplayed()
-        compose.onNodeWithText("客户资料").assertDoesNotExist()
+        compose.onNodeWithText("新增跟进").assertDoesNotExist()
+        compose.onNodeWithText("客户参访活动").performScrollTo().performClick()
+        compose.runOnIdle { assertEquals("ACTIVITY" to "activity-1", opened) }
+        compose.onNodeWithTag("customer-view-picker").performScrollTo().performClick()
         compose.onNodeWithText("订单记录").assertDoesNotExist()
-        compose.onNodeWithText("不在时间轴显示的活动").assertDoesNotExist()
-        compose.onNodeWithText("活动记录").assertDoesNotExist()
-        compose.onNodeWithText("筛选：", substring = true).assertDoesNotExist()
-        compose.onNodeWithText("全部").assertDoesNotExist()
-        compose.onNodeWithText("权益使用").assertDoesNotExist()
-        compose.onNodeWithText("订单").assertDoesNotExist()
+        compose.onNodeWithText("跟进历史").performClick()
+        compose.onNodeWithText("客户参访活动").assertDoesNotExist()
         compose.onNodeWithText("确认服务时间").performScrollTo().performClick()
-        compose.runOnIdle {
-            assertEquals("FOLLOWUP" to "followup-1", opened)
+        compose.runOnIdle { assertEquals("FOLLOWUP" to "followup-1", opened) }
+        compose.onNodeWithText("新增跟进").performScrollTo().performClick()
+        compose.runOnIdle { assertEquals("followups", created) }
+    }
+
+    @Test fun onlyAuthorizedRecordViewsAreOffered() {
+        val restricted = CustomerProfile("restricted", "受限客户", visibleFields = listOf("phone"))
+        assertEquals(listOf("timeline"), customerRecordViews(restricted, false).map { it.first })
+        assertEquals(listOf("timeline", "followups"), customerRecordViews(restricted, true).map { it.first })
+    }
+
+    @Test fun followupEditorUsesCompactMethodRowAndKeepsOtherInput() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val repository = CustomerRepository(ApiClient(SessionStore(instrumentation.context), "https://127.0.0.1:1/api/v1"))
+        var closed = false
+        compose.setContent {
+            PandoraTheme { CustomerRecordCreateDialog(repository, "demo", "followups", "Asia/Shanghai",
+                onClose = { closed = true }, onSaved = {}) }
         }
+        compose.onNodeWithText("新增跟进记录").assertIsDisplayed()
+        compose.onNodeWithText("电话").assertIsSelected()
+        compose.onNodeWithText("微信").performClick().assertIsSelected()
+        compose.onNodeWithText("其他").performScrollTo().performClick()
+        compose.onNodeWithText("具体跟进方式（必填）").assertExists()
+        compose.onNodeWithText("跟进内容（必填）").assertExists()
+        compose.onNodeWithText("取消").performClick()
+        compose.runOnIdle { assertTrue(closed) }
     }
 
     @Test fun orderDropdownUsesSingleTableAndOpensRowDetails() {
@@ -215,6 +243,8 @@ class CustomerProfilesDeviceTest {
         compose.onNodeWithText("订单详情").assertIsDisplayed()
         compose.onNodeWithText("预览商品").assertExists()
         compose.onNodeWithText("关闭").performClick()
+        compose.onNodeWithTag("customer-view-picker").performScrollTo().performTouchInput { swipeRight() }
+        compose.runOnIdle { assertEquals("followups", section.value) }
         compose.onNodeWithTag("customer-view-picker").performScrollTo().performTouchInput { swipeRight() }
         compose.runOnIdle { assertEquals("timeline", section.value) }
     }

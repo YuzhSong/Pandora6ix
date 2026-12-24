@@ -147,16 +147,18 @@ private fun CustomerDetails(repository: CustomerRepository, id: String, onBack: 
             error = (failure as? ApiException)?.friendlyMessage() ?: "加载客户资料失败，请重试"
         }
     }
-    val showOrderView = section == "orders" && profile?.details?.containsKey("mallRecords") == true
-    LaunchedEffect(repository, id, showOrderView, cursor, revision, allocating, profile != null) {
+    val activeSection = profile?.let { customerRecordViews(it, full).firstOrNull { view -> view.first == section }?.first } ?: "timeline"
+    LaunchedEffect(repository, id, activeSection, cursor, revision, allocating, profile != null) {
         records = null
         timelineError = null
-        if (allocating || profile == null || showOrderView) return@LaunchedEffect
+        if (allocating || profile == null || activeSection == "orders") return@LaunchedEffect
         try {
-            records = repository.timeline(id, "", cursor)
+            val type = if (activeSection == "followups") "FOLLOWUP" else ""
+            records = repository.timeline(id, type, cursor)
         } catch (cancelled: CancellationException) { throw cancelled }
         catch (failure: Exception) {
-            timelineError = (failure as? ApiException)?.friendlyMessage() ?: "加载时间轴失败，请重试"
+            timelineError = (failure as? ApiException)?.friendlyMessage()
+                ?: if (activeSection == "followups") "加载跟进历史失败，请重试" else "加载时间轴失败，请重试"
         }
     }
     LaunchedEffect(profile?.ownerExpiresAt) {
@@ -172,10 +174,10 @@ private fun CustomerDetails(repository: CustomerRepository, id: String, onBack: 
         return
     }
     CustomerDetailContent(
-        CustomerDetailUiState(profile,error,section,records,full,back.size+1,timelineError),
+        CustomerDetailUiState(profile,error,activeSection,records,full,back.size+1,timelineError),
         onBack,onRetry,
         onSection={ if (section != it) { cursor=null;back=emptyList();records=null;timelineError=null;section=it } },
-        onPrevious={cursor=back.last();back=back.dropLast(1)},
+        onPrevious={ if (back.isNotEmpty()) { cursor=back.last();back=back.dropLast(1) } },
         onNext={ records?.nextCursor?.let { next -> back=back+listOf(cursor);cursor=next } },
         onAllocate=if(canAssign && taskRepo!=null && profile!=null) ({allocating=true}) else null,
         onEvent = { type, recordId -> event = type to recordId },
@@ -217,25 +219,31 @@ internal fun CustomerDetailContent(state:CustomerDetailUiState,onBack:()->Unit,o
     }
 }
 
+internal fun customerRecordViews(profile: CustomerProfile, fullAccess: Boolean): List<Pair<String, String>> = buildList {
+    add("timeline" to "时间轴")
+    if (fullAccess || "records:followups" in profile.visibleFields) add("followups" to "跟进历史")
+    if (profile.details.containsKey("mallRecords")) add("orders" to "订单记录")
+}
+
 @Composable
 private fun CustomerViewPicker(
-    current: String, showOrders: Boolean, onSection: (String) -> Unit,
+    current: String, choices: List<Pair<String, String>>, onSection: (String) -> Unit,
 ) {
     val colors = PandoraTheme.colors
     var expanded by remember { mutableStateOf(false) }
     val currentOnSection by rememberUpdatedState(onSection)
-    val choices = if (showOrders) listOf("timeline" to "时间轴", "orders" to "订单记录")
-        else listOf("timeline" to "时间轴")
+    val canSwitch = choices.size > 1
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val anchorWidth = maxWidth
-        val swipe = if (showOrders) Modifier.pointerInput(current) {
+        val swipe = if (canSwitch) Modifier.pointerInput(current, choices) {
             var dx = 0f
             detectHorizontalDragGestures(
                 onDragStart = { dx = 0f },
                 onDragEnd = {
                     val threshold = 48.dp.toPx()
-                    if (dx < -threshold && current != "orders") currentOnSection("orders")
-                    if (dx > threshold && current == "orders") currentOnSection("timeline")
+                    val index = choices.indexOfFirst { it.first == current }
+                    if (dx < -threshold) choices.getOrNull(index + 1)?.let { currentOnSection(it.first) }
+                    if (dx > threshold) choices.getOrNull(index - 1)?.let { currentOnSection(it.first) }
                 }
             ) { change, distance -> change.consume(); dx += distance }
         } else Modifier
@@ -243,16 +251,16 @@ private fun CustomerViewPicker(
             Modifier.fillMaxWidth().then(swipe).testTag("customer-view-picker"),
             tone = PandoraPanelTone.White,
             contentPadding = PaddingValues(horizontal = PandoraSpacing.space12, vertical = PandoraSpacing.space4),
-            onClick = if (showOrders) ({ expanded = true }) else null
+            onClick = if (canSwitch) ({ expanded = true }) else null
         ) {
             Row(Modifier.fillMaxWidth().heightIn(min = PandoraDimensions.touchTarget),
                 verticalAlignment = Alignment.CenterVertically) {
-                Text(if (current == "orders") "订单记录" else "时间轴", Modifier.weight(1f),
+                Text(choices.firstOrNull { it.first == current }?.second ?: "时间轴", Modifier.weight(1f),
                     color = colors.textPrimary, style = PandoraTypography.titleSmall)
-                if (showOrders) Icon(Icons.Default.ArrowDropDown, "切换客户记录视图", tint = colors.primary)
+                if (canSwitch) Icon(Icons.Default.ArrowDropDown, "切换客户记录视图", tint = colors.primary)
             }
         }
-        if (showOrders) {
+        if (canSwitch) {
             PandoraDropdownMenu(expanded, { expanded = false }, modifier = Modifier.width(anchorWidth)) {
                 choices.forEach { (key, label) ->
                     DropdownMenuItem(text = { Text(label) }, modifier = Modifier.semantics { selected = key == current },
@@ -268,19 +276,18 @@ private fun CustomerViewPicker(
 private fun ColumnScope.CustomerDetailLoaded(state: CustomerDetailUiState, current: CustomerProfile,
     onSection: (String) -> Unit, onPrevious: () -> Unit, onNext: () -> Unit,
     onEvent: ((String, String) -> Unit)?, onCreateRecord: ((String) -> Unit)?, onRetry: () -> Unit) {
-    // An absent mallRecords field is different from an authorized but empty array.
-    val showOrders = current.details.containsKey("mallRecords")
-    val section = if (showOrders && state.section == "orders") "orders" else "timeline"
+    val choices = customerRecordViews(current, state.fullAccess)
+    val section = choices.firstOrNull { it.first == state.section }?.first ?: "timeline"
     val scroll = rememberLazyListState()
     LazyColumn(Modifier.weight(1f).testTag("customer-detail-list"), state = scroll,
         contentPadding = PaddingValues(PandoraSpacing.pageHorizontal),
         verticalArrangement = Arrangement.spacedBy(PandoraSpacing.space12)) {
         item(key = "identity") { CustomerProfileHeader(current) { CustomerProfileFields(current) } }
-        item(key = "sections") { CustomerViewPicker(section, showOrders, onSection) }
+        item(key = "sections") { CustomerViewPicker(section, choices, onSection) }
         item(key = section) {
             if (section == "orders") CustomerOrdersTable(current)
-            else CustomerTimelinePanel(state, onPrevious, onNext, onEvent, onRetry,
-                if (!state.fullAccess && "records:followups" in current.visibleFields) onCreateRecord else null)
+            else CustomerTimelinePanel(state, section == "followups", onPrevious, onNext, onEvent, onRetry,
+                if (section == "followups" && !state.fullAccess && "records:followups" in current.visibleFields) onCreateRecord else null)
         }
     }
 }
@@ -293,16 +300,18 @@ private fun JsonObject.displayValue(key: String): String? =
     (this[key] as? JsonPrimitive)?.contentOrNull?.trim()?.takeIf { it.isNotEmpty() }
 
 @Composable
-private fun CustomerTimelinePanel(state: CustomerDetailUiState, onPrevious: () -> Unit, onNext: () -> Unit,
+private fun CustomerTimelinePanel(state: CustomerDetailUiState, followupOnly: Boolean, onPrevious: () -> Unit, onNext: () -> Unit,
     onEvent: ((String, String) -> Unit)?, onRetry: () -> Unit, onCreateRecord: ((String) -> Unit)?) {
     val c = PandoraTheme.colors
     val page = state.records
-    val records = remember(page) { page?.items.orEmpty().filter { it.displayValue("type") != "ACTIVITY" } }
+    val records = remember(page, followupOnly) {
+        page?.items.orEmpty().filter { !followupOnly || it.displayValue("type") == "FOLLOWUP" }
+    }
     val failure = state.timelineError
     PandoraPanel(Modifier.fillMaxWidth(), tone = PandoraPanelTone.White) {
         Column(verticalArrangement = Arrangement.spacedBy(PandoraSpacing.space8)) {
-            if (onCreateRecord != null) {
-                PandoraPanelHeader("跟进历史") {
+            if (followupOnly && onCreateRecord != null) {
+                PandoraPanelHeader("跟进记录") {
                     PandoraButton("新增跟进", { onCreateRecord("followups") },
                         variant = PandoraButtonVariant.Text, size = PandoraButtonSize.Compact)
                 }
@@ -312,8 +321,8 @@ private fun CustomerTimelinePanel(state: CustomerDetailUiState, onPrevious: () -
                     Text(failure, color = c.textSecondary, style = PandoraTypography.bodyMedium)
                     PandoraButton("重试", onRetry, variant = PandoraButtonVariant.Text)
                 }
-                page == null -> Text("正在加载时间轴…", color = c.textSecondary, style = PandoraTypography.bodyMedium)
-                records.isEmpty() -> Text("本页暂无可显示的记录", color = c.textSecondary, style = PandoraTypography.bodyMedium)
+                page == null -> Text(if (followupOnly) "正在加载跟进历史…" else "正在加载时间轴…", color = c.textSecondary, style = PandoraTypography.bodyMedium)
+                records.isEmpty() -> Text(if (followupOnly) "暂无跟进记录" else "暂无时间轴记录", color = c.textSecondary, style = PandoraTypography.bodyMedium)
                 else -> Column {
                     records.forEachIndexed { index, record ->
                         CustomerTimelineEntry(record, index == 0, index == records.lastIndex, onEvent)

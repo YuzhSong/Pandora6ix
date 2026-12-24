@@ -2,13 +2,19 @@ package com.pandora6ix.app.ui.crm
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.selected
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -434,42 +440,78 @@ internal fun CustomerRecordCreateDialog(repository: CustomerRepository, customer
             } finally { busy = false }
         }
     }
-    Dialog(onDismissRequest = { if (!busy) onClose() }) {
-        PandoraPanel(Modifier.fillMaxWidth(), tone = PandoraPanelTone.White) {
-            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(PandoraSpacing.space16),
-                verticalArrangement = Arrangement.spacedBy(PandoraSpacing.space12)) {
-                Text(if (isFollowup) "新增跟进记录" else "新增活动记录", style = PandoraTypography.titleSmall)
-                Text("发生时间", style = PandoraTypography.labelLarge)
-                Column(verticalArrangement = Arrangement.spacedBy(PandoraSpacing.space8)) {
-                    CrmAction("日期：$occurredDate", { choosingDate = true }, Modifier.fillMaxWidth(), enabled = !busy)
-                    CrmAction("时间：$occurredTime", { choosingTime = true }, Modifier.fillMaxWidth(), enabled = !busy)
-                }
-                if (isFollowup) {
-                    Text("跟进方式", style = PandoraTypography.labelLarge)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(PandoraSpacing.space8),
-                        verticalArrangement = Arrangement.spacedBy(PandoraSpacing.space8)) {
-                        followupMethodOptions.forEach { (key, label) -> CrmChoice(label, method == key, { method = key }) }
+    val colors = PandoraTheme.colors
+    Dialog(onDismissRequest = { if (!busy) onClose() },
+        properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnBackPress = !busy, dismissOnClickOutside = !busy)) {
+        Box(Modifier.fillMaxSize().navigationBarsPadding().imePadding().padding(vertical = PandoraSpacing.space24), contentAlignment = Alignment.Center) {
+            PandoraOverlaySurface(Modifier.padding(horizontal = PandoraSpacing.space16)
+                .widthIn(max = PandoraDimensions.dialogMaxWidth).fillMaxWidth().fillMaxHeight(.82f)) {
+                Column(Modifier.fillMaxSize().padding(horizontal = PandoraSpacing.space16, vertical = PandoraSpacing.space12)) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(if (isFollowup) "新增跟进记录" else "新增活动记录",
+                            Modifier.weight(1f), style = PandoraTypography.titleMedium)
+                        PandoraIconButton(Icons.Default.Close, "关闭", onClick = onClose, enabled = !busy)
                     }
-                    if (method == "OTHER") PandoraTextField(methodDetail, { methodDetail = it }, Modifier.fillMaxWidth(),
-                        label = { Text("具体跟进方式（必填）") }, singleLine = true, enabled = !busy)
-                    PandoraTextField(content, { content = it }, Modifier.fillMaxWidth(), label = { Text("跟进内容（必填）") }, minLines = 2, enabled = !busy)
-                    PandoraTextField(feedback, { feedback = it }, Modifier.fillMaxWidth(), label = { Text("客户反馈（选填）") }, minLines = 2, enabled = !busy)
-                    PandoraTextField(outcome, { outcome = it }, Modifier.fillMaxWidth(), label = { Text("处理结果（选填）") }, minLines = 2, enabled = !busy)
-                } else {
-                    Text("活动类型", style = PandoraTypography.labelLarge)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(PandoraSpacing.space8),
-                        verticalArrangement = Arrangement.spacedBy(PandoraSpacing.space8)) {
-                        activityTypeOptions.forEach { (key, label) -> CrmChoice(label, activityType == key, { activityType = key }) }
+                    Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(PandoraSpacing.space12)) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(PandoraSpacing.space4)) {
+                            Text("记录时间", Modifier.weight(1f), style = PandoraTypography.labelLarge)
+                            TextButton(onClick = { choosingDate = true }, enabled = !busy,
+                                contentPadding = PaddingValues(horizontal = PandoraSpacing.space4)) {
+                                Text(occurredDate.toString(), style = PandoraTypography.bodyMedium, color = colors.primary)
+                            }
+                            TextButton(onClick = { choosingTime = true }, enabled = !busy,
+                                contentPadding = PaddingValues(horizontal = PandoraSpacing.space4)) {
+                                Text(occurredTime, style = PandoraTypography.bodyMedium, color = colors.primary)
+                            }
+                        }
+                        PandoraDivider()
+                        Text(if (isFollowup) "跟进方式" else "活动类型", style = PandoraTypography.labelLarge)
+                        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(PandoraSpacing.space4)) {
+                            val options = if (isFollowup) followupMethodOptions else activityTypeOptions
+                            options.forEach { (key, label) ->
+                                val checked = key == if (isFollowup) method else activityType
+                                Surface(onClick = { if (isFollowup) method = key else activityType = key },
+                                    enabled = !busy, shape = PandoraShapes.pill,
+                                    modifier = Modifier.heightIn(min = PandoraDimensions.chipButtonHeight)
+                                        .semantics { selected = checked },
+                                    color = if (checked) colors.primaryContainer else colors.surface,
+                                    border = if (checked) null else BorderStroke(1.dp, colors.border)) {
+                                    Box(Modifier.padding(horizontal = PandoraSpacing.space8, vertical = PandoraSpacing.space4),
+                                        contentAlignment = Alignment.Center) {
+                                        Text(label, style = PandoraTypography.caption, color = if (checked) colors.textPrimary else colors.textSecondary,
+                                            maxLines = 1, softWrap = false)
+                                    }
+                                }
+                            }
+                        }
+                        if (isFollowup) {
+                            if (method == "OTHER") PandoraTextField(methodDetail, { methodDetail = it }, Modifier.fillMaxWidth(),
+                                label = { Text("具体跟进方式（必填）") }, singleLine = true, enabled = !busy)
+                            Text("跟进内容（必填）", style = PandoraTypography.labelLarge)
+                            PandoraTextField(content, { content = it }, Modifier.fillMaxWidth(), placeholder = { Text("记录本次跟进的主要内容") },
+                                minLines = 4, enabled = !busy)
+                            Text("客户反馈（选填）", style = PandoraTypography.labelLarge)
+                            PandoraTextField(feedback, { feedback = it }, Modifier.fillMaxWidth(), placeholder = { Text("记录客户意见或需求") }, minLines = 2, enabled = !busy)
+                            Text("处理结果（选填）", style = PandoraTypography.labelLarge)
+                            PandoraTextField(outcome, { outcome = it }, Modifier.fillMaxWidth(), placeholder = { Text("记录本次处理结果") }, minLines = 2, enabled = !busy)
+                        } else {
+                            if (activityType == "OTHER") PandoraTextField(typeDetail, { typeDetail = it }, Modifier.fillMaxWidth(),
+                                label = { Text("具体活动方式（必填）") }, singleLine = true, enabled = !busy)
+                            PandoraTextField(title, { title = it }, Modifier.fillMaxWidth(), label = { Text("活动名称（必填）") }, singleLine = true, enabled = !busy)
+                            PandoraTextField(note, { note = it }, Modifier.fillMaxWidth(), label = { Text("活动说明（选填）") }, minLines = 4, enabled = !busy)
+                        }
                     }
-                    if (activityType == "OTHER") PandoraTextField(typeDetail, { typeDetail = it }, Modifier.fillMaxWidth(),
-                        label = { Text("具体活动方式（必填）") }, singleLine = true, enabled = !busy)
-                    PandoraTextField(title, { title = it }, Modifier.fillMaxWidth(), label = { Text("活动名称（必填）") }, singleLine = true, enabled = !busy)
-                    PandoraTextField(note, { note = it }, Modifier.fillMaxWidth(), label = { Text("活动说明（选填）") }, minLines = 2, enabled = !busy)
-                }
-                error?.let { Text(it, color = PandoraTheme.colors.error, style = PandoraTypography.bodyMedium) }
-                Row(horizontalArrangement = Arrangement.spacedBy(PandoraSpacing.space8)) {
-                    CrmAction("取消", onClose, Modifier.weight(1f), enabled = !busy)
-                    CrmAction(if (busy) "正在保存…" else "保存记录", { save() }, Modifier.weight(1f), primary = true, enabled = !busy)
+                    error?.let { Text(it, color = colors.error, style = PandoraTypography.bodyMedium,
+                        modifier = Modifier.padding(top = PandoraSpacing.space8)) }
+                    Row(Modifier.fillMaxWidth().padding(top = PandoraSpacing.space12),
+                        horizontalArrangement = Arrangement.spacedBy(PandoraSpacing.space12)) {
+                        PandoraButton("取消", onClose, Modifier.weight(1f), variant = PandoraButtonVariant.Secondary, enabled = !busy)
+                        PandoraButton("保存记录", { save() }, Modifier.weight(1f), enabled = !busy,
+                            loading = busy, loadingText = "保存中…")
+                    }
                 }
             }
         }
