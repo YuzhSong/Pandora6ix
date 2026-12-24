@@ -51,3 +51,12 @@ The mobile follow-up editor SHALL use the existing journal editor surface and th
 - **AND** selecting Other reveals the required custom method field
 - **AND** saving preserves the existing follow-up API and validation
 - **AND** the keyboard and navigation insets do not obscure the action footer.
+
+### Requirement: Search preserves the input method
+
+The customer directory SHALL keep the input method active while the user types or selects a Chinese input method with the mention suggestions open. Dismissing suggestions due to focus change SHALL NOT implicitly submit the search or hide the keyboard; selecting a customer or pressing Done may explicitly close the keyboard.
+
+#### Scenario: Chinese input with mention suggestions
+
+- **WHEN** the user enters @ and starts Chinese input or taps the input-method toolbar
+- **THEN** the suggestion overlay does not treat an input-method tap as completion, and the search remains editable.

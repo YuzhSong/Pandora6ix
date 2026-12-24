@@ -17,6 +17,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -62,7 +63,7 @@ internal fun MentionSearchField(
         if (compactToolbar) {
             val colors = PandoraTheme.colors
             TextField(
-                value, update, Modifier.fillMaxWidth(), singleLine = true,
+                value, update, Modifier.fillMaxWidth().onFocusChanged { if (!it.hasFocus) open = false }, singleLine = true,
                 placeholder = { Text(placeholder, style = PandoraTypography.bodyMedium) },
                 textStyle = PandoraTypography.bodyMedium,
                 leadingIcon = { Icon(Icons.Default.Search, null, tint = colors.textSecondary) },
@@ -81,7 +82,11 @@ internal fun MentionSearchField(
                 placeholder = { Text(placeholder) }, singleLine = true)
         }
         if (open && width > 0 && mentionSearchKeyword(value) != null) {
-            Popup(position, onDismissRequest = close, properties = PopupProperties(focusable = false)) {
+            // The IME (including the floating Chinese input toolbar) is outside this popup.
+            // A tap there must not invoke the explicit Done/selection action that hides the IME.
+            Popup(position,
+                onDismissRequest = if (compactToolbar) ({ open = false }) else close,
+                properties = PopupProperties(focusable = false, dismissOnClickOutside = !compactToolbar)) {
                 Column(
                     Modifier.width(with(density) { width.toDp() }).heightIn(max = 280.dp)
                         .clip(PandoraShapes.medium).background(if (compactToolbar) PandoraTheme.colors.elevatedSurface else PandoraTheme.colors.primaryContainer)
