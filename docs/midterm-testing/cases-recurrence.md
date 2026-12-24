@@ -1,5 +1,7 @@
 # 重复日期方法用例（首批，待人工逐条复核）
 
+> **中期工作稿 · `6b8b482`** · 保留当时的待办、用例及判断。现行测试入口见[测试指南](../testing/README.md)。
+
 需求依据：`openspec/changes/recurring-task-schedules/specs/recurring-task-schedules/spec.md` 的 Bounded deterministic recurrence；方法 `com.pandora6ix.backend.domain.task.RecurrenceDates.generate`。输入均为无时区 LocalDate；以下不是整个业务清单。
 
 | 编号 | 类别 | 前置条件 | 输入 | 预期 | 测试位置 |

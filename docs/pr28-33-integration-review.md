@@ -1,5 +1,7 @@
 # PR 28, 30, 31, 32 and 33 integration review
 
+> **历史集成评审** · 结论限于标题所列 PR。后续变更见[实现对照](openspec/changes.md)。
+
 ## Confirmed decisions
 
 - Backfilled journals can be edited/deleted on their submission date in the enterprise timezone; the three-date creation window remains.

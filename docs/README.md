@@ -1,48 +1,33 @@
-# Pandora 文档索引
+# Pandora 文档
 
-- [当前 Web CRM 客户服务设计](CRM_SERVICE_WORKSPACE.md)：当前模式的客户跟进、业务时间轴、授权与页面方案；dev2 为废弃历史版本。
+从[本地启动](../README.md#快速开始)开始，先建立测试企业，再按角色阅读对应流程。默认环境使用同一套企业身份、业务接口和 H2 数据库。标有历史版本的资料用于追溯当时的决策和测试。
 
-## 非功能需求与测试资料
+## 开发与维护
 
-- [非功能需求与测试记录](NON_FUNCTIONAL_REQUIREMENTS.md)：全部非功能需求、测试结果与待测边界。
-- [性能基线与汇报提纲](testing/performance-2026-12-05/report.md)：不同任务规模的实测数据。
-- [高优先级测试证据](testing/nfr-2026-12-05/README.md)：权限、并发、弱网、恢复与稳定性结果。
-- [历史中期测试记录](midterm-testing/baseline.md)：尚未完成的历史测试，不代表当前验收通过。
-- [测试资料整理说明](testing/TEST_MATERIALS.md)：文件位置、历史修改恢复及基线说明。
-
-
-2026-10-09：每个主题目录仅保留下表指定的最新主文档，文件名沿用组长确认命名。本次在 backend-syz 同步 dev 后整理，提交 PR 到 dev。
-
-| 文件夹 | 最新主文档 |
+| 需要了解 | 入口 |
 |---|---|
-| docs/api | [Pandora_接口设计_20261009_V0.1.md](api/Pandora_接口设计_20261009_V0.1.md) |
-| docs/architecture | [Pandora_技术架构设计_20261009_V0.2.md](architecture/Pandora_技术架构设计_20261009_V0.2.md) |
-| docs/database | [Pandora_数据库设计_20261009_V0.2.md](database/Pandora_数据库设计_20261009_V0.2.md) |
-| docs/requirements | [Pandora_产品需求与设计文档_20261009确认修订版_V1.3.md](requirements/Pandora_产品需求与设计文档_20261009确认修订版_V1.3.md) |
-| docs/testing | [Pandora_V1.3文档验证_20261009.md](testing/Pandora_V1.3文档验证_20261009.md) |
-| docs/meetings | 当前没有会议文档 |
+| 产品、角色与业务 | [现行功能及需求增补](requirements/README.md) · [正式需求 V1.3](requirements/Pandora_产品需求与设计文档_20261009确认修订版_V1.3.md) |
+| 三端协作和部署 | [技术架构与运行配置](architecture/README.md) · [推送配置](JPush服务器配置指引.md) · [运维手册](../deploy/README.md) |
+| API | [初始化及调用示例](api/README.md) · [按模块查端点](api/endpoints.md) · [请求字段](api/requests.md) · [OpenAPI](../backend/openapi.json) |
+| 持久化 | [数据库关系图与迁移](database/README.md) · [表、字段、主外键与唯一约束](database/tables.md) |
+| 界面 | [Web 管理端](WEB_UI_DESIGN_SYSTEM.md) · [Android 客户端](ANDROID_UI_DESIGN_SYSTEM.md) · [组织管理实图](images/web-organization.png) |
+| 测试 | [命令、结果与限制](testing/README.md) · [功能检查清单](AI_TEST_CHECKLIST.md) · [资料目录](testing/TEST_MATERIALS.md) |
+| 协作 | [OpenSpec 工作流与规格差异](openspec/README.md) · [变更与实现对照](openspec/changes.md) · [分支及提交](../AGENTS.md) |
 
-## 阅读顺序与边界
+## 测试证据
 
-先读完整需求第二章，再评审架构、数据库及接口。需求主文档已包含[附录A：确认修订说明](requirements/Pandora_产品需求与设计文档_20261009确认修订版_V1.3.md#revision-notes)和[附录B：交互与验收设计](requirements/Pandora_产品需求与设计文档_20261009确认修订版_V1.3.md#interaction-acceptance)，不再维护重复的独立文件。
+- [非功能指标与覆盖](NON_FUNCTIONAL_REQUIREMENTS.md)对应 2026-12-05 的基线。[性能报告](testing/performance-2026-12-05/report.md)附[原始样本](testing/performance-2026-12-05/results.json)。
+- [权限、并发、故障与恢复](testing/nfr-2026-12-05/README.md)附 [HTTP 记录](testing/nfr-2026-12-05/http-results.json)、[日报重试复现](testing/nfr-2026-12-05/journal-retry-finding.json)和[测试套件汇总](testing/nfr-2026-12-05/suite-summary.json)。
+- 中期测试工作稿保留[基线](midterm-testing/baseline.md)、[功能清单](midterm-testing/core-inventory.md)、[人员规则](midterm-testing/personnel-rules.md)、[后端人员用例](midterm-testing/cases-backend-personnel.md)、[Web 人员用例](midterm-testing/cases-web-personnel.md)、[重复日期用例](midterm-testing/cases-recurrence.md)与[问题记录](midterm-testing/defects.md)。
 
-这是一版需求与设计基线，不是上线结果：Android有低保真原型、Web有基础工程、Backend有健康检查；业务API、数据库迁移及V1.3全部功能尚未实施。MySQL仍为候选。验收Planned与消息审核Reserved保持原状态，Q-01～09不得自行补齐。
+## 历史设计与评审
 
-## 历史与协作
+| 范围 | 资料及用途 |
+|---|---|
+| 2026 年 10 月设计 | [API 0.1](api/Pandora_接口设计_20261009_V0.1.md) · [架构 0.2](architecture/Pandora_技术架构设计_20261009_V0.2.md) · [数据库 0.2](database/Pandora_数据库设计_20261009_V0.2.md) · [V1.3 文档验证](testing/Pandora_V1.3文档验证_20261009.md) |
+| 接口联调 | [后端缺口清单](reviews/Pandora_后端接口实现核对与缺口清单_20261013.md) · [PR 28–33 集成评审](pr28-33-integration-review.md) |
+| CRM | [dev2 独立演示环境](CRM_V0.1.md) · [早期客户服务工作区](CRM_SERVICE_WORKSPACE.md)。现行分配与订单口径见[需求增补](requirements/README.md#客户服务与会员) |
+| Android 设计 | [汇总面板设计背景](PRODUCT.md) · [静态审计](UI_AUDIT_REPORT.md) · [改造路线](UI_REFACTOR_ROADMAP.md) · [阶段验证](UI_REFACTOR_ACCEPTANCE_REPORT.md) |
+| 素材与工具 | [UI 审计数据和 CSV](ui-audit-data/) · [静态盘点脚本](tools/android_ui_inventory.py) · [插画裁切脚本](tools/crop_cartoon_assets.py)。脚本会写入产物，复查历史数据时使用对应版本的独立工作树 |
 
-2026-10-13 实现核对记录：[后端接口实现核对与缺口清单](reviews/Pandora_后端接口实现核对与缺口清单_20261013.md)，包含 PR #8/#9 的审查基线、7nfc Web 阻塞清单、需求关联和真实 Spring 探测结果。
-
-- 本次移除10份旧版/重复Markdown；原件与旧草案可从Git基线 `ab32ced` 或更早提交恢复，不在当前目录另建备份副本。
-- 最新5份主文档与本索引共6份Markdown；目录及.gitkeep不删除，既有OpenSpec历史记录不改写。
-- 整理记录：[consolidate-latest-design-documents](../openspec/changes/archive/2026-10-27-consolidate-latest-design-documents/proposal.md)；业务确认依据：[reconcile-confirmed-requirements-1009](../openspec/changes/archive/2026-10-27-reconcile-confirmed-requirements-1009/proposal.md)。
-- 后续业务实现另建OpenSpec并评审。PR由非作者审核；合并并验证后才归档，本次不自动合并dev/main。
-
-## Android UI 审计与规范（2026-10-31）
-
-- [全量审计报告](UI_AUDIT_REPORT.md)：当前代码证据、静态数量与验证边界。
-- [Android UI Design System](ANDROID_UI_DESIGN_SYSTEM.md)：后续UI开发的颜色、排版、间距、栅格及组件契约。
-- [UI统一化改造路线](UI_REFACTOR_ROADMAP.md)：P0/P1/P2顺序与验收矩阵；2026-11-03 已按 P0–P3 实施。
-- [UI统一化改造验收报告](UI_REFACTOR_ACCEPTANCE_REPORT.md)：阶段提交、前后统计、截图验证与人工验收清单。
-- [静态数据](ui-audit-data/summary.json)，重建命令：`python docs/tools/android_ui_inventory.py`。
-
-本节是现有业务基线之上的视觉规范；不据此新增业务或改变权限。上文2026-10-09工程状态是历史记录，不代表当前实现状态。
+[会议目录](meetings/)尚无纪要。十月整合前的文档可通过 `git ls-tree -r ab32ced docs` 追溯。保留正式需求的[确认修订说明](requirements/Pandora_产品需求与设计文档_20261009确认修订版_V1.3.md#revision-notes)与[交互设计](requirements/Pandora_产品需求与设计文档_20261009确认修订版_V1.3.md#interaction-acceptance)。

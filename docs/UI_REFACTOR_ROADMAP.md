@@ -1,5 +1,7 @@
 # Pandora Android UI 统一化改造路线
 
+> **历史设计资料** · 保留当时的术语、截图范围和统计。开发时使用[现行 Android 界面规范](ANDROID_UI_DESIGN_SYSTEM.md)。
+
 2026-10-31 制定，2026-11-03 更新实施状态。适用 [审计基线](UI_AUDIT_REPORT.md) 和 [Design System 1.1](ANDROID_UI_DESIGN_SYSTEM.md)。下表 12 批已在 OpenSpec `unify-android-ui-design-system` 中按 P0→P3 四个本地提交完成实施，验证范围与未执行项见 [验收报告](UI_REFACTOR_ACCEPTANCE_REPORT.md)；“已实施”不等于已完成人工验收。
 
 ## 1. 顺序、范围与退出条件

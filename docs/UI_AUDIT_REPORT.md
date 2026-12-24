@@ -1,5 +1,7 @@
 # Pandora Android UI 全量审计报告
 
+> **历史设计资料** · 保留当时的术语、截图范围和统计。开发时使用[现行 Android 界面规范](ANDROID_UI_DESIGN_SYSTEM.md)。
+
 审计日期：2026-10-31。基线：`backend-syz` / `8123047`。本报告第 1–8 节记录改造前现状；目标规则见 [Design System](ANDROID_UI_DESIGN_SYSTEM.md)，实施顺序见 [路线](UI_REFACTOR_ROADMAP.md)。2026-11-03 统一化改造完成后的复测见第 9 节与 [验收报告](UI_REFACTOR_ACCEPTANCE_REPORT.md)；`ui-audit-data/` 已按改造后代码重新生成。
 
 ## 1. 范围、证据与统计口径

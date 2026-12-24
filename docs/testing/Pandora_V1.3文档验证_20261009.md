@@ -1,6 +1,8 @@
 # Pandora V1.3文档验证记录
 
-历史验证日期2026-10-09；当时分支LoFi；原文档基线OpenSpec change：[reconcile-confirmed-requirements-1009](../../openspec/changes/reconcile-confirmed-requirements-1009/proposal.md)。
+> **历史文档检查** · 文件数量与通过结论只适用于当时的版本。当前资料见[测试指南](README.md)。
+
+历史验证日期2026-10-09；当时分支LoFi；原文档基线OpenSpec change：[reconcile-confirmed-requirements-1009](../../openspec/changes/archive/2026-10-27-reconcile-confirmed-requirements-1009/proposal.md)。
 
 第1～5节记录V1.3文档整合前的历史验证，文件数、原件保留、分支及未提交状态仅描述当时，不代表本次整理后的工作区。当前整理验证见第6节。
 

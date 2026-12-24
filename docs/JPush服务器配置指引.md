@@ -1,6 +1,6 @@
 # JPush 服务器配置指引
 
-本指南说明 Pandora 的推送配置与验收。AppKey 从极光控制台读取，Master Secret 仅由服务器管理员在受控终端配置。原 Word 文件含真实凭据及控制台截图，已从本次待合并提交移除；其中的旧 Master Secret 必须在极光控制台轮换。
+AppKey 从极光控制台读取，Master Secret 仅由服务器管理员在受控终端配置。曾随旧配置文件分发的 Master Secret 须在控制台轮换。不要复用历史截图或文档中的凭据。
 
 ## 服务端配置
 

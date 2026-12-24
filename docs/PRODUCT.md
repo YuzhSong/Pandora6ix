@@ -1,5 +1,7 @@
 # Product
 
+> **历史设计资料** · 保留当时的术语、截图范围和统计。开发时使用[现行 Android 界面规范](ANDROID_UI_DESIGN_SYSTEM.md)。
+
 ## Register
 
 product

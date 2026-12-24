@@ -1,5 +1,7 @@
 # 后端员工接口用例（首批增补，待人工逐条复核）
 
+> **中期工作稿 · `6b8b482`** · 保留当时的待办、用例及判断。现行测试入口见[测试指南](../testing/README.md)。
+
 需求依据：`openspec/specs/backend-identity-directory/spec.md` 中 Personnel profile and account maintenance；`openspec/changes/fix-web-personnel-validation/specs/backend-identity-directory/spec.md` 中企业内唯一。测试通过 MockMvc 请求，数据为各测试独立合成企业，代码位置 `BusinessApiIntegrationTests`。以下是增补，不代表全部方法、API 和业务已覆盖。
 
 | 编号 | 方法/接口 | 类别 | 前置条件 | 输入 | 预期 | 测试方法 |
