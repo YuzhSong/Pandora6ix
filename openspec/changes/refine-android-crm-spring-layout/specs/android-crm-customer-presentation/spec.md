@@ -60,3 +60,10 @@ The customer directory SHALL keep the input method active while the user types o
 
 - **WHEN** the user enters @ and starts Chinese input or taps the input-method toolbar
 - **THEN** the suggestion overlay does not treat an input-method tap as completion, and the search remains editable.
+
+### Requirement: Compact customer form choices
+Android SHALL render the new-customer type, source and membership selections using the shared themed pill component, keeping the existing selection values, conditional fields, validation and save behavior.
+
+#### Scenario: Select customer attributes
+- **WHEN** a user creates a customer and changes type, source or membership
+- **THEN** the active option is highlighted as a pill and the appropriate existing fields and validation remain unchanged

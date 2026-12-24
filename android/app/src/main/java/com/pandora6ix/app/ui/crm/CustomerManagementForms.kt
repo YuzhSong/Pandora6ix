@@ -282,11 +282,11 @@ internal fun CustomerCreateScreen(repository:CustomerRepository,onBack:()->Unit,
                     PandoraTextField(name,{name=it},Modifier.fillMaxWidth(),label={Text("客户名称")},enabled=!busy)
                     Text("客户类型",style=PandoraTypography.labelLarge)
                     FlowRow(horizontalArrangement=Arrangement.spacedBy(PandoraSpacing.space8)) {
-                        listOf("PERSONAL" to "个人","ENTERPRISE" to "企业").forEach { (key,label)->CrmChoice(label,type==key,{if(!busy)type=key}) }
+                        listOf("PERSONAL" to "个人","ENTERPRISE" to "企业").forEach { (key,label)->PandoraChoiceChip(label,type==key,{if(!busy)type=key},enabled=!busy) }
                     }
                     Text("来源",style=PandoraTypography.labelLarge)
                     FlowRow(horizontalArrangement=Arrangement.spacedBy(PandoraSpacing.space8)) {
-                        listOf("OFFLINE" to "线下","MALL" to "商城","TICKETING" to "票务","OTHER" to "其他").forEach { (key,label)->CrmChoice(label,source==key,{if(!busy)source=key}) }
+                        listOf("OFFLINE" to "线下","MALL" to "商城","TICKETING" to "票务","OTHER" to "其他").forEach { (key,label)->PandoraChoiceChip(label,source==key,{if(!busy)source=key},enabled=!busy) }
                     }
                     if(source=="OTHER") PandoraTextField(sourceDetail,{sourceDetail=it;error=null},Modifier.fillMaxWidth(),
                         label={Text("具体来源（必填）")},singleLine=true,enabled=!busy,isError=submitted && sourceDetail.isBlank())
@@ -321,12 +321,12 @@ private fun CustomerProfileInputs(values:MutableMap<String,String>,memberExtras:
             Text("是否为会员",style=PandoraTypography.labelLarge)
             FlowRow(horizontalArrangement=Arrangement.spacedBy(PandoraSpacing.space8)) {
                 listOf(false to "否",true to "是").forEach { (member,label) ->
-                    CrmChoice(label,(values["isMember"]=="true")==member,{
+                    PandoraChoiceChip(label,(values["isMember"]=="true")==member,{
                         if(!busy) {
                             values["isMember"]=member.toString()
                             if(!member) { values.remove("membershipNumber");values.remove("membershipExpiresOn");choosingDate=false }
                         }
-                    })
+                    },enabled=!busy)
                 }
             }
 

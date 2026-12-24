@@ -25,7 +25,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
 import com.pandora6ix.app.data.CustomerSummary
 import com.pandora6ix.app.data.CustomerProfile
 import com.pandora6ix.app.ui.components.*
@@ -73,32 +72,6 @@ internal fun CrmAction(
 @Composable
 fun LinkedCustomerButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     CrmAction("查看关联客户", onClick, modifier.fillMaxWidth(), Icons.Default.ContactPage)
-}
-
-@Composable
-internal fun CrmChoice(
-    label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, compact: Boolean = false,
-    labelStyle: TextStyle = PandoraTypography.labelLarge,
-) {
-    val c = PandoraTheme.colors
-    Surface(
-        modifier = modifier.defaultMinSize(minHeight = PandoraDimensions.touchTarget)
-            .selectable(selected, role = Role.Tab, onClick = onClick),
-        color = if (selected) c.primaryContainer else c.panelSurface,
-        contentColor = if (selected) c.textPrimary else c.textSecondary,
-        shape = PandoraShapes.medium,
-        border = if (selected && LocalAppTheme.current.art == null) BorderStroke(PandoraDimensions.focusWidth, c.primary)
-            else BorderStroke(if (LocalAppTheme.current.art != null) PandoraDimensions.focusWidth else PandoraDimensions.borderWidth,
-                if (LocalAppTheme.current.art != null) c.cardBorder else c.inputBorder),
-    ) {
-        val padding = if (compact) PaddingValues(horizontal = PandoraSpacing.space8, vertical = PandoraSpacing.space4)
-            else PaddingValues(PandoraSpacing.space12)
-        Row(Modifier.padding(padding),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(PandoraSpacing.space8)) {
-            if (selected && !compact) Icon(Icons.Default.Check, null, Modifier.size(PandoraDimensions.iconSmall), tint = c.primary)
-            Text(label, style = labelStyle)
-        }
-    }
 }
 
 @Composable
