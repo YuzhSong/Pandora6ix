@@ -47,7 +47,6 @@ The history page SHALL use the current theme, shared selection controls, respons
 - **WHEN** an administrator opens details and closes them with Escape
 - **THEN** focus returns to the invoking control and the background remains scroll-locked while the dialog is open
 
-
 ### Requirement: Display real historical versions and captured names
 The Web SHALL display real non-null snapshot versions returned by the backend, including valid version zero, and SHALL label missing historical versions as unrecorded rather than manufacture a version. History navigation SHALL use the server-provided same-enterprise, same-object successful history; failed operations SHALL NOT become committed versions. Captured historical organization/person names SHALL take precedence over current directory names. Uncaptured legacy organization or supervisor names SHALL be labelled as historically unrecorded rather than substituted from mutable directory data; other current-reference formatting SHALL NOT rewrite the snapshot.
 
@@ -58,3 +57,11 @@ The Web SHALL display real non-null snapshot versions returned by the backend, i
 #### Scenario: Organization was renamed after an operation
 - **WHEN** a snapshot includes the organization name captured during that operation
 - **THEN** the dialog preserves that name even if the current directory name differs
+
+### Requirement: Display the total log page count
+
+The Web log footer SHALL show the current page and total pages based on the filtered result total and the requested page size.
+
+#### Scenario: Apply or clear a filter
+- **WHEN** the user applies or clears a log filter
+- **THEN** the page index resets and the total page count reflects the matching records.

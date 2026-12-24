@@ -200,3 +200,97 @@ The personnel editor SHALL retain validation and actionable failures without per
 #### Scenario: New or reset account
 - **WHEN** the administrator has successfully created or reset an employee account
 - **THEN** bulk handoff becomes available for the account through fresh authorized server reads and copy/download continue working without persisting plaintext passwords in the browser
+
+### Requirement: Validate personnel entry in the Web directory
+
+Web personnel entry SHALL accept names made entirely of Han characters or entirely of English letters. Creation and name changes SHALL reject mixed scripts, whitespace, digits and symbols. Creation, profile changes and bulk preview SHALL reject identity and phone numbers already assigned to another person. Bulk preview SHALL also reject duplicates within the batch.
+
+#### Scenario: Invalid single or bulk input
+- **WHEN** an administrator enters a name with symbols or submits a duplicate identity number
+- **THEN** the Web interface explains the invalid field before writing personnel data.
+
+### Requirement: Display the current business role
+
+The Web directory SHALL suppress the ordinary employee label when a person has a business leadership role. Personnel search and role filters SHALL use the displayed roles. Assigned permissions SHALL remain intact.
+
+#### Scenario: Employee becomes a team lead
+- **WHEN** a person holds both the employee and team lead roles
+- **THEN** the Web personnel views show the team lead label and the employee filter excludes that person.
+
+### Requirement: Directory personnel table order
+
+The Web personnel tables in People and Roles and Organization Management SHALL sort the complete filtered member set by highest configured business role descending, then by display name in Chinese pinyin order ascending, then by personnel ID for equal names. The business order SHALL be FOUNDER, DEPARTMENT_MANAGER, TEAM_LEAD and EMPLOYEE, followed by personnel without a configured business role. Pagination SHALL operate on the sorted result.
+
+#### Scenario: Select a department in either management page
+
+- **WHEN** an administrator selects a department in People and Roles or Organization Management
+- **THEN** the visible member table orders higher business roles first and members of the same business level by their display names in Chinese pinyin order
+
+#### Scenario: A member holds multiple roles
+
+- **WHEN** a member holds ADMIN and one or more business roles
+- **THEN** the member is ordered by their highest business role and their display name within that level
+
+#### Scenario: Sort before paginating
+
+- **WHEN** a filtered member table spans multiple pages and a higher-ranked member occurs late in the incoming data
+- **THEN** the higher-ranked member appears on the first page according to the complete sorted member set, with equal names consistently ordered by personnel ID
+
+### Requirement: Show occupied leadership positions
+
+Personnel creation, bulk preview and position changes SHALL explain when the requested leadership position already has an in-service holder.
+
+#### Scenario: A team already has a lead
+- **WHEN** an administrator attempts to make another person team lead in that team
+- **THEN** the Web interface explains that the position is occupied and points to the manager replacement workflow.
+
+#### Scenario: New employee in a department without a manager
+- **WHEN** an administrator selects a department with a vacant manager position and leaves the role at its default
+- **THEN** the role defaults to department manager.
+
+### Requirement: Enforce direct organizational membership by position
+
+New assignments SHALL place ordinary employees in concrete teams and department-direct personnel SHALL hold the department manager position. Existing legacy assignments SHALL remain available for correction.
+
+#### Scenario: A department manager hands over a position
+- **WHEN** a department manager is replaced and becomes an employee
+- **THEN** the former manager is assigned to a team as part of the same operation.
+
+### Requirement: Derive the direct supervisor from the organization
+
+The Web directory SHALL derive the direct supervisor from the target organizational hierarchy on creation and transfer. It SHALL choose the nearest eligible active leader at a higher rank. Founders and administrators SHALL have no automatically assigned supervisor.
+
+#### Scenario: Staff transfer to a different team
+- **WHEN** an administrator changes an employee's team
+- **THEN** the saved supervisor is the active lead of the new team, or the nearest eligible leader above it.
+
+#### Scenario: Manager leaves after replacement
+- **WHEN** an administrator hands over a leadership role before departure
+- **THEN** direct reports point to the successor.
+
+### Requirement: Confirm assignments after Web personnel creation
+
+The Web directory SHALL confirm the login name, organization, direct supervisor and roles returned by the server before reporting successful creation.
+
+#### Scenario: Server returns a different organization
+
+- **WHEN** a personnel creation response differs from the submitted assignment
+- **THEN** the interface SHALL report an unconfirmed save and require a refresh before another personnel submission.
+
+### Requirement: Locate bulk personnel validation errors
+
+Bulk entry SHALL reserve a login name only after a row passes validation. CSV import errors tied to a record SHALL identify its original starting line.
+
+#### Scenario: Invalid rows and blank lines
+
+- **WHEN** an invalid row uses the same login name as a later valid row or a CSV record follows a blank line
+- **THEN** the invalid row SHALL leave the login name available and the CSV error SHALL identify the line in the original file.
+
+### Requirement: Distinguish organizations in personnel forms
+
+The create and edit personnel forms SHALL identify organizations by their full organization paths.
+
+#### Scenario: Teams share a name across departments
+
+- **WHEN** the organization selector offers teams with identical names from different departments
+- **THEN** each option SHALL show its parent path.
