@@ -1,6 +1,6 @@
 # Web 人员字段用例（首批，待人工逐条复核）
 
-> **中期工作稿 · `6b8b482`** · 保留当时的待办、用例及判断。现行测试入口见[测试指南](../testing/README.md)。
+> **中期工作稿 · `6b8b482`** · 保留当时的待办、用例及判断。现行测试入口见[系统测试报告](../testing/README.md)。
 
 来源：`openspec/changes/fix-web-personnel-validation/specs/organization-directory/spec.md`、`openspec/specs/backend-identity-directory/spec.md`。被测方法位于 `web/src/data/personnelProfile.ts`；本表为方法级，不能证明页面交互或服务端校验。各例无其他前置条件；证件与电话号码均为合成数据，按现有格式契约而非真实性判定。
 

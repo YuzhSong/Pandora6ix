@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1004" height="346" viewBox="0 0 502 173" role="img"><title>Android 业务入口</title><g font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif">
+<rect x="0" y="0" width="502" height="48" rx="9" fill="#F6F8FC"/>
+<rect x="0" y="59" width="502" height="113" rx="9" fill="#F6F8FC"/>
+<polyline points="251.00,105.00 251.00,114.00 53.00,114.00 53.00,124.00" fill="none" stroke="#53718b" />
+<polygon points="53.00,124.00 50.00,118.00 56.00,118.00" fill="#53718b"/>
+<polyline points="251.00,105.00 251.00,114.00 152.00,114.00 152.00,124.00" fill="none" stroke="#53718b" />
+<polygon points="152.00,124.00 149.00,118.00 155.00,118.00" fill="#53718b"/>
+<polyline points="251.00,105.00 251.00,124.00" fill="none" stroke="#53718b" />
+<polygon points="251.00,124.00 248.00,118.00 254.00,118.00" fill="#53718b"/>
+<polyline points="251.00,105.00 251.00,114.00 350.00,114.00 350.00,124.00" fill="none" stroke="#53718b" />
+<polygon points="350.00,124.00 347.00,118.00 353.00,118.00" fill="#53718b"/>
+<polyline points="251.00,105.00 251.00,114.00 449.00,114.00 449.00,124.00" fill="none" stroke="#53718b" />
+<polygon points="449.00,124.00 446.00,118.00 452.00,118.00" fill="#53718b"/>
+<polyline points="251.00,39.00 251.00,81.00" fill="none" stroke="#53718b" />
+<polygon points="251.00,81.00 248.00,75.00 254.00,75.00" fill="#53718b"/>
+<rect x="107" y="10" width="288" height="29" rx="6" fill="#E8F1FC" stroke="#A4BDE0" stroke-width=".8"/>
+<text x="251.0" y="28.5" font-size="11" fill="#193351" text-anchor="middle">企业账号登录 · 读取身份与业务权限</text>
+<rect x="174" y="81" width="154" height="24" rx="6" fill="#FFF2D4" stroke="#E2C57E" stroke-width=".8"/>
+<text x="251.0" y="97.0" font-size="11" fill="#193351" text-anchor="middle">业务导航</text>
+<rect x="8" y="124" width="90" height="38" rx="6" fill="#FFFFFF" stroke="#D5E1EB" stroke-width=".8"/>
+<text x="53.0" y="141.0" font-size="11" fill="#193351" text-anchor="middle">导图与待办</text>
+<text x="53.0" y="155.0" font-size="8.5" fill="#43617e" text-anchor="middle">浏览重点工作</text>
+<rect x="107" y="124" width="90" height="38" rx="6" fill="#FFFFFF" stroke="#D5E1EB" stroke-width=".8"/>
+<text x="152.0" y="141.0" font-size="11" fill="#193351" text-anchor="middle">日历与任务</text>
+<text x="152.0" y="155.0" font-size="8.5" fill="#43617e" text-anchor="middle">录入、进度、验收</text>
+<rect x="206" y="124" width="90" height="38" rx="6" fill="#FFFFFF" stroke="#D5E1EB" stroke-width=".8"/>
+<text x="251.0" y="141.0" font-size="11" fill="#193351" text-anchor="middle">日报</text>
+<text x="251.0" y="155.0" font-size="8.5" fill="#43617e" text-anchor="middle">发布、补充、回看</text>
+<rect x="305" y="124" width="90" height="38" rx="6" fill="#FFFFFF" stroke="#D5E1EB" stroke-width=".8"/>
+<text x="350.0" y="141.0" font-size="11" fill="#193351" text-anchor="middle">地图探索</text>
+<text x="350.0" y="155.0" font-size="8.5" fill="#43617e" text-anchor="middle">参考与娱乐内容</text>
+<rect x="404" y="124" width="90" height="38" rx="6" fill="#FFFFFF" stroke="#D5E1EB" stroke-width=".8"/>
+<text x="449.0" y="141.0" font-size="11" fill="#193351" text-anchor="middle">我的</text>
+<text x="449.0" y="155.0" font-size="8.5" fill="#43617e" text-anchor="middle">审批、客户、合同</text>
+<text x="12" y="16" font-size="10" fill="#193351" text-anchor="start">身份与会话</text>
+<text x="12" y="75" font-size="10" fill="#193351" text-anchor="start">Android 工作区</text>
+</g></svg>

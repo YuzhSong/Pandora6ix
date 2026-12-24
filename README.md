@@ -2,7 +2,7 @@
 
 Pandora 是企业内部的任务协作、工作日志与客户服务系统。员工在 Android 上安排每日事项、接收任务和提交日报。管理者可以查看团队工作、处理审批、分配客户联系人。Web 管理端供管理员维护组织、人员、劳动合同和客户业务，查询操作记录。
 
-[快速开始](#快速开始) · [功能与角色](docs/requirements/README.md) · [API 参考](docs/api/README.md) · [文档索引](docs/README.md) · [贡献指南](docs/openspec/README.md)
+[快速开始](#快速开始) · [产品需求与设计](docs/requirements/README.md) · [系统测试报告](docs/testing/README.md) · [API 参考](docs/api/README.md) · [文档索引](docs/README.md) · [贡献指南](docs/openspec/README.md)
 
 ![Web 组织管理页，左侧为组织树，右侧为选中节点的下级组织与直属成员](docs/images/web-organization.png)
 
@@ -72,7 +72,7 @@ APK 位于 `app/build/outputs/apk/debug/`。标准 debug 的 [API_BASE_URL](andr
 | `android/` | `.\gradlew.bat :app:testDebugUnitTest :app:assembleDebug` |
 | 仓库根目录 | `python -m unittest discover -s deploy/tests -v`，`openspec validate --all --strict` |
 
-详见[测试指南](docs/testing/README.md)中的环境、数据隔离和已知限制。
+详见[系统测试报告](docs/testing/README.md)中的环境、数据隔离和已知限制。
 
 ## 部署与协作
 

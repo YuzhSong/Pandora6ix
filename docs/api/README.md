@@ -119,7 +119,7 @@ Content-Type: application/json
 {"decision":"APPROVE","expectedVersion":0,"comment":"安排已确认"}
 ```
 
-201 后读取 `reviewStatus`。创始人直接生效，其他人走直属审核。重复任务编辑先查 `GET /tasks/{id}/scope`，再按 `SINGLE` 或 `THIS_AND_FUTURE` 提交版本集合。任务创建携带 `customerAssignment` 会被拒绝。执行人提交进度用 `{"expectedVersion":1,"progressPercent":60,"note":"已整理初稿"}`。进度 100 不等于完成。完成验收使用 `ACCEPT/REJECT`，创建审核使用 `APPROVE/REJECT`。指定验收人的判定见[任务流程](../requirements/README.md#任务与验收)。
+201 后读取 `reviewStatus`。创始人直接生效，其他人走直属审核。重复任务编辑先查 `GET /tasks/{id}/scope`，再按 `SINGLE` 或 `THIS_AND_FUTURE` 提交版本集合。任务创建携带 `customerAssignment` 会被拒绝。执行人提交进度用 `{"expectedVersion":1,"progressPercent":60,"note":"已整理初稿"}`。进度 100 不等于完成。完成验收使用 `ACCEPT/REJECT`，创建审核使用 `APPROVE/REJECT`。指定验收人的判定见[任务流程](../requirements/README.md#52-任务审批与时间视图)。
 
 ### 日报、首页与提醒
 

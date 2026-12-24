@@ -1,6 +1,6 @@
 # 核心业务与已有测试清单（初稿）
 
-> **中期工作稿 · `6b8b482`** · 保留当时的待办、用例及判断。现行测试入口见[测试指南](../testing/README.md)。
+> **中期工作稿 · `6b8b482`** · 保留当时的待办、用例及判断。现行测试入口见[系统测试报告](../testing/README.md)。
 
 此清单是风险梳理而非用例完整性声明。对应路径位于 `backend/src/main/java/com/pandora6ix/backend/`；既有测试名称属于 `backend/src/test/java/com/pandora6ix/backend/BusinessApiIntegrationTests.java`，除非特别说明。各方法的三类用例和实际运行结果仍需单独追踪。
 

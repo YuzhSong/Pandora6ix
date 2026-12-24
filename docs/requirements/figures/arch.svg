@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1004" height="460" viewBox="0 0 502 230" role="img"><title>04 系统总体架构</title><g font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif">
+<rect x="0" y="0" width="502" height="57" rx="9" fill="#F6F8FC"/>
+<rect x="0" y="79" width="502" height="79" rx="9" fill="#F6F8FC"/>
+<rect x="0" y="182" width="502" height="47" rx="9" fill="#F6F8FC"/>
+<polyline points="154.50,49.00 154.50,66.00 251.00,66.00 251.00,87.00" fill="none" stroke="#53718b" />
+<polygon points="251.00,87.00 248.00,81.00 254.00,81.00" fill="#53718b"/>
+<polyline points="384.50,49.00 384.50,66.00 251.00,66.00 251.00,87.00" fill="none" stroke="#53718b" />
+<polygon points="251.00,87.00 248.00,81.00 254.00,81.00" fill="#53718b"/>
+<polyline points="153.00,102.00 87.00,102.00 87.00,126.00" fill="none" stroke="#53718b" />
+<polygon points="87.00,126.00 84.00,120.00 90.00,120.00" fill="#53718b"/>
+<polyline points="251.00,117.00 251.00,126.00" fill="none" stroke="#53718b" />
+<polygon points="251.00,126.00 248.00,120.00 254.00,120.00" fill="#53718b"/>
+<polyline points="349.00,102.00 415.00,102.00 415.00,126.00" fill="none" stroke="#53718b" />
+<polygon points="415.00,126.00 412.00,120.00 418.00,120.00" fill="#53718b"/>
+<polyline points="87.00,150.00 87.00,173.00 184.50,173.00 184.50,188.00" fill="none" stroke="#53718b" />
+<polygon points="184.50,188.00 181.50,182.00 187.50,182.00" fill="#53718b"/>
+<polyline points="251.00,150.00 251.00,173.00 184.50,173.00 184.50,188.00" fill="none" stroke="#53718b" />
+<polygon points="184.50,188.00 181.50,182.00 187.50,182.00" fill="#53718b"/>
+<polyline points="415.00,150.00 415.00,173.00 184.50,173.00 184.50,188.00" fill="none" stroke="#53718b" />
+<polygon points="184.50,188.00 181.50,182.00 187.50,182.00" fill="#53718b"/>
+<polyline points="415.00,150.00 415.00,180.00 411.00,180.00 411.00,188.00" fill="none" stroke="#53718b" />
+<polygon points="411.00,188.00 408.00,182.00 414.00,182.00" fill="#53718b"/>
+<rect x="76" y="12" width="157" height="37" rx="6" fill="#E8F1FC" stroke="#A4BDE0" stroke-width=".8"/>
+<text x="154.5" y="28.5" font-size="11" fill="#193351" text-anchor="middle">Android 业务端</text>
+<text x="154.5" y="42.5" font-size="8.5" fill="#43617e" text-anchor="middle">Kotlin / Jetpack Compose</text>
+<rect x="306" y="12" width="157" height="37" rx="6" fill="#E8F1FC" stroke="#A4BDE0" stroke-width=".8"/>
+<text x="384.5" y="28.5" font-size="11" fill="#193351" text-anchor="middle">Web 管理端</text>
+<text x="384.5" y="42.5" font-size="8.5" fill="#43617e" text-anchor="middle">React / TypeScript / Vite</text>
+<rect x="153" y="87" width="196" height="30" rx="6" fill="#FFF2D4" stroke="#E2C57E" stroke-width=".8"/>
+<text x="251.0" y="106.0" font-size="11" fill="#193351" text-anchor="middle">Spring Boot REST API</text>
+<rect x="10" y="126" width="154" height="24" rx="6" fill="#FFFFFF" stroke="#D5E1EB" stroke-width=".8"/>
+<text x="87.0" y="142.0" font-size="11" fill="#193351" text-anchor="middle">身份与组织</text>
+<rect x="174" y="126" width="154" height="24" rx="6" fill="#FFFFFF" stroke="#D5E1EB" stroke-width=".8"/>
+<text x="251.0" y="142.0" font-size="11" fill="#193351" text-anchor="middle">任务与工作记录</text>
+<rect x="338" y="126" width="154" height="24" rx="6" fill="#FFFFFF" stroke="#D5E1EB" stroke-width=".8"/>
+<text x="415.0" y="142.0" font-size="11" fill="#193351" text-anchor="middle">CRM 与合同</text>
+<rect x="77" y="188" width="215" height="35" rx="6" fill="#E8F4EF" stroke="#A3CABB" stroke-width=".8"/>
+<text x="184.5" y="203.5" font-size="11" fill="#193351" text-anchor="middle">H2 文件数据库</text>
+<text x="184.5" y="217.5" font-size="8.5" fill="#43617e" text-anchor="middle">JDBC / Flyway</text>
+<rect x="332" y="188" width="158" height="35" rx="6" fill="#E8F4EF" stroke="#A3CABB" stroke-width=".8"/>
+<text x="411.0" y="203.5" font-size="11" fill="#193351" text-anchor="middle">受控附件目录</text>
+<text x="411.0" y="217.5" font-size="8.5" fill="#43617e" text-anchor="middle">合同文件</text>
+<text x="12" y="15" font-size="10" fill="#193351" text-anchor="start">客户端</text>
+<text x="12" y="94" font-size="10" fill="#193351" text-anchor="start">共享服务</text>
+<text x="67" y="70" font-size="8.9" fill="#43617e" text-anchor="start">同一接口契约 /api/v1</text>
+<text x="12" y="197" font-size="10" fill="#193351" text-anchor="start">存储</text>
+</g></svg>

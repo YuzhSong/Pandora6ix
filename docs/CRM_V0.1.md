@@ -1,6 +1,6 @@
 # Pandora6ix 二期 CRM V0.1
 
-> **历史演示 · dev2** · 仅供识别隔离配置。现行客户、合同与权限见[需求增补](requirements/README.md)及[接口参考](api/README.md)。
+> **历史演示 · dev2** · 仅供识别隔离配置。现行客户、合同与权限见[客户服务与商城订单](requirements/README.md)及[接口参考](api/README.md)。
 
 ## 本机运行
 

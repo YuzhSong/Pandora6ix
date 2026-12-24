@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1004" height="316" viewBox="0 0 502 158" role="img"><title>Web 管理工作区</title><g font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif">
+<rect x="0" y="0" width="502" height="74" rx="9" fill="#F6F8FC"/>
+<rect x="0" y="80" width="502" height="74" rx="9" fill="#F6F8FC"/>
+<polyline points="158.00,45.00 178.00,45.00" fill="none" stroke="#53718b" />
+<polygon points="178.00,45.00 172.00,48.00 172.00,42.00" fill="#53718b"/>
+<polyline points="324.00,45.00 344.00,45.00" fill="none" stroke="#53718b" />
+<polygon points="344.00,45.00 338.00,48.00 338.00,42.00" fill="#53718b"/>
+<polyline points="158.00,125.00 178.00,125.00" fill="none" stroke="#53718b" />
+<polygon points="178.00,125.00 172.00,128.00 172.00,122.00" fill="#53718b"/>
+<polyline points="324.00,125.00 344.00,125.00" fill="none" stroke="#53718b" stroke-dasharray="3 2"/>
+<polygon points="344.00,125.00 338.00,128.00 338.00,122.00" fill="#53718b"/>
+<rect x="12" y="25" width="146" height="40" rx="6" fill="#E8F1FC" stroke="#A4BDE0" stroke-width=".8"/>
+<text x="85.0" y="43.0" font-size="11" fill="#193351" text-anchor="middle">组织管理</text>
+<text x="85.0" y="57.0" font-size="8.5" fill="#43617e" text-anchor="middle">企业、部门与团队</text>
+<rect x="178" y="25" width="146" height="40" rx="6" fill="#FFF2D4" stroke="#E2C57E" stroke-width=".8"/>
+<text x="251.0" y="43.0" font-size="11" fill="#193351" text-anchor="middle">人员档案</text>
+<text x="251.0" y="57.0" font-size="8.5" fill="#43617e" text-anchor="middle">账号、角色、上级</text>
+<rect x="344" y="25" width="146" height="40" rx="6" fill="#E8F4EF" stroke="#A3CABB" stroke-width=".8"/>
+<text x="417.0" y="43.0" font-size="11" fill="#193351" text-anchor="middle">劳动合同</text>
+<text x="417.0" y="57.0" font-size="8.5" fill="#43617e" text-anchor="middle">归档、预览、下载</text>
+<rect x="12" y="105" width="146" height="40" rx="6" fill="#E8F1FC" stroke="#A4BDE0" stroke-width=".8"/>
+<text x="85.0" y="123.0" font-size="11" fill="#193351" text-anchor="middle">客户列表</text>
+<text x="85.0" y="137.0" font-size="8.5" fill="#43617e" text-anchor="middle">查询、进入详情</text>
+<rect x="178" y="105" width="146" height="40" rx="6" fill="#FFFFFF" stroke="#D5E1EB" stroke-width=".8"/>
+<text x="251.0" y="123.0" font-size="11" fill="#193351" text-anchor="middle">单客户详情</text>
+<text x="251.0" y="137.0" font-size="8.5" fill="#43617e" text-anchor="middle">资料、跟进与时间轴</text>
+<rect x="344" y="105" width="146" height="40" rx="6" fill="#E8F4EF" stroke="#A3CABB" stroke-width=".8"/>
+<text x="417.0" y="123.0" font-size="11" fill="#193351" text-anchor="middle">订单记录</text>
+<text x="417.0" y="137.0" font-size="8.5" fill="#43617e" text-anchor="middle">预检、确认与回执</text>
+<text x="12" y="16" font-size="10" fill="#193351" text-anchor="start">A  组织与人员</text>
+<text x="12" y="96" font-size="10" fill="#193351" text-anchor="start">B  客户与订单</text>
+</g></svg>
