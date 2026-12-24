@@ -1,8 +1,37 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { employeeOptionLabel, organizationCounts, organizationPath, canRestoreAccount, disableReason, displayedPersonnelRoles } from '../src/data/personnelDisplay.ts'
-import type { Role } from '../src/data/types.ts'
+import { employeeOptionLabel, organizationCounts, organizationPath, canRestoreAccount, disableReason, displayedPersonnelRoles, sortPersonnel } from '../src/data/personnelDisplay.ts'
+import type { Person, Role } from '../src/data/types.ts'
 import { createSeed } from '../src/data/seed.ts'
+
+test('directory members use highest business level and name before administrator permission', () => {
+  const base = createSeed().people[0]
+  const people: Person[] = [
+    { ...base, id: 'employee-zhou', displayName: '周宁', roles: ['ADMIN', 'EMPLOYEE'] },
+    { ...base, id: 'admin', displayName: '阿管理员', roles: ['ADMIN'] },
+    { ...base, id: 'employee-an', displayName: '安宁', jobTitle: '总经理', roles: ['EMPLOYEE'] },
+    { ...base, id: 'lead', displayName: '张组长', roles: ['EMPLOYEE', 'TEAM_LEAD'] },
+    { ...base, id: 'manager', displayName: '陈经理', roles: ['EMPLOYEE', 'ADMIN', 'DEPARTMENT_MANAGER'] },
+    { ...base, id: 'founder', displayName: '王创始人', roles: ['FOUNDER', 'EMPLOYEE'] },
+  ]
+  const before = structuredClone(people)
+  assert.deepEqual(sortPersonnel(Object.freeze(people)).map(person => person.id), [
+    'founder', 'manager', 'lead', 'employee-an', 'employee-zhou', 'admin',
+  ])
+  assert.deepEqual(people, before)
+})
+
+test('directory peers follow Chinese pinyin and equal names follow stable personnel IDs', () => {
+  const base = createSeed().people[0]
+  const people: Person[] = [
+    { ...base, id: 'zhang', displayName: '张宁', roles: ['EMPLOYEE'] },
+    { ...base, id: 'wang', displayName: '王安', roles: ['EMPLOYEE'] },
+    { ...base, id: 'li-b', displayName: '李安', roles: ['EMPLOYEE'] },
+    { ...base, id: 'chen', displayName: '陈宁', roles: ['EMPLOYEE'] },
+    { ...base, id: 'li-a', displayName: '李安', roles: ['EMPLOYEE'] },
+  ]
+  assert.deepEqual(sortPersonnel(people).map(person => person.id), ['chen', 'li-a', 'li-b', 'wang', 'zhang'])
+})
 
 test('business leaders omit the employee label without changing assigned roles', () => {
   const roles: Role[] = ['EMPLOYEE', 'TEAM_LEAD', 'ADMIN']
