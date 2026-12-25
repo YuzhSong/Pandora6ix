@@ -122,9 +122,21 @@ public class CrmMallOrders {
         String enterprise = actor.enterpriseId();
         lock(enterprise);
         var plans = plan(enterprise, command);
-        int imported = 0;
+        int imported = 0, backfilled = 0;
         for (var p : plans) {
             if (!p.status.equals("READY")) continue;
+            if (p.backfill) {
+                var order = new LinkedHashMap<>(decodeOrder(p.existingFields));
+                order.put(SAVINGS_FIELD, p.savings.toPlainString());
+                if (db.update("UPDATE crm_mall_order SET savings_amount=?,order_fields=? WHERE enterprise_id=? AND customer_id=? AND id=? AND savings_amount IS NULL",
+                        p.savings, JSON.writeValueAsString(order), enterprise, p.customerId, p.orderId) != 1)
+                    throw new BusinessException(409, "CONFLICT", "订单金额已更新，请重新导入预览。");
+                p.status = "IMPORTED";
+                p.message = "已补齐历史订单已省金额";
+                backfilled++;
+                imported++;
+                continue;
+            }
             p.orderId = id();
             db.update("""
                     INSERT INTO crm_mall_order(id,enterprise_id,customer_id,period_id,order_number,ordered_at,
@@ -137,7 +149,7 @@ public class CrmMallOrders {
         }
         String batchId = imported == 0 ? null : id();
         if (batchId != null) logs.record(actor, batchId, "CRM_IMPORT", "CRM", "IMPORT", "WEB",
-                "归档商城订单", null, fields("importedCount", imported));
+                "归档商城订单", null, fields("importedCount", imported-backfilled, "backfilledCount", backfilled));
         return receipt(plans, true, batchId);
     }
 
@@ -152,7 +164,7 @@ public class CrmMallOrders {
             var args = new ArrayList<Object>();
             args.add(enterprise);
             args.addAll(numbers);
-            for (var row : db.rows("SELECT id,order_number,customer_id,fingerprint,savings_amount FROM crm_mall_order WHERE enterprise_id=? AND order_number IN ("
+            for (var row : db.rows("SELECT id,order_number,customer_id,fingerprint,savings_amount,order_fields FROM crm_mall_order WHERE enterprise_id=? AND order_number IN ("
                     + Pages.placeholders(numbers) + ")", args.toArray())) known.put(str(row,"order_number"),row);
         }
         var legacyNumbers = new HashSet<String>();
@@ -181,7 +193,14 @@ public class CrmMallOrders {
             if (saved != null) {
                 if (p.customerId.equals(str(saved,"customer_id")) && p.fingerprint.equals(str(saved,"fingerprint"))) {
                     var savedSavings = (BigDecimal) saved.get("savings_amount");
-                    if (p.savings != null && (savedSavings == null || p.savings.compareTo(savedSavings) != 0)) {
+                    if (p.savings != null && savedSavings == null) {
+                        p.orderId = str(saved,"id");
+                        if (accepted.putIfAbsent(p.number(), p) != null) { p.duplicate(); continue; }
+                        p.backfill = true;
+                        p.existingFields = str(saved,"order_fields");
+                        p.status = "READY";
+                        p.message = "可补齐历史订单已省金额，不重复记账";
+                    } else if (p.savings != null && p.savings.compareTo(savedSavings) != 0) {
                         p.reject("已归档订单的本单已省金额不同，请核对订单号和数据来源。");
                     } else {
                         p.savings = savedSavings;
@@ -206,7 +225,7 @@ public class CrmMallOrders {
             p.periodStart = str(matches.getFirst(),"starts_on");
             p.periodEnd = LocalDate.parse(str(matches.getFirst(),"ends_before")).minusDays(1).toString();
             if (p.savings == null) {
-                p.reject("请填写本单已省金额，确认没有优惠时填 0。"); continue;
+                p.reject("缺少本单已省金额，请检查原始订单数据（无优惠须明确为 0）。"); continue;
             }
             if (accepted.putIfAbsent(p.number(),p) != null) { p.duplicate(); continue; }
             p.status = "READY";
@@ -274,7 +293,8 @@ public class CrmMallOrders {
         String customerId, customerName, periodId, periodStart, periodEnd, orderId, status, message;
         OffsetDateTime orderedAt;
         BigDecimal amount, savings;
-        boolean counted;
+        boolean counted, backfill;
+        String existingFields;
 
         Row(Contracts.CrmMallOrderRow row) {
             rowNumber = row.rowNumber();

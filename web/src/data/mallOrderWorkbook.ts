@@ -23,7 +23,7 @@ export async function readMallOrderWorkbook(file: File): Promise<MallOrderRow[]>
     const columns: number[] = []
     const savingsColumns: number[] = []
     for (let index = 1; index <= header.cellCount; index++) {
-      if (header.getCell(index).text.trim() === ORDER_SAVINGS_LABEL) savingsColumns.push(index)
+      if ([ORDER_SAVINGS_LABEL, `${ORDER_SAVINGS_LABEL}(元)`, `${ORDER_SAVINGS_LABEL}（元）`].includes(header.getCell(index).text.replace(/\s/g, ''))) savingsColumns.push(index)
       else if (columns.length < mallHeaders.length) columns.push(index)
     }
     if (!mallHeaders.every((label, index) => columns[index] && header.getCell(columns[index]).text.trim() === label)) return []

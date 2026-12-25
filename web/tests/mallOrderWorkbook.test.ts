@@ -62,3 +62,13 @@ test('accepts the discount column next to the order amount', async () => {
   assert.equal(result.values['订单金额'], '120')
   assert.equal(result.values['实付金额'], '100')
 })
+
+
+test('reads savings with a yuan unit in the Excel header', async () => {
+  for (const label of ['本单已省金额（元）', '本单已省金额(元)']) {
+    const heading = [...mallHeaders, label]
+    const row = [...mallHeaders.map(key => key === '订单编号' ? 'ORDER-1' : ''), 13.25]
+    const [value] = await readMallOrderWorkbook(await workbookFile([row], heading))
+    assert.equal(value.savings, '13.25')
+  }
+})

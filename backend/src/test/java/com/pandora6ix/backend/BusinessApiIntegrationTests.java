@@ -273,6 +273,21 @@ class BusinessApiIntegrationTests {
         assertEquals(1,((Number)((Map<?,?>)periods.get(0)).get("missingSavingsCount")).intValue());
         assertEquals("3.50",((Map<?,?>)periods.get(1)).get("savings"));
         assertEquals(0,((Number)((Map<?,?>)periods.get(1)).get("missingSavingsCount")).intValue());
+        // Re-import the same order with an explicit Excel savings value: fill NULL once, never insert it again.
+        var fill=fields("rows",List.of(mallRow(2,aMall,"BATCH-A3","2025-03-03","80.00","已支付","4.25"),
+                mallRow(3,aMall,"BATCH-A3","2025-03-03","80.00","已支付","4.25")));
+        assertEquals(1,number(request("POST",orders+"/preview",adminToken,fill,200),"ready"));
+        assertEquals(1,number(request("POST",orders+"/import",adminToken,fill,200),"imported"));
+        assertEquals(2,number(request("POST",orders+"/import",adminToken,fill,200),"duplicates"));
+        var filled=items(request("GET",orders+"?keyword=BATCH-A3",adminToken,null,200)).getFirst();
+        assertEquals(zero.get("id"),filled.get("id"));
+        assertEquals("4.25",((Map<?,?>)filled.get("orderRecord")).get("本单已省金额"));
+        var updated=(List<?>)request("GET",adminCustomer+aId+"/mall-membership",adminToken,null,200).get("periods");
+        assertEquals("500.00",((Map<?,?>)updated.get(0)).get("spending"));
+        assertEquals("24.25",((Map<?,?>)updated.get(0)).get("savings"));
+        assertEquals(0,((Number)((Map<?,?>)updated.get(0)).get("missingSavingsCount")).intValue());
+        var filledConflict=fields("rows",List.of(mallRow(2,aMall,"BATCH-A3","2025-03-03","80.00","已支付","9.00")));
+        assertEquals(1,number(request("POST",orders+"/import",adminToken,filledConflict,200),"errors"));
         var allB=(List<?>)request("GET",adminCustomer+bId+"/mall-membership",adminToken,null,200).get("periods");
         assertEquals(0,new java.math.BigDecimal((String)((Map<?,?>)allB.getFirst()).get("spending")).signum());
         assertEquals(0,new java.math.BigDecimal((String)((Map<?,?>)allB.getFirst()).get("savings")).signum());
