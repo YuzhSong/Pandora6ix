@@ -30,7 +30,7 @@ function PeriodSummary({ period }: { period: MallPeriod }) {
       <div><dt>会员资格</dt><dd><span className={`badge customer-tag customer-tag-${period.active ? 'green' : 'neutral'}`}>{period.active ? '有效会员' : '已到期'}</span></dd></div>
       <div><dt>会员周期</dt><dd><span className="mall-date">{period.startsOn}</span> 至 <span className="mall-date">{period.endsOn}</span></dd></div>
       <div><dt>会员期间累计消费</dt><dd className="mall-spending">{displayAmount(period.spending)}</dd></div>
-      <div><dt>会员期间累计已省</dt><dd className="mall-spending">{displayAmount(period.savings)}</dd>
+      <div><dt>会员期间累计已省</dt><dd className="mall-spending">{displayAmount(period.savings)}</dd>{period.missingSavingsCount > 0 && <small className="mall-secondary">另有 {period.missingSavingsCount} 笔订单缺少本单已省金额</small>}
       </div>
     </dl>
   </div>
