@@ -2298,6 +2298,9 @@ class BusinessApiIntegrationTests {
         assertEquals(List.of(), old.get("allowedActions"));
         assertEquals("Task", ((Map<?, ?>) old.get("submittedSnapshot")).get("title"));
         var current = request("GET", "/task-reviews/" + latest, leadToken, null, 200);
+        assertFalse(old.containsKey("previousSnapshot"));
+        assertEquals(old.get("submittedSnapshot"), current.get("previousSnapshot"));
+        assertEquals(old.get("recipients"), current.get("previousRecipients"));
         assertEquals("Revised task", ((Map<?, ?>) current.get("submittedSnapshot")).get("title"));
         assertEquals(
                 List.of(employee),
@@ -2305,6 +2308,7 @@ class BusinessApiIntegrationTests {
         assertFalse(((Map<?, ?>) current.get("submittedSnapshot")).containsKey("allowedActions"));
         var queue = items(request("GET", "/task-reviews", leadToken, null, 200));
         assertEquals(List.of(latest), queue.stream().map(x -> x.get("id")).toList());
+        assertEquals(current.get("previousSnapshot"), queue.getFirst().get("previousSnapshot"));
         assertEquals(queue.size(), request("GET", "/task-reviews/pending-count", leadToken, null, 200).get("count"));
         request(
                 "POST",
@@ -2322,6 +2326,19 @@ class BusinessApiIntegrationTests {
                 2,
                 items(request("GET", "/task-reviews?scope=created", employeeToken, null, 200))
                         .size());
+    }
+
+    @Test
+    void newReviewerCannotReadPreviousSubmission() throws Exception {
+        var task = createTask(employeeToken, "PERSONAL", List.of());
+        db.update("UPDATE app_user SET supervisor_user_id=? WHERE enterprise_id=? AND id=?",
+                manager, enterprise, employee);
+        var edited = request("PATCH", "/tasks/" + task.get("id"), employeeToken, revision(0, "Reassigned"), 200);
+        String path = "/task-reviews/" + edited.get("reviewId");
+        var current = request("GET", path, managerToken, null, 200);
+        assertFalse(current.containsKey("previousSnapshot"));
+        assertFalse(current.containsKey("previousRecipients"));
+        assertTrue(request("GET", path, employeeToken, null, 200).containsKey("previousSnapshot"));
     }
 
     @Test
@@ -5118,6 +5135,8 @@ class BusinessApiIntegrationTests {
         assertEquals("Task",old.get("title")); assertEquals("APPROVED",old.get("reviewStatus"));
         var next=request("PATCH","/tasks/"+id,employeeToken,revision(number(old,"version"),"Accepted revision"),200);
         String second=(String)next.get("pendingEditReviewId");
+        var resubmitted = request("GET", "/task-reviews/" + second, leadToken, null, 200);
+        assertEquals("Task", ((Map<?, ?>) resubmitted.get("previousSnapshot")).get("title"));
         request("POST","/task-reviews/"+second+"/decision",leadToken,fields("expectedVersion",0,"decision","APPROVE"),200);
         var changed=request("GET","/tasks/"+id,employeeToken,null,200);
         assertEquals("Accepted revision",changed.get("title")); assertEquals("Revised explanation",changed.get("description"));

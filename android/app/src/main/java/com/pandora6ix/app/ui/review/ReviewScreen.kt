@@ -95,6 +95,7 @@ import com.pandora6ix.app.ui.calendar.tagHexColor
 import com.pandora6ix.app.ui.theme.LocalAppTheme
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.MaterialTheme
+import com.pandora6ix.app.ui.theme.priorityLabel
 import com.pandora6ix.app.ui.theme.priorityMeta
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonNull
@@ -292,7 +293,7 @@ private fun ReviewCard(review: TaskReviewDto, businessTimezone: String?, unread:
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 private fun ReviewDetail(review: TaskReviewDto, taskRepo: TaskRepository, availableTags: List<TagDto>, businessTimezone: String?, userRepo: UserRepository?, currentUser: UserDto?, onBack: () -> Unit, onChanged: () -> Unit) {
-    var current by remember { mutableStateOf(review) }
+    var current by remember(review.id) { mutableStateOf(review) }
     var comment by rememberSaveable { mutableStateOf("") }
     // 批注输入条展开状态：点击批注入口后在键盘上方显示输入条（微信样式）
     var commentOpen by rememberSaveable { mutableStateOf(false) }
@@ -358,6 +359,24 @@ private fun ReviewDetail(review: TaskReviewDto, taskRepo: TaskRepository, availa
         val tagNames = snapshot.tagIds.sortedBy { if (it == snapshot.primaryTagId) 0 else 1 }.mapNotNull { id -> availableTags.firstOrNull { it.id == id } }
         val executors = executorActors(current, snapshot)
         LazyColumn(Modifier.fillMaxSize().weight(1f), contentPadding = androidx.compose.foundation.layout.PaddingValues(PandoraSpacing.space16), verticalArrangement = Arrangement.spacedBy(PandoraSpacing.space16)) {
+            if (current.attemptNo > 1 || current.reviewKind == "EDIT") item {
+                val changes = remember(current, availableTags) { reviewChanges(current, availableTags) }
+                val baseline = if (current.reviewKind == "EDIT") "上次批准" else "上次提交"
+                SectionCard("本次修改" + (changes?.let { "（${it.size} 项）" } ?: "")) {
+                    when {
+                        changes == null -> Text("缺少可对比的历史记录，请核对下方任务信息。", style = PandoraTypography.bodyMedium)
+                        changes.isEmpty() -> Text("与${baseline}的内容一致。", style = PandoraTypography.bodyMedium)
+                        else -> {
+                            Text("与${baseline}的内容对比", style = PandoraTypography.caption, color = PandoraTheme.colors.textSecondary)
+                            changes.forEach { change ->
+                                Text(change.label, style = PandoraTypography.labelLarge, color = PandoraTheme.colors.primary)
+                                InfoRow("修改前", change.before)
+                                InfoRow("修改后", change.after)
+                            }
+                        }
+                    }
+                }
+            }
             // 概览：标题 + 决策 + 类型/重要程度 + 说明
             item {
                 SectionCard("任务信息") {
@@ -427,7 +446,7 @@ private fun ReviewDetail(review: TaskReviewDto, taskRepo: TaskRepository, availa
                 }
             }
             if (stale) item {
-                Text("任务在提交后已有修改，以下为提交当时的内容快照。", style = PandoraTypography.caption, color = PandoraTheme.colors.textTertiary)
+                Text("当前任务版本已更新，上方展示的是提交时的内容。", style = PandoraTypography.caption, color = PandoraTheme.colors.textTertiary)
             }
             if (current.decision != "PENDING") item {
                 SectionCard("审批结果") {
@@ -617,7 +636,8 @@ private fun parseSnapshot(snapshot: JsonObject?): SnapshotInfo {
         recipientIds = strings("recipientIds"),
         tagIds = strings("tagIds"),
         primaryTagId = str("primaryTagId"),
-        recurrenceLabel = str("recurrenceLabel")
+        recurrenceLabel = str("recurrenceLabel"),
+        companyWide = str("companyWide") == "true"
     )
 }
 
@@ -634,8 +654,59 @@ private data class SnapshotInfo(
     val recipientIds: List<String>,
     val tagIds: List<String>,
     val primaryTagId: String?,
-    val recurrenceLabel: String? = null
+    val recurrenceLabel: String? = null,
+    val companyWide: Boolean = false
 )
+
+internal data class ReviewChange(val label: String, val before: String, val after: String)
+
+internal fun reviewChanges(review: TaskReviewDto, tags: List<TagDto>): List<ReviewChange>? {
+    val old = parseSnapshot(review.previousSnapshot ?: return null)
+    val new = parseSnapshot(review.submittedSnapshot ?: return null)
+    if (old.title.isBlank() || new.title.isBlank()) return null
+
+    fun SnapshotInfo.hours() = when (timeKind) {
+        "TIMED" -> "${shortTime(startTime)} – ${shortTime(endTime)}"
+        "ALL_DAY" -> "全天"
+        else -> "未设置"
+    }
+    val people = (review.previousRecipients + review.recipients).associate { it.id to personName(it.displayName, it.id) }
+    val tagNames = tags.associate { it.id to it.name }
+
+    return buildList {
+        fun compare(label: String, before: String?, after: String?) {
+            if (before.orEmpty() != after.orEmpty()) {
+                add(ReviewChange(label, before.orEmpty().ifBlank { "无" }, after.orEmpty().ifBlank { "无" }))
+            }
+        }
+        compare("标题", old.title, new.title)
+        compare("任务说明", old.description, new.description)
+        compare("重要程度", old.priorityLevel?.let(::priorityLabel), new.priorityLevel?.let(::priorityLabel))
+        compare("日期", dateRangeLabel(old.startDate, old.endDate), dateRangeLabel(new.startDate, new.endDate))
+        compare("时间", old.hours(), new.hours())
+        compare("重复安排", old.recurrenceLabel, new.recurrenceLabel)
+        compare("任务类型", old.kind?.let(::kindLabel), new.kind?.let(::kindLabel))
+        compare("全公司可见", if (old.companyWide) "是" else "否", if (new.companyWide) "是" else "否")
+        fun compareIds(label: String, before: List<String>, after: List<String>, names: Map<String, String>, fallback: String) {
+            val from = before.toSortedSet()
+            val to = after.toSortedSet()
+            if (from == to) return
+            val duplicates = (from + to).groupingBy { names[it] }.eachCount()
+            fun display(ids: Set<String>) = ids.joinToString("、") { id ->
+                val name = names[id]?.takeIf { it.isNotBlank() }
+                when {
+                    name == null -> "$fallback ${id.takeLast(4)}"
+                    duplicates[name] == 1 -> name
+                    else -> "$name（${id.takeLast(4)}）"
+                }
+            }.ifEmpty { "无" }
+            add(ReviewChange(label, display(from), display(to)))
+        }
+        compareIds("执行人", old.recipientIds, new.recipientIds, people, "成员")
+        compareIds("标签", old.tagIds, new.tagIds, tagNames, "标签")
+        compareIds("主标签", listOfNotNull(old.primaryTagId), listOfNotNull(new.primaryTagId), tagNames, "标签")
+    }
+}
 
 private fun kindLabel(kind: String?) = if (kind == "DELEGATED") "派发任务" else "个人任务"
 

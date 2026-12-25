@@ -195,6 +195,8 @@ def read_schemas():
     review = obj({**versioned, "reviewId": ID, "taskId": ID, "reviewerUserId": ID, "submittedByUserId": ID,
         "taskVersion": INTEGER, "currentTaskVersion": INTEGER, "attemptNo": INTEGER, "submittedAt": INSTANT,
         "submittedSnapshot": {"type": "object", "additionalProperties": True},
+        "previousSnapshot": {"type": "object", "additionalProperties": True, "description": "上次送审内容，已生效任务取上次批准内容，仅历史可见时返回"},
+        "previousRecipients": array(reviewActor),
         "decision": {"type": "string", "enum": ["PENDING", "APPROVED", "REJECTED"]},
         "reviewStatus": {"type": "string", "enum": ["PENDING", "APPROVED", "REJECTED"]},
         "decidedByUserId": nullable(ID), "decisionNote": nullable(STRING), "decidedAt": nullable(INSTANT),

@@ -21103,6 +21103,47 @@
             "type": "object",
             "additionalProperties": true
           },
+          "previousSnapshot": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "上次送审内容，已生效任务取上次批准内容，仅历史可见时返回"
+          },
+          "previousRecipients": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "displayName": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "jobTitle": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "displayName"
+              ]
+            }
+          },
           "decision": {
             "type": "string",
             "enum": [
