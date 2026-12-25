@@ -29,6 +29,8 @@
 - `GET /task-reviews?scope=created&limit=20&cursor=...`：本人提交的所有历史 attempt，含旧快照、审批结果和批注。
 - `GET /task-reviews/{reviewId}`：只允许指定审核人、提交者读取；其他人或跨企业统一 404。即使知道 taskId、是更高层经理或 ADMIN，也不自动获得该审核快照。
 
+列表和详情中，重复提交的审批可包含 previousSnapshot 和 previousRecipients。待审任务对比同一任务的上次提交，已生效任务对比本次提交前最近一次批准的内容。无权查看该历史记录时省略两个字段，历史执行人缺失时省略 previousRecipients。
+
 详情包含 id/reviewId/taskId/reviewerUserId/submittedByUserId、taskVersion、currentTaskVersion、attemptNo、submittedSnapshot、submittedAt、decision、version、decidedByUserId/decisionNote/decidedAt、isCurrent、allowedActions。submittedSnapshot 为提交时不可变内容；不能用当前任务正文替换旧快照。isCurrent 表示最新 attempt，已决定的最新 attempt 仍为 true，但不再有审批操作。
 
 本轮之后的新建和待审编辑快照统一使用提交字段，包含 recipientIds/tagIds/primaryTagId，不夹带旧 reviewId 或界面 allowedActions。旧数据库已有快照不重写；旧版编辑快照可能包含 authorizedAssignments，可从其中读取历史 recipientUserId。

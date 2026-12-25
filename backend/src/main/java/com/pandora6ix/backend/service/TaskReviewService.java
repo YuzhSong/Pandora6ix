@@ -42,10 +42,13 @@ public class TaskReviewService {
     }
 
     private void authorize(IdentityService.Actor a, Map<String, Object> review) {
-        if (a.businessRank() == 99
-                || (!a.id().equals(review.get("reviewer_user_id"))
-                        && !a.id().equals(review.get("submitted_by_user_id"))))
-            throw BusinessException.missing();
+        if (!canView(a, review)) throw BusinessException.missing();
+    }
+
+    private boolean canView(IdentityService.Actor a, Map<String, Object> review) {
+        return a.businessRank() != 99
+                && (a.id().equals(review.get("reviewer_user_id"))
+                        || a.id().equals(review.get("submitted_by_user_id")));
     }
 
     private boolean current(Map<String, Object> review) {
@@ -176,6 +179,22 @@ public class TaskReviewService {
         v.put("reviewId", v.get("id"));
         var snapshot = (Map<String, Object>) json.readValue(str(review, "submitted_snapshot"), Map.class);
         v.put("submittedSnapshot", snapshot);
+        if (number(review, "attempt_no") > 1) {
+            // Pending edits replace the prior submission. Effective edits replace only approved content.
+            String approvedOnly = "EDIT".equals(review.get("review_kind")) ? " AND decision='APPROVED'" : "";
+            db.optional(
+                    "SELECT reviewer_user_id,submitted_by_user_id,submitted_snapshot FROM task_review"
+                            + " WHERE enterprise_id=? AND task_id=? AND attempt_no<?" + approvedOnly
+                            + " ORDER BY attempt_no DESC FETCH FIRST 1 ROW ONLY",
+                    a.enterpriseId(), review.get("task_id"), review.get("attempt_no"))
+                .filter(previous -> canView(a, previous))
+                .ifPresent(previous -> {
+                    var before = (Map<String, Object>) json.readValue(str(previous, "submitted_snapshot"), Map.class);
+                    v.put("previousSnapshot", before);
+                    if (!snapshotRecipientIds(before).isEmpty())
+                        v.put("previousRecipients", recipients(a, str(review, "task_id"), users, before));
+                });
+        }
         v.put("currentTaskVersion", task.get("version"));
         v.put("effectiveTaskReviewStatus", task.get("review_status"));
         v.put("reviewStatus", "EDIT".equals(review.get("review_kind"))&&"PENDING".equals(review.get("decision"))?"PENDING":task.get("review_status"));
