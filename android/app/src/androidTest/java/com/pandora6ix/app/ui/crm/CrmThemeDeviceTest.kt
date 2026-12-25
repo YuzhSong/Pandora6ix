@@ -36,7 +36,7 @@ class CrmThemeDeviceTest {
             orgUnitId = "team", organizationName = "服务一组"),
         RecipientDto("second", "王芳", departmentId = "service", departmentName = "客户服务部",
             orgUnitId = "team", organizationName = "服务一组"))
-    private val profile = CustomerProfile("sample", "张女士", ownerName="李明", customerType="PERSONAL", source="MALL",
+    private val profile = CustomerProfile("sample", "张女士", ownerName="李明", source="MALL",
         serviceInstruction="确认来访时间，并提前准备会议资料。", details=buildJsonObject {
             put("membershipTier","金卡"); put("membershipNumber","M-2026-010"); put("phone","13800000000"); put("email","sample@example.test")
         })

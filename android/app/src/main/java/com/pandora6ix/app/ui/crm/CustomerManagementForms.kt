@@ -236,7 +236,6 @@ internal val membershipExtraFields = listOf("会员备注", "会员权益已省�
 @Composable
 internal fun CustomerCreateScreen(repository:CustomerRepository,onBack:()->Unit,onSaved:(String)->Unit) {
     var name by remember { mutableStateOf("") }
-    var type by remember { mutableStateOf("PERSONAL") }
     var source by remember { mutableStateOf("OFFLINE") }
     var sourceDetail by remember { mutableStateOf("") }
     var sourceId by remember { mutableStateOf("") }
@@ -265,7 +264,7 @@ internal fun CustomerCreateScreen(repository:CustomerRepository,onBack:()->Unit,
             })
         }
         scope.launch {
-            try { onSaved(repository.create(CustomerCreateCommand(name.trim(),type,source,sourceId.trim().ifBlank {generatedId},details)).id) }
+            try { onSaved(repository.create(CustomerCreateCommand(name.trim(),source,sourceId.trim().ifBlank {generatedId},details)).id) }
             catch(cancelled:CancellationException) { throw cancelled }
             catch(failure:Exception) {error=(failure as? ApiException)?.friendlyMessage() ?: "保存客户失败"}
             finally {busy=false}
@@ -280,10 +279,6 @@ internal fun CustomerCreateScreen(repository:CustomerRepository,onBack:()->Unit,
                 Column(verticalArrangement=Arrangement.spacedBy(PandoraSpacing.space12)) {
                     Text("基本信息",style=PandoraTypography.labelLarge)
                     PandoraTextField(name,{name=it},Modifier.fillMaxWidth(),label={Text("客户名称")},enabled=!busy)
-                    Text("客户类型",style=PandoraTypography.labelLarge)
-                    FlowRow(horizontalArrangement=Arrangement.spacedBy(PandoraSpacing.space8)) {
-                        listOf("PERSONAL" to "个人","ENTERPRISE" to "企业").forEach { (key,label)->PandoraChoiceChip(label,type==key,{if(!busy)type=key},enabled=!busy) }
-                    }
                     Text("来源",style=PandoraTypography.labelLarge)
                     FlowRow(horizontalArrangement=Arrangement.spacedBy(PandoraSpacing.space8)) {
                         listOf("OFFLINE" to "线下","MALL" to "商城","TICKETING" to "票务","OTHER" to "其他").forEach { (key,label)->PandoraChoiceChip(label,source==key,{if(!busy)source=key},enabled=!busy) }

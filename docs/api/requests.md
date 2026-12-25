@@ -42,7 +42,7 @@
 
 ## CrmCustomerCreate
 
-[定义](../../backend/src/main/java/com/pandora6ix/backend/api/Contracts.java#L50) · `name! String`、`customerType! String`、`source! String`、`sourceCustomerId! String`、`details CrmProfileDetails`、`departmentId String`、`ownerUserId String`
+[定义](../../backend/src/main/java/com/pandora6ix/backend/api/Contracts.java#L50) · `name! String`、`customerType String`（兼容值 `PERSONAL`）、`source! String`、`sourceCustomerId! String`、`details CrmProfileDetails`、`departmentId String`、`ownerUserId String`
 
 ## CrmCustomerDepartment
 
@@ -50,7 +50,7 @@
 
 ## CrmCustomerEdit
 
-[定义](../../backend/src/main/java/com/pandora6ix/backend/api/Contracts.java#L84) · `expectedVersion! Long`、`name! String`、`customerType! String`、`details CrmProfileDetails`
+[定义](../../backend/src/main/java/com/pandora6ix/backend/api/Contracts.java#L84) · `expectedVersion! Long`、`name! String`、`customerType String`（兼容值 `PERSONAL`）、`details CrmProfileDetails`
 
 ## CrmCustomerOwner
 
@@ -106,7 +106,7 @@
 
 ## CustomerImportRow
 
-[定义](../../backend/src/main/java/com/pandora6ix/backend/api/Contracts.java#L42) · `rowNumber! Integer`、`name! String`、`customerType! String`、`source! String`、`sourceCustomerId! String`、`details CrmProfileDetails`、`ownerUserId String`
+[定义](../../backend/src/main/java/com/pandora6ix/backend/api/Contracts.java#L42) · `rowNumber! Integer`、`name! String`、`customerType String`（兼容值 `PERSONAL`）、`source! String`、`sourceCustomerId! String`、`details CrmProfileDetails`、`ownerUserId String`
 
 ## CustomerTaskAssignment
 

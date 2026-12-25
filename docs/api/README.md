@@ -146,6 +146,17 @@ POST /api/v1/notifications/<notification-id>/read
 
 ### 客户、跟进与权益
 
+所有客户均为个人。新客户端省略 `customerType`，旧客户端可传 `PERSONAL`。管理列表的同名参数仅兼容此值。创建、修改、查重与导入拒绝其他类型（422），导入不部分写入。该字段不再作为员工可分配的权限。隔离的 `dev2` 接口沿用 `kind`，省略时按 `PERSON` 处理。
+
+```http
+POST /api/v1/crm/customers
+Content-Type: application/json
+
+{"name":"示例小林","source":"OTHER","sourceCustomerId":"DEMO-01","details":{"phone":"13800000009"}}
+```
+
+创建成功返回 201，保存响应中的客户标识、商城编号与版本。客户 CSV 模板依次为客户名称、来源、来源客户编号、联系人、联系电话、电子邮箱、会员编号、是否为会员、会员到期日。旧模板中的类型列须先核对并剔除非个人行，再按新模板导入。
+
 [客户授权](../../backend/src/main/java/com/pandora6ix/backend/service/CustomerRecordAccess.java)中的“客户管理权”指创始人或无业务角色的专职管理员。普通员工兼任管理员不会自动取得完整客户档案。客户建档、导入、联系人分配及活动邀约和会员奖励创建限创始人。查重、编辑基本资料和部门另按管理员或创始人判断。先取 `/crm/customer-capabilities` 及具体客户 `service-context`。
 
 ```http

@@ -45,9 +45,9 @@ class CrmMigrationTests {
                 INSERT INTO crm_employment_contract(id,enterprise_id,employee_user_id,title,start_date,end_date)
                 VALUES ('fixture-contract','fixture-company','fixture-user','Existing contract','2026-01-01','2026-12-31')
                 """);
-        assertEquals(3, crm.migrate().migrationsExecuted);
+        assertEquals(4, crm.migrate().migrationsExecuted);
         assertEquals(0, crm.migrate().migrationsExecuted);
-        assertEquals("24", crm.info().current().getVersion().getVersion());
+        assertEquals("25", crm.info().current().getVersion().getVersion());
         assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM personal_daily_item", Integer.class));
         assertEquals("fixture-user", jdbc.queryForObject(
                 "SELECT employee_user_id FROM crm_employment_contract WHERE id='fixture-contract'", String.class));

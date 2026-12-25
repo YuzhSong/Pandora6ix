@@ -165,7 +165,7 @@
         <mxCell id="band1" vertex="1" parent="1" style="rounded=1;arcSize=12;fillColor=#F6F8FC;strokeColor=none;connectable=0;">
           <mxGeometry as="geometry" x="18.0" y="115.92" width="682.72" height="88.4" />
         </mxCell>
-        <mxCell id="a" vertex="1" parent="1" value="建档并发号&lt;br&gt;&lt;span style=&quot;font-size:11.5px;color:#43617e&quot;&gt;Web&lt;/span&gt;" style="rounded=1;arcSize=15;whiteSpace=wrap;html=1;fillColor=#E8F1FC;strokeColor=#A4BDE0;fontSize=15.0;fontColor=#193351;fontFamily=Noto Sans CJK SC;">
+        <mxCell id="a" vertex="1" parent="1" value="个人建档发号&lt;br&gt;&lt;span style=&quot;font-size:11.5px;color:#43617e&quot;&gt;Web&lt;/span&gt;" style="rounded=1;arcSize=15;whiteSpace=wrap;html=1;fillColor=#E8F1FC;strokeColor=#A4BDE0;fontSize=15.0;fontColor=#193351;fontFamily=Noto Sans CJK SC;">
           <mxGeometry as="geometry" x="34.32" y="47.92" width="140.08" height="50.32" />
         </mxCell>
         <mxCell id="b" vertex="1" parent="1" value="分配联系人&lt;br&gt;&lt;span style=&quot;font-size:11.5px;color:#43617e&quot;&gt;有效期 / 权限&lt;/span&gt;" style="rounded=1;arcSize=15;whiteSpace=wrap;html=1;fillColor=#E8F1FC;strokeColor=#A4BDE0;fontSize=15.0;fontColor=#193351;fontFamily=Noto Sans CJK SC;">
@@ -366,7 +366,7 @@
         <mxCell id="entry" vertex="1" parent="1" value="工作条目&lt;br&gt;&lt;span style=&quot;font-size:11.5px;color:#43617e&quot;&gt;个人重要事项引用&lt;/span&gt;" style="rounded=1;arcSize=15;whiteSpace=wrap;html=1;fillColor=#E8F4EF;strokeColor=#A3CABB;fontSize=15.0;fontColor=#193351;fontFamily=Noto Sans CJK SC;">
           <mxGeometry as="geometry" x="507.6" y="103.68" width="171.36" height="51.68" />
         </mxCell>
-        <mxCell id="client" vertex="1" parent="1" value="客户档案&lt;br&gt;&lt;span style=&quot;font-size:11.5px;color:#43617e&quot;&gt;企业内独立标识&lt;/span&gt;" style="rounded=1;arcSize=15;whiteSpace=wrap;html=1;fillColor=#E8F1FC;strokeColor=#A4BDE0;fontSize=15.0;fontColor=#193351;fontFamily=Noto Sans CJK SC;">
+        <mxCell id="client" vertex="1" parent="1" value="个人客户档案&lt;br&gt;&lt;span style=&quot;font-size:11.5px;color:#43617e&quot;&gt;企业内独立标识&lt;/span&gt;" style="rounded=1;arcSize=15;whiteSpace=wrap;html=1;fillColor=#E8F1FC;strokeColor=#A4BDE0;fontSize=15.0;fontColor=#193351;fontFamily=Noto Sans CJK SC;">
           <mxGeometry as="geometry" x="99.6" y="179.84" width="171.36" height="51.68" />
         </mxCell>
         <mxCell id="membership" vertex="1" parent="1" value="会员周期&lt;br&gt;&lt;span style=&quot;font-size:11.5px;color:#43617e&quot;&gt;每次开通 / 续费&lt;/span&gt;" style="rounded=1;arcSize=15;whiteSpace=wrap;html=1;fillColor=#FFF2D4;strokeColor=#E2C57E;fontSize=15.0;fontColor=#193351;fontFamily=Noto Sans CJK SC;">

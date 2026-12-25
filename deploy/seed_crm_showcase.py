@@ -10,24 +10,24 @@ from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_ope
 from uuid import uuid4
 
 
-# Source, source ID, customer type, display name, contact, membership or None.
+# Source, source ID, display name, contact, membership or None.
 CUSTOMERS = (
-    ("MALL", "MALL-24081", "PERSONAL", "林知夏", None, ("MEM-24081", 270)),
-    ("MALL", "MALL-24116", "PERSONAL", "许闻溪", None, ("MEM-24116", -25)),
-    ("MALL", "MALL-24227", "PERSONAL", "陈书禾", None, None),
-    ("MALL", "MALL-24302", "PERSONAL", "沈南乔", None, ("MEM-24302", 104)),
-    ("TICKETING", "TK-25137", "PERSONAL", "周予安", None, ("MEM-25137", 182)),
-    ("TICKETING", "TK-25202", "PERSONAL", "顾清禾", None, ("MEM-25202", -46)),
-    ("TICKETING", "TK-25280", "PERSONAL", "方亦舟", None, None),
-    ("OFFLINE", "EV-26083", "ENTERPRISE", "青屿创意工作室", "唐小满", None),
-    ("OFFLINE", "EV-26108", "ENTERPRISE", "云桥商业策划有限公司", "程星晚", None),
-    ("OFFLINE", "EV-26115", "ENTERPRISE", "和野文化交流中心", "邵明川", None),
-    ("OFFLINE", "EV-26137", "PERSONAL", "叶知遥", None, None),
-    ("OTHER", "BD-26012", "ENTERPRISE", "澄石品牌顾问有限公司", "卢静宜", None),
-    ("OFFLINE", "EV-26149", "PERSONAL", "梁静言", None, ("MEM-26149", 355)),
-    ("MALL", "MALL-24378", "PERSONAL", "苏念微", None, ("MEM-24378", 320)),
-    ("OFFLINE", "EV-26152", "ENTERPRISE", "白榆艺术事务所", "陆文心", None),
-    ("OTHER", "BD-26028", "PERSONAL", "杨明澈", None, None),
+    ("MALL", "MALL-24081", "林知夏", None, ("MEM-24081", 270)),
+    ("MALL", "MALL-24116", "许闻溪", None, ("MEM-24116", -25)),
+    ("MALL", "MALL-24227", "陈书禾", None, None),
+    ("MALL", "MALL-24302", "沈南乔", None, ("MEM-24302", 104)),
+    ("TICKETING", "TK-25137", "周予安", None, ("MEM-25137", 182)),
+    ("TICKETING", "TK-25202", "顾清禾", None, ("MEM-25202", -46)),
+    ("TICKETING", "TK-25280", "方亦舟", None, None),
+    ("OFFLINE", "EV-26083", "唐小满", None, None),
+    ("OFFLINE", "EV-26108", "程星晚", None, None),
+    ("OFFLINE", "EV-26115", "邵明川", None, None),
+    ("OFFLINE", "EV-26137", "叶知遥", None, None),
+    ("OTHER", "BD-26012", "卢静宜", None, None),
+    ("OFFLINE", "EV-26149", "梁静言", None, ("MEM-26149", 355)),
+    ("MALL", "MALL-24378", "苏念微", None, ("MEM-24378", 320)),
+    ("OFFLINE", "EV-26152", "陆文心", None, None),
+    ("OTHER", "BD-26028", "杨明澈", None, None),
 )
 
 # Days relative to the showcase date, plus manually selected customer references.
@@ -66,7 +66,7 @@ MALL_FIELDS = ("序号", "用户名称", "会员到期日", "会员备注", "会
                "订单金额", "实付金额", "订单状态", "下单时间", "支付状态")
 ORDER_FIELDS = MALL_FIELDS[7:]
 
-FULL_GRANTS = ["customerType", "source", "contactName", "phone", "email",
+FULL_GRANTS = ["source", "contactName", "phone", "email",
                "membershipNumber", "isMember", "membershipExpiresOn",
                "records:followups", "records:activities", "records:entitlements"]
 FULL_GRANTS.extend("mall:" + field for field in MALL_FIELDS)
@@ -78,8 +78,8 @@ ACTIVITIES = (
     ("MALL-24302", "SERVICE", "会员权益核销", "核销会员生日礼遇，客户满意度良好。", 12),
     ("TK-25137", "SALON", "演出观演团活动", "组织年卡会员观演，客户反馈活动安排周到。", 5),
     ("TK-25202", "VISIT", "年卡续费沟通", "到店沟通年卡续费方案，客户表示考虑中。", 9),
-    ("EV-26083", "OTHER", "企业客户拜访", "上门拜访企业客户，洽谈下一阶段合作。", 4),
-    ("EV-26108", "SERVICE", "专场活动策划", "为企业客户提供专场活动策划方案。", 14),
+    ("EV-26083", "OTHER", "客户拜访", "上门拜访客户，洽谈下一阶段合作。", 4),
+    ("EV-26108", "SERVICE", "专场活动策划", "为客户提供专场活动策划方案。", 14),
     ("BD-26012", "VISIT", "品牌合作洽谈", "与品牌顾问公司洽谈联合活动合作。", 6),
 )
 
@@ -90,7 +90,7 @@ FOLLOWUPS = (
     ("MALL-24302", "IN_PERSON", "到店沟通会员权益使用情况", "客户希望增加权益种类", "已反馈运营团队", 11, 20),
     ("TK-25137", "PHONE", "电话确认演出观演团行程", "客户确认参加", "行程已发送", 4, 8),
     ("TK-25202", "WECHAT", "微信推送年卡续费优惠", "客户暂缓续费", "下月再次跟进", 8, 30),
-    ("EV-26083", "IN_PERSON", "上门拜访企业客户洽谈合作", "客户有合作意向", "待提供报价", 3, 10),
+    ("EV-26083", "IN_PERSON", "上门拜访客户洽谈合作", "客户有合作意向", "待提供报价", 3, 10),
     ("EV-26108", "EMAIL", "邮件发送专场活动策划方案", "客户要求补充预算明细", "已补充发送", 13, 7),
     ("BD-26012", "PHONE", "电话沟通联合活动合作细节", "需进一步确认排期", "等待对方回复", 5, 15),
 )
@@ -251,7 +251,7 @@ def seed_records(admin_request, sessions, employee_count, today):
 
         detail = admin_request("/crm/customers/" + customer_id)
         existing = {record.get("订单编号") for record in detail.get("details", {}).get("mallRecords", [])}
-        order = order_row("SO-2600" + str(index + 1), group[3], f"1380000{index + 1:04d}",
+        order = order_row("SO-2600" + str(index + 1), group[2], f"1380000{index + 1:04d}",
                           "示例市示例区示例路 " + str(index + 1) + " 号", today, index)
         if order["订单编号"] not in existing:
             details = dict(detail["details"])
@@ -259,7 +259,7 @@ def seed_records(admin_request, sessions, employee_count, today):
             details["mallRecords"] = list(details.get("mallRecords", [])) + [order]
             admin_request("/crm/customers/" + customer_id, dict(
                 expectedVersion=detail["version"], name=detail["name"],
-                customerType=detail["customerType"], details=details), method="PATCH")
+                details=details), method="PATCH")
             added_orders += 1
 
     for number, activity_type, title, note, days_ago in ACTIVITIES:
@@ -295,7 +295,7 @@ def seed_records(admin_request, sessions, employee_count, today):
 
 
 def customer_rows(today):
-    for index, (source, number, kind, name, contact, membership) in enumerate(CUSTOMERS, 2):
+    for index, (source, number, name, contact, membership) in enumerate(CUSTOMERS, 2):
         details = {"email": number.lower() + "@example.com", "phone": f"000000{index:05d}",
                    "isMember": membership is not None}
         if contact:
@@ -305,7 +305,7 @@ def customer_rows(today):
             details.update(membershipNumber=member_number,
                            membershipExpiresOn=(today + timedelta(days=expiry)).isoformat())
         yield dict(rowNumber=index, name=name, source=source, sourceCustomerId=number,
-                   customerType=kind, details=details)
+                   details=details)
 
 
 def find_customer(request, row):

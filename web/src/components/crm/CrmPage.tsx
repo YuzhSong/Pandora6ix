@@ -1,12 +1,12 @@
 import { DateField } from '../DateTimeField.tsx'
 import { useDeferredValue, useMemo, useState } from 'react'
-import { businessKinds, businessStatuses, crmPath, customerKinds, useCrmQuery } from './api.ts'
+import { businessKinds, businessStatuses, crmPath, useCrmQuery } from './api.ts'
 import { CrmDialog, CustomerPicker, Detail, Options, Pagination, PersonPicker, RecordForm, RecordTable, RequestState } from './shared.tsx'
 import type { Labels, Person, Row } from './api.ts'
 import { MembershipPage } from './MembershipPage.tsx'
 import './crm.css'
 
-export type Customer = Row & { name: string; kind: string; category: string | null; contact: string | null; notes: string | null; ownerUserId: string; ownerName: string }
+export type Customer = Row & { name: string; category: string | null; contact: string | null; notes: string | null; ownerUserId: string; ownerName: string }
 type Participant = { userId: string; displayName?: string; responsibility: string }
 type Business = Row & {
   title: string; kind: string; status: string; eventDate: string; eventTime: string | null; notes: string | null;
@@ -14,7 +14,6 @@ type Business = Row & {
 }
 const customerColumns = [
   { label: '客户名称', value: (row: Customer) => row.name },
-  { label: '类型', value: (row: Customer) => (customerKinds as Labels)[row.kind] },
   { label: '分类', value: (row: Customer) => row.category },
   { label: '负责人', value: (row: Customer) => row.ownerName },
 ]
@@ -53,7 +52,7 @@ function Directory({ tab, people, refresh }: { tab: 'customers' | 'businesses'; 
   const [selected, setSelected] = useState<string | null>(null)
   const [editing, setEditing] = useState(false)
   const query = useDeferredValue(search)
-  const path = crmPath(tab, { q: query, kind, status, offset })
+  const path = crmPath(tab, { q: query, kind: isCustomers ? '' : kind, status, offset })
   const requestRevision = useMemo(() => ({ refresh, revision }), [refresh, revision])
   const list = useCrmQuery<(Customer | Business)[]>(path, requestRevision)
   const detail = useCrmQuery<Customer | Business>(selected ? crmPath(tab + '/' + selected) : null, revision)
@@ -70,9 +69,9 @@ function Directory({ tab, people, refresh }: { tab: 'customers' | 'businesses'; 
   return <>
     <div className="crm-toolbar">
       <label>搜索{noun}<input type="search" value={search} onChange={event => { setSearch(event.target.value); setOffset(0) }} /></label>
-      <label>类型<select value={kind} onChange={event => { setKind(event.target.value); setOffset(0) }}>
-        <option value="">全部</option><Options labels={isCustomers ? customerKinds : businessKinds} />
-      </select></label>
+      {!isCustomers && <label>类型<select value={kind} onChange={event => { setKind(event.target.value); setOffset(0) }}>
+        <option value="">全部</option><Options labels={businessKinds} />
+      </select></label>}
       {!isCustomers && <label>状态<select value={status} onChange={event => { setStatus(event.target.value); setOffset(0) }}>
         <option value="">全部</option><Options labels={businessStatuses} />
       </select></label>}
@@ -102,7 +101,7 @@ function Directory({ tab, people, refresh }: { tab: 'customers' | 'businesses'; 
 
 function CustomerDetail({ record }: { record: Customer }) {
   return <Detail values={[
-    ['名称', record.name], ['类型', (customerKinds as Labels)[record.kind]], ['分类', record.category],
+    ['名称', record.name], ['分类', record.category],
     ['负责人', record.ownerName], ['联系方式', record.contact], ['备注', record.notes],
   ]} />
 }
@@ -121,7 +120,6 @@ type EditorProps<T> = { current?: T; people: Person[]; onClose: () => void; onSa
 function CustomerEditor({ current, people, onClose, onSaved }: EditorProps<Customer>) {
   return <RecordForm path="customers" current={current} title={current ? '编辑客户' : '新建客户'} onClose={onClose} onSaved={onSaved}>
     <label>客户名称<input name="name" required maxLength={128} defaultValue={current?.name} /></label>
-    <label>类型<select name="kind" defaultValue={current?.kind || 'PERSON'}><Options labels={customerKinds} /></select></label>
     <label>分类<input name="category" maxLength={64} defaultValue={current?.category || ''} /></label>
     <label>负责人<PersonPicker people={people} value={current && { id: current.ownerUserId, displayName: current.ownerName }} /></label>
     <label>联系方式<input name="contact" maxLength={255} defaultValue={current?.contact || ''} /></label>

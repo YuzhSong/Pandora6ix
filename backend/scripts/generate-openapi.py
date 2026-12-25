@@ -276,7 +276,7 @@ def read_schemas():
     schemas["JournalCommentPage"] = obj({"items": array(ref("JournalCommentView")), "canComment": BOOLEAN}, ("items", "canComment"))
     schemas["JournalCommentDeleted"] = obj({"commentId": ID}, ("commentId",))
     schemas["Dashboard"] = obj({"companyImportantItems": ref("CompanyItemPage"), "companyTasks": ref("TaskPage"), "personalImportantEntries": ref("ImportantSelection"), "workEntries": ref("WorkEntryPage"), "statistics": ref("Statistics")})
-    customer = {"id": ID, "name": STRING, "customerType": {"type": "string", "enum": ["PERSONAL", "ENTERPRISE"]},
+    customer = {"id": ID, "name": STRING, "customerType": {"type": "string", "enum": ["PERSONAL"]},
         "source": {"type": "string", "enum": ["MALL", "TICKETING", "OFFLINE", "OTHER"]},
         "sourceCustomerId": STRING, "mallUserId": nullable(STRING), "createdAt": INSTANT, "version": INTEGER, "departmentId": nullable(ID), "orgUnitId": nullable(ID),
         "ownerUserId": nullable(ID), "ownerName": nullable(STRING), "ownerExpiresAt": nullable(INSTANT), "isMember": nullable(BOOLEAN), "membershipExpiresOn": nullable(DATE)}
@@ -521,6 +521,8 @@ def generate():
                     schema = java_type(field_type)
                     if default:
                         schema["default"] = int(default[1]) if field_type == "int" else default[1]
+                    if field_name == "customerType":
+                        schema = {"type": "string", "enum": ["PERSONAL"]}
                     if field_name == "limit":
                         schema.update(minimum=1, maximum=100)
                     operation["parameters"].append({"name": override[1] if override else field_name, "in": "header" if header else "query",

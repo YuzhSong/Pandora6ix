@@ -21,7 +21,6 @@ import java.util.regex.Pattern;
 @Service
 public class CrmCustomerService {
     private static final tools.jackson.databind.json.JsonMapper JSON = tools.jackson.databind.json.JsonMapper.builder().build();
-    private static final Set<String> TYPES = Set.of("PERSONAL", "ENTERPRISE");
     private static final Set<String> SOURCES = Set.of("MALL", "TICKETING", "OFFLINE", "OTHER");
     private static final Pattern SOURCE_ID = Pattern.compile("[A-Za-z0-9._-]{1,128}");
     private static final String GROUP_ORG = """
@@ -38,7 +37,7 @@ public class CrmCustomerService {
     private final ScopeService scopeService;
 
     private record CustomerKey(String source, String sourceCustomerId) {}
-    private record ImportRow(int rowNumber, String name, String customerType, CustomerKey key,
+    private record ImportRow(int rowNumber, String name, CustomerKey key,
             Contracts.CrmProfileDetails details, String ownerUserId) {}
 
     public CrmCustomerService(BusinessDb db, OperationLogService logs, ScopeService scopeService) {
@@ -72,7 +71,7 @@ public class CrmCustomerService {
         if (!errors.isEmpty()) throw rowErrors(409, "CRM_DUPLICATE_CUSTOMERS", "批次包含已有客户，未导入任何记录。", errors);
 
         for (ImportRow row : rows) {
-            saveDetails(actor, insert(actor, row.name(), row.customerType(), row.key(), null, row.ownerUserId()), row.details());
+            saveDetails(actor, insert(actor, row.name(), row.key(), null, row.ownerUserId()), row.details());
         }
         String batchId = id();
         logs.record(actor, batchId, "CRM_IMPORT", "CRM", "IMPORT", "WEB",
@@ -106,7 +105,7 @@ public class CrmCustomerService {
             actor.admin();
             requireOwner(actor, command.ownerUserId());
         }
-        String customerId = insert(actor, command.name().strip(), command.customerType(), key, command.departmentId(), command.ownerUserId());
+        String customerId = insert(actor, command.name().strip(), key, command.departmentId(), command.ownerUserId());
         saveDetails(actor, customerId, details);
         logs.record(actor, customerId, "CRM_CUSTOMER", "CRM", "CREATE", "ANDROID", "新增客户档案", null,
                 fields("version", 0, "departmentId", command.departmentId(), "ownerUserId", command.ownerUserId()));
@@ -119,8 +118,8 @@ public class CrmCustomerService {
         var details = command.details() == null ? null : normalizeDetails(command.details());
         var before = db.entity("crm_customer", actor.enterpriseId(), customerId);
         BusinessException.checkVersion(db.update(
-                "UPDATE crm_customer SET name=?,customer_type=?,version=version+1 WHERE enterprise_id=? AND id=? AND version=?",
-                command.name().strip(), command.customerType(), actor.enterpriseId(), customerId, command.expectedVersion()));
+                "UPDATE crm_customer SET name=?,version=version+1 WHERE enterprise_id=? AND id=? AND version=?",
+                command.name().strip(), actor.enterpriseId(), customerId, command.expectedVersion()));
         saveDetails(actor, customerId, details);
         logs.record(actor, customerId, "CRM_CUSTOMER", "CRM", "UPDATE", "ANDROID", "编辑客户档案",
                 fields("version", number(before, "version")), fields("version", command.expectedVersion() + 1));
@@ -254,11 +253,11 @@ public class CrmCustomerService {
                 actor.enterpriseId(), key.source(), key.sourceCustomerId()).isPresent();
     }
 
-    private String insert(IdentityService.Actor actor, String name, String type, CustomerKey key, String departmentId, String ownerUserId) {
+    private String insert(IdentityService.Actor actor, String name, CustomerKey key, String departmentId, String ownerUserId) {
         String customerId = id();
-        String mallUserId = type.equals("PERSONAL") ? CrmMallOrders.nextUserId(db, actor.enterpriseId()) : null;
+        String mallUserId = CrmMallOrders.nextUserId(db, actor.enterpriseId());
         db.update("INSERT INTO crm_customer(id,enterprise_id,name,customer_type,source,source_customer_id,department_id,owner_user_id,mall_user_id) VALUES(?,?,?,?,?,?,?,?,?)",
-                customerId, actor.enterpriseId(), name, type, key.source(), key.sourceCustomerId(), departmentId, ownerUserId, mallUserId);
+                customerId, actor.enterpriseId(), name, "PERSONAL", key.source(), key.sourceCustomerId(), departmentId, ownerUserId, mallUserId);
         return customerId;
     }
 
@@ -318,12 +317,11 @@ public class CrmCustomerService {
                 continue;
             }
             String name = clean(input.name());
-            String type = clean(input.customerType());
             String source = clean(input.source());
             String sourceId = clean(input.sourceCustomerId());
             String issue = null;
             if (name.isBlank() || name.length() > 128) issue = "客户名称须为 1–128 个字符。";
-            else if (!TYPES.contains(type)) issue = "请选择个人或企业客户。";
+            else if (input.customerType() != null && !"PERSONAL".equals(input.customerType())) issue = "仅支持个人客户。";
             else if (!SOURCES.contains(source)) issue = "请选择有效的客户来源。";
             else if (!SOURCE_ID.matcher(sourceId).matches()) issue = "来源客户编号须为 1–128 位字母、数字、点、横线或下划线。";
             if (issue != null) {
@@ -338,7 +336,7 @@ public class CrmCustomerService {
                 errors.add(rowError(input.rowNumber(), exception.getMessage()));
                 continue;
             }
-            if (keys.add(key)) rows.add(new ImportRow(input.rowNumber(), name, type, key, details, input.ownerUserId()));
+            if (keys.add(key)) rows.add(new ImportRow(input.rowNumber(), name, key, details, input.ownerUserId()));
             else errors.add(rowError(input.rowNumber(), "该来源的客户编号在本批次重复。"));
         }
         return rows;
@@ -400,22 +398,23 @@ public class CrmCustomerService {
         String scope = actor.enterpriseId() + ":" + actor.id() + ":crm:"+selectedScope+":"+owners;
         // Employee queries cannot probe hidden values by filtering on them.
         if (!full && java.util.stream.Stream.of(departmentId,orgUnitId,customerType,source,membershipTier,membershipExpiry,assignment).anyMatch(value -> value != null && !value.isBlank())) throw BusinessException.forbidden();
-        String[] values = {clean(customerType),clean(source),clean(membershipTier),clean(membershipExpiry),clean(assignment)};
-        if (!values[0].isEmpty() && !TYPES.contains(values[0]) || !values[1].isEmpty() && !SOURCES.contains(values[1])
-                || values[2].length()>128 || !values[3].isEmpty() && !Set.of("ACTIVE","EXPIRING","EXPIRED","NONE").contains(values[3])
-                || !values[4].isEmpty() && !Set.of("ASSIGNED","UNASSIGNED").contains(values[4])) throw BusinessException.invalid("客户筛选条件无效。");
-        String[] columns = {"c.customer_type","c.source","c.membership_tier"};
-        for (int index=0;index<3;index++) if (!values[index].isEmpty()) {
+        if (customerType != null && !"PERSONAL".equals(customerType)) throw BusinessException.invalid("仅支持个人客户。");
+        String[] values = {clean(source),clean(membershipTier),clean(membershipExpiry),clean(assignment)};
+        if (!values[0].isEmpty() && !SOURCES.contains(values[0])
+                || values[1].length()>128 || !values[2].isEmpty() && !Set.of("ACTIVE","EXPIRING","EXPIRED","NONE").contains(values[2])
+                || !values[3].isEmpty() && !Set.of("ASSIGNED","UNASSIGNED").contains(values[3])) throw BusinessException.invalid("客户筛选条件无效。");
+        String[] columns = {"c.source","c.membership_tier"};
+        for (int index=0;index<columns.length;index++) if (!values[index].isEmpty()) {
             query += " AND " + columns[index] + "=?"; arguments.add(values[index]);
         }
         LocalDate today = LocalDate.now(java.time.ZoneId.of("Asia/Shanghai"));
-        switch(values[3]) {
+        switch(values[2]) {
             case "ACTIVE" -> { query += " AND c.membership_expires_on>=?"; arguments.add(today); }
             case "EXPIRING" -> { query += " AND c.membership_expires_on BETWEEN ? AND ?"; arguments.add(today); arguments.add(today.plusDays(30)); }
             case "EXPIRED" -> { query += " AND c.membership_expires_on<?"; arguments.add(today); }
             case "NONE" -> query += " AND c.membership_expires_on IS NULL";
         }
-        if (!values[4].isEmpty()) query += " AND c.owner_user_id IS " + (values[4].equals("ASSIGNED") ? "NOT NULL" : "NULL");
+        if (!values[3].isEmpty()) query += " AND c.owner_user_id IS " + (values[3].equals("ASSIGNED") ? "NOT NULL" : "NULL");
         scope += ":filters:" + JSON.writeValueAsString(Arrays.asList(values));
         if (departmentId != null) {
             if (departmentId.isBlank() || departmentId.length() > 36) throw BusinessException.invalid("部门编号无效。");
@@ -479,7 +478,6 @@ public class CrmCustomerService {
         result.put("serviceInstruction", str(row,"service_instruction"));
         if (full) return result;
         var allowed = new LinkedHashMap<String,Object>();
-        if (visible.contains("customerType")) allowed.put("customerType", str(row,"customer_type"));
         if (visible.contains("source")) allowed.put("source", str(row,"source"));
         details.forEach((key,value) -> {
             if (key.equals("sourceDetail")) { if (visible.contains("source")) allowed.put(key,value); }

@@ -1155,7 +1155,7 @@ class BusinessApiIntegrationTests {
         String route = "/crm/customers";
         var a = request("POST", route, founderToken, fields("name","Filter A","customerType","PERSONAL","source","MALL","sourceCustomerId","filter-a",
                 "details",fields("phone", "13800000000", "membershipTier","Gold","membershipExpiresOn",today.plusDays(5).toString())),201);
-        var b = request("POST", route, founderToken, fields("name","Filter B","customerType","ENTERPRISE","source","OFFLINE","sourceCustomerId","filter-b",
+        var b = request("POST", route, founderToken, fields("name","Filter B","customerType","PERSONAL","source","OFFLINE","sourceCustomerId","filter-b",
                 "details",fields("phone", "13800000000", "membershipTier","Silver","membershipExpiresOn",today.minusDays(1).toString())),201);
         var c = request("POST", route, founderToken, fields("name","Filter C","customerType","PERSONAL","source","MALL","sourceCustomerId","filter-c",
                 "details",fields("phone", "13800000000", "membershipTier","Gold")),201);
@@ -1177,12 +1177,34 @@ class BusinessApiIntegrationTests {
     }
 
     @Test
+    void personalCustomerContractRejectsUnsupportedTypesAtomically() throws Exception {
+        String path = "/crm/customers";
+        var row = fields("name","New person","source","OTHER","sourceCustomerId","only-person",
+                "details",fields("phone","13800000000"));
+        var invalid = new java.util.LinkedHashMap<String,Object>(row);
+        invalid.put("customerType","ENTERPRISE");
+        request("POST",path,founderToken,invalid,422);
+        invalid.put("rowNumber",3);
+        var valid = new java.util.LinkedHashMap<String,Object>(row);
+        valid.put("rowNumber",2);
+        for (String suffix : List.of("", "/check"))
+            request("POST","/admin/crm/customer-imports"+suffix,founderToken,fields("rows",List.of(valid,invalid)),422);
+        request("GET",path+"?customerType=ENTERPRISE",founderToken,null,422);
+        var created = request("POST",path,founderToken,row,201);
+        assertEquals("PERSONAL",created.get("customerType"));
+        assertNotNull(created.get("mallUserId"));
+        String detail = path + "/" + str(created,"id");
+        request("PATCH",detail,founderToken,fields("expectedVersion",0,"name","Rejected","customerType","ENTERPRISE"),422);
+        assertEquals("Renamed",request("PATCH",detail,founderToken,fields("expectedVersion",0,"name","Renamed"),200).get("name"));
+    }
+
+    @Test
     void crmImportIsAtomicReadableAcrossClientsAndEnterpriseScoped() throws Exception {
         String imports = "/admin/crm/customer-imports";
         String customers = "/crm/customers";
-        var first = fields("rowNumber", 2, "name", "Example member", "customerType", "PERSONAL",
+        var first = fields("rowNumber", 2, "name", "Example member",
                 "source", "MALL", "sourceCustomerId", " m-1023 ", "details", fields("phone", "13800000000"));
-        var second = fields("rowNumber", 4, "name", "Example enterprise", "customerType", "ENTERPRISE",
+        var second = fields("rowNumber", 4, "name", "Example visitor", "customerType", "PERSONAL",
                 "source", "OFFLINE", "sourceCustomerId", "B_0205", "details", fields("contactName", "Example contact",
                         "phone", "13800000001", "email", "example@example.test", "membershipNumber", "00025",
                         "membershipTier", "Annual", "membershipStatus", "ACTIVE", "membershipExpiresOn", "2028-02-29"));
@@ -1208,16 +1230,16 @@ class BusinessApiIntegrationTests {
         legacyDetail.remove("visibleFields");
         legacyDetail.remove("serviceInstruction");
         assertEquals(member, legacyDetail);
-        var enterpriseCustomer = items(request("GET", customers + "?keyword=B_0205", founderToken, null, 200)).getFirst();
-        assertFalse(enterpriseCustomer.containsKey("details"));
-        String enterpriseCustomerPath = customers + "/" + str(enterpriseCustomer, "id");
-        var importedDetails = (Map<?, ?>) request("GET", enterpriseCustomerPath, founderToken, null, 200).get("details");
+        var visitorCustomer = items(request("GET", customers + "?keyword=B_0205", founderToken, null, 200)).getFirst();
+        assertFalse(visitorCustomer.containsKey("details"));
+        String visitorCustomerPath = customers + "/" + str(visitorCustomer, "id");
+        var importedDetails = (Map<?, ?>) request("GET", visitorCustomerPath, founderToken, null, 200).get("details");
         assertEquals("00025", importedDetails.get("membershipNumber"));
         assertEquals("2028-02-29", importedDetails.get("membershipExpiresOn"));
         assertEquals("example@example.test", importedDetails.get("email"));
-        request("GET", enterpriseCustomerPath, employeeToken, null, 404);
-        var rename = fields("expectedVersion", 0, "name", "Example updated enterprise", "customerType", "ENTERPRISE");
-        assertEquals(importedDetails, request("PATCH", enterpriseCustomerPath, founderToken, rename, 200).get("details"));
+        request("GET", visitorCustomerPath, employeeToken, null, 404);
+        var rename = fields("expectedVersion", 0, "name", "Example updated visitor", "customerType", "PERSONAL");
+        assertEquals(importedDetails, request("PATCH", visitorCustomerPath, founderToken, rename, 200).get("details"));
         request("GET", customers + "/" + id, managerToken, null, 404);
         var search = request("GET", customers + "?limit=1&keyword=EXAMPLE", founderToken, null, 200);
         String searchCursor = str(search, "nextCursor");
@@ -1262,9 +1284,9 @@ class BusinessApiIntegrationTests {
         String imports = "/admin/crm/customer-imports";
         var shared = fields("rowNumber", 5, "name", "Shared customer", "customerType", "PERSONAL",
                 "source", "MALL", "sourceCustomerId", "shared-01", "details", fields("phone", "13800000000"));
-        var firstOnly = fields("rowNumber", 2, "name", "Customer A", "customerType", "ENTERPRISE",
+        var firstOnly = fields("rowNumber", 2, "name", "Customer A", "customerType", "PERSONAL",
                 "source", "OFFLINE", "sourceCustomerId", "A-1", "details", fields("phone", "13800000000"));
-        var secondOnly = fields("rowNumber", 3, "name", "Customer B", "customerType", "ENTERPRISE",
+        var secondOnly = fields("rowNumber", 3, "name", "Customer B", "customerType", "PERSONAL",
                 "source", "OFFLINE", "sourceCustomerId", "B-1", "details", fields("phone", "13800000000"));
         var ready = new CountDownLatch(2);
         var start = new CountDownLatch(1);
@@ -1314,11 +1336,11 @@ class BusinessApiIntegrationTests {
         assertEquals("CRM_DUPLICATE_CUSTOMERS", request("POST", "/admin/crm/customer-imports", founderToken,
                 fields("rows", List.of(importRow)), 409).get("code"));
 
-        var edit = fields("name", "Updated customer", "customerType", "ENTERPRISE", "expectedVersion", 0);
+        var edit = fields("name", "Updated customer", "customerType", "PERSONAL", "expectedVersion", 0);
         request("PATCH", customer, managerToken, edit, 403);
         var edited = request("PATCH", customer, founderToken, edit, 200);
         assertEquals("A-1", edited.get("sourceCustomerId"));
-        assertEquals("ENTERPRISE", edited.get("customerType"));
+        assertEquals("PERSONAL", edited.get("customerType"));
         assertEquals(1, edited.get("version"));
         assertEquals("VERSION_CONFLICT", request("PATCH", customer, founderToken, edit, 409).get("code"));
         assertEquals(edited, request("GET", customer, adminToken, null, 200));

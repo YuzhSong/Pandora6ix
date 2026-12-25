@@ -18,6 +18,7 @@ public class CustomerRecordAccess {
         Set<String> grants() {
             var result = new HashSet<>(Arrays.asList(Optional.ofNullable(grantedFields).orElse("").split(",")));
             result.remove("");
+            result.remove("customerType"); // Retired grant in historical contact records.
             return result;
         }
     }

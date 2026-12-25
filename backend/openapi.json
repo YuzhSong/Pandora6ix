@@ -1161,7 +1161,10 @@
             "in": "query",
             "required": false,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "enum": [
+                "PERSONAL"
+              ]
             }
           },
           {
@@ -17121,9 +17124,15 @@
             "maxLength": 128
           },
           "customerType": {
-            "type": "string",
-            "minLength": 1,
-            "pattern": "^(?:PERSONAL|ENTERPRISE)$"
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?:PERSONAL)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "source": {
             "type": "string",
@@ -17161,7 +17170,6 @@
         "required": [
           "rowNumber",
           "name",
-          "customerType",
           "source",
           "sourceCustomerId"
         ],
@@ -17177,9 +17185,15 @@
             "maxLength": 128
           },
           "customerType": {
-            "type": "string",
-            "minLength": 1,
-            "pattern": "^(?:PERSONAL|ENTERPRISE)$"
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?:PERSONAL)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "source": {
             "type": "string",
@@ -17228,7 +17242,6 @@
         },
         "required": [
           "name",
-          "customerType",
           "source",
           "sourceCustomerId"
         ],
@@ -17565,9 +17578,15 @@
             "maxLength": 128
           },
           "customerType": {
-            "type": "string",
-            "minLength": 1,
-            "pattern": "^(?:PERSONAL|ENTERPRISE)$"
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?:PERSONAL)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "details": {
             "anyOf": [
@@ -17582,8 +17601,7 @@
         },
         "required": [
           "expectedVersion",
-          "name",
-          "customerType"
+          "name"
         ],
         "additionalProperties": false
       },
@@ -23444,8 +23462,7 @@
           "customerType": {
             "type": "string",
             "enum": [
-              "PERSONAL",
-              "ENTERPRISE"
+              "PERSONAL"
             ]
           },
           "source": {
@@ -23587,8 +23604,7 @@
               "customerType": {
                 "type": "string",
                 "enum": [
-                  "PERSONAL",
-                  "ENTERPRISE"
+                  "PERSONAL"
                 ]
               },
               "source": {

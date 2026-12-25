@@ -281,6 +281,7 @@
 - `foreign key(enterprise_id) references enterprise(id)`
 - `foreign key(enterprise_id, owner_user_id) references app_user(enterprise_id, id)`
 - `unique(enterprise_id, id)`
+- [V39](../../backend/src/main/resources/db/app/V39__personal_customers_only.sql) 约束 `customer_type` 的默认值与唯一允许值为 `PERSONAL`
 - `unique(enterprise_id, mall_user_id)`
 - `unique(enterprise_id, source, source_customer_id)`
 

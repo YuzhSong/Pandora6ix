@@ -1,9 +1,8 @@
 import { csvRows } from './csvRows.ts'
 import type { CsvRecord } from './csvRows.ts'
 
-const requiredHeaders = ['客户名称', '客户类型', '来源', '来源客户编号']
+const requiredHeaders = ['客户名称', '来源', '来源客户编号']
 export const customerImportHeaders = [...requiredHeaders, '联系人', '联系电话', '电子邮箱', '会员编号', '是否为会员', '会员到期日']
-export const customerTypes = { PERSONAL: '个人', ENTERPRISE: '企业' } as const
 export const customerSources = { MALL: '线上商城', TICKETING: '票务', OFFLINE: '线下活动', OTHER: '其他' } as const
 export const membershipStatuses = { true: '是', false: '否' } as const
 export const customerImportMaxBytes = 1_000_000
@@ -12,7 +11,6 @@ export const customerImportMaxRows = 100
 export interface CustomerImportRow {
   rowNumber: number
   name: string
-  customerType: keyof typeof customerTypes
   source: keyof typeof customerSources
   sourceCustomerId: string
   ownerUserId?: string
@@ -56,9 +54,9 @@ export function customerImportBlankRows() {
 
 export function previewDemoCustomers(): CustomerImportPreviewRow[] {
   const examples = [
-    ['【演示】商城会员小林', '个人', '线上商城', 'DEMO-MALL-001', '小林', '13800000001', 'mall@example.test', 'DEMO-MEMBER-001', '是', '2027-12-31'],
-    ['【演示】演出票务年卡会员小周', '个人', '票务', 'DEMO-TICKET-001', '小周', '13800000002', 'ticket@example.test', 'DEMO-ANNUAL-001', '是', '2027-06-30'],
-    ['【演示】星禾文化工作室', '企业', '线下活动', 'DEMO-SALON-001', '陈经理', '13800000003', 'salon@example.test', '', '否', ''],
+    ['【演示】商城会员小林', '线上商城', 'DEMO-MALL-001', '小林', '13800000001', 'mall@example.test', 'DEMO-MEMBER-001', '是', '2027-12-31'],
+    ['【演示】演出票务年卡会员小周', '票务', 'DEMO-TICKET-001', '小周', '13800000002', 'ticket@example.test', 'DEMO-ANNUAL-001', '是', '2027-06-30'],
+    ['【演示】线下访客小陈', '线下活动', 'DEMO-SALON-001', '陈经理', '13800000003', 'salon@example.test', '', '否', ''],
   ]
   return validateCustomerImportRows(examples.map((cells, index) => customerImportDraftRow(index + 2, cells)))
 }
@@ -77,13 +75,13 @@ export function previewCustomerImport(text: string): CustomerImportPreviewRow[] 
   if (!records.length || records.length > customerImportMaxRows) throw new Error(`每批需要 1–${customerImportMaxRows} 条客户资料。`)
   return validateCustomerImportRows(records.map(({ rowNumber, cells }) => ({
     ...customerImportDraftRow(rowNumber, customerImportHeaders.map(name => cells[columns.indexOf(name)] ?? '')),
-    columnMismatch: cells.length < 3 || cells.length > columns.length,
+    columnMismatch: cells.length < 2 || cells.length > columns.length,
   })))
 }
 
 export function customerImportSourceKey(cells: string[], generatedSourceId = '') {
-  const source = optionCode(customerSources, cells[2]?.trim() ?? '')
-  return source + ':' + (cells[3]?.trim().toUpperCase() || generatedSourceId)
+  const source = optionCode(customerSources, cells[1]?.trim() ?? '')
+  return source + ':' + (cells[2]?.trim().toUpperCase() || generatedSourceId)
 }
 
 export function isCustomerMembershipDate(value: string) {
@@ -97,12 +95,10 @@ export function validateCustomerImportRows(records: CustomerImportRecord[]): Cus
   return records.map(({ rowNumber, cells, columnMismatch, generatedSourceId, mallRecords }) => {
     const preview = { rowNumber, cells, columnMismatch, generatedSourceId, mallRecords }
     const trimmed = cells.map(cell => cell.trim())
-    const [name, type, sourceLabel, suppliedId, contactName, phone, email, membershipNumber, memberChoice, membershipExpiresOn] = trimmed
+    const [name, sourceLabel, suppliedId, contactName, phone, email, membershipNumber, memberChoice, membershipExpiresOn] = trimmed
     if (columnMismatch || (cells.length !== requiredHeaders.length && cells.length !== customerImportHeaders.length)) return { ...preview, error: '列数与模板表头不匹配。' }
     if (generatedSourceId && !trimmed.some(Boolean)) return preview
     if (!name || name.length > 128) return { ...preview, error: '客户名称须为 1–128 个字符。' }
-    const customerType = optionCode(customerTypes, type)
-    if (!customerType) return { ...preview, error: '客户类型须为个人或企业。' }
     const source = optionCode(customerSources, sourceLabel)
     if (!source) return { ...preview, error: '来源须为线上商城、票务、线下活动或其他。' }
     const sourceId = suppliedId || generatedSourceId || ''
@@ -123,7 +119,7 @@ export function validateCustomerImportRows(records: CustomerImportRecord[]): Cus
     const details = { ...(mallRecords ? { mallRecords } : {}), contactName: contactName || undefined, phone: phone || undefined, email: email || undefined,
       membershipNumber: isMember ? membershipNumber || undefined : undefined, isMember,
       membershipExpiresOn: isMember ? membershipExpiresOn || undefined : undefined }
-    const command = { rowNumber, name, customerType, source, sourceCustomerId }
+    const command = { rowNumber, name, source, sourceCustomerId }
     return { ...preview, command: Object.values(details).some(value => value !== undefined) ? { ...command, details } : command }
   })
 }

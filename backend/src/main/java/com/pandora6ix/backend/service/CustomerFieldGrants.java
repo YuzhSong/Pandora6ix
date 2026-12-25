@@ -6,7 +6,7 @@ import java.util.*;
 final class CustomerFieldGrants {
     static final List<String> MALL = List.of("序号", "用户名称", "会员到期日", "会员备注", "会员权益已省金额", "活动参与次数", "未中奖次数",
             "订单编号", "收货人", "手机号", "收货地址", "交易单号", "快递公司", "快递单号", "商品信息", "订单金额", "实付金额", "订单状态", "下单时间", "支付状态");
-    static final Set<String> PROFILE = Set.of("contactName", "phone", "email", "membershipNumber", "isMember", "membershipTier", "membershipStatus", "membershipExpiresOn", "customerType", "source");
+    static final Set<String> PROFILE = Set.of("contactName", "phone", "email", "membershipNumber", "isMember", "membershipTier", "membershipStatus", "membershipExpiresOn", "source");
 
     static List<String> validate(List<String> fields) {
         if (fields == null) return List.of();

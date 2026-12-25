@@ -133,7 +133,7 @@
 |---|---|---|---|
 | [`POST /admin/crm/customer-imports`](../../backend/src/main/java/com/pandora6ix/backend/controller/CrmCustomerController.java#L27) | [CustomerImport](requests.md#customerimport) | 201 CustomerImportResult | 创始人 |
 | [`POST /admin/crm/customer-imports/check`](../../backend/src/main/java/com/pandora6ix/backend/controller/CrmCustomerController.java#L33) | [CustomerImport](requests.md#customerimport) | 200 CustomerDuplicateCheck | 管理员或创始人 |
-| [`GET /crm/customers`](../../backend/src/main/java/com/pandora6ix/backend/controller/CrmCustomerController.java#L36) | `cursor?` · `limit=20` · `keyword?` · `departmentId?` · `orgUnitId?` · `customerType?` · `source?` · `membershipTier?` · `membershipExpiry?` · `assignment?` · `ownership?` | 200 CrmCustomerPage | 客户可见范围 |
+| [`GET /crm/customers`](../../backend/src/main/java/com/pandora6ix/backend/controller/CrmCustomerController.java#L36) | `cursor?` · `limit=20` · `keyword?` · `departmentId?` · `orgUnitId?` · `customerType?`（仅兼容 `PERSONAL`） · `source?` · `membershipTier?` · `membershipExpiry?` · `assignment?` · `ownership?` | 200 CrmCustomerPage | 客户可见范围 |
 | [`POST /crm/customers`](../../backend/src/main/java/com/pandora6ix/backend/controller/CrmCustomerController.java#L55) | [CrmCustomerCreate](requests.md#crmcustomercreate) | 201 CrmCustomerDetail | 创始人 |
 | [`GET /crm/customer-capabilities`](../../backend/src/main/java/com/pandora6ix/backend/controller/CrmCustomerController.java#L47) | — | 200 CustomerCapabilities | 客户可见范围 |
 | [`GET /crm/customers/{id}`](../../backend/src/main/java/com/pandora6ix/backend/controller/CrmCustomerController.java#L50) | — | 200 CrmCustomerDetail | 客户可见范围 |

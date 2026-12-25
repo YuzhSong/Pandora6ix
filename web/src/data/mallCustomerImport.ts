@@ -4,7 +4,7 @@ import { csvRows } from './csvRows.ts'
 
 export const mallHeaders = ['序号', '用户名称', '会员到期日', '会员备注', '会员权益已省金额', '活动参与次数', '未中奖次数', '订单编号', '收货人', '手机号', '收货地址', '交易单号', '快递公司', '快递单号', '商品信息', '订单金额', '实付金额', '订单状态', '下单时间', '支付状态'] as const
 
-export const retainedCustomerHeaders = ['客户类型', '来源', '会员编号', '是否为会员', '邮箱'] as const
+export const retainedCustomerHeaders = ['来源', '会员编号', '是否为会员', '邮箱'] as const
 
 const readableCustomerHeaders = [...retainedCustomerHeaders, '会员等级']
 
@@ -40,11 +40,11 @@ export async function groupMallRows(rows: { rowNumber: number; values: string[];
     if (!record) {
       const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key))
       const sourceId = 'MALL-' + Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, '0')).join('').toUpperCase()
-      record = { ...customerImportDraftRow(row.rowNumber, [name, extra['客户类型'] || '个人', extra['来源'] || '线上商城', sourceId, values[8], phone, extra['邮箱'] || '', extra['会员编号'] || '', extra['是否为会员'] || ((extra['会员等级'] || extra['会员编号'] || values[2]) ? '是' : '否'), values[2]]), mallRecords: [] }
+      record = { ...customerImportDraftRow(row.rowNumber, [name, extra['来源'] || '线上商城', sourceId, values[8], phone, extra['邮箱'] || '', extra['会员编号'] || '', extra['是否为会员'] || ((extra['会员等级'] || extra['会员编号'] || values[2]) ? '是' : '否'), values[2]]), mallRecords: [] }
       groups.set(key, record)
     } else if (!phone) {
       throw new Error(`第 ${row.rowNumber} 行同名会员缺少手机号，无法安全合并，请先补齐或拆分核对。`)
-    } else if (record.cells[9] !== values[2]) {
+    } else if (record.cells[8] !== values[2]) {
       throw new Error(`第 ${row.rowNumber} 行同一会员的到期日不一致，请核对。`)
     }
     record.mallRecords!.push(Object.fromEntries(mallHeaders.map((header, index) => [header, values[index] ?? ''])))
@@ -63,6 +63,9 @@ export async function readMallWorkbook(data: ArrayBuffer): Promise<CustomerImpor
   if (sheets.length !== 1) throw new Error('请使用甲方商城模板，文件须包含一个表头匹配的工作表。')
   const rows: { rowNumber: number; values: string[]; extras: Record<string,string> }[] = []
   const sheet = sheets[0]
+  sheet.getRow(1).eachCell(cell => {
+    if (cell.text.trim() === '客户类型') throw new Error('请使用新版商城个人客户模板。')
+  })
   if (sheet.rowCount > 10001) throw new Error('表格超过 10000 行，请拆分文件。')
   sheet.eachRow((row, rowNumber) => {
     if (rowNumber === 1) return

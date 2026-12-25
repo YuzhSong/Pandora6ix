@@ -8,7 +8,7 @@ import { confirmCustomerDuplicates } from '../api/customerImport.ts'
 import type { ServiceProfile } from '../api/customerService.ts'
 import { createCrmCustomer } from '../api/crmCustomers.ts'
 import { errorMessage } from '../api/feedback.ts'
-import { customerImportDraftRow, customerImportHeaders, customerSources, customerTypes, membershipStatuses, validateCustomerImportRows } from '../data/customerImport.ts'
+import { customerImportDraftRow, customerImportHeaders, customerSources, membershipStatuses, validateCustomerImportRows } from '../data/customerImport.ts'
 import type { ServicePerson } from '../api/customerService.ts'
 import { DateField } from './DateTimeField.tsx'
 import { Icon } from './Icon.tsx'
@@ -29,7 +29,7 @@ export function CrmOwnerSelect({ people, value, onChange, disabled, current, lab
 const membershipExtraFields = ['会员备注','会员权益已省金额','活动参与次数','未中奖次数'] as const
 const orderFields = ['订单编号','收货人','手机号','收货地址','交易单号','快递公司','快递单号','商品信息','订单金额','实付金额','订单状态','下单时间','支付状态'] as const
 
-export function CrmCustomerDialog({ onClose, onCreated, profile, personalOnly = false }: { onClose: () => void; onCreated: (id: string) => void; profile?:ServiceProfile; personalOnly?:boolean }) {
+export function CrmCustomerDialog({ onClose, onCreated, profile, basicFieldsOnly = false }: { onClose: () => void; onCreated: (id: string) => void; profile?:ServiceProfile; basicFieldsOnly?:boolean }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const pending = useRef(false)
   const [busy, setBusy] = useState(false)
@@ -39,7 +39,6 @@ export function CrmCustomerDialog({ onClose, onCreated, profile, personalOnly = 
   const [membershipNumber,setMembershipNumber]=useState(String(profile?.details.membershipNumber??''))
   const [isMember,setIsMember]=useState(profile?.details.isMember===true?'true':'false')
   const [blocked,setBlocked]=useState(false)
-  const [type, setType] = useState(profile?.customerType??'PERSONAL')
   const [source, setSource] = useState(profile?.source??'MALL')
   const [sourceDetail,setSourceDetail]=useState('')
   const [membershipExtras,setMembershipExtras]=useState<Record<string,string>>({})
@@ -52,7 +51,7 @@ export function CrmCustomerDialog({ onClose, onCreated, profile, personalOnly = 
     const form = new FormData(event.currentTarget)
     pending.current = true; setBusy(true); setError('')
     try {
-      const cells=customerImportHeaders.map((label,index)=>index===1?type:index===2?source:index===8?isMember:index===9?(isMember==='true'?expiry:''):String(form.get(label)??''))
+      const cells=customerImportHeaders.map((label,index)=>index===1?source:index===7?isMember:index===8?(isMember==='true'?expiry:''):String(form.get(label)??''))
       const [row] = validateCustomerImportRows([{...draft,cells}])
       if (!row.command || row.error) throw new Error(row.error ?? '请检查客户资料。')
       const extras=Object.fromEntries(Object.entries(membershipExtras).filter(([,value])=>value.trim()))
@@ -63,7 +62,7 @@ export function CrmCustomerDialog({ onClose, onCreated, profile, personalOnly = 
         ...(mallRecords.length?{mallRecords}:{})}
       const extendedRow={...row.command,details}
       const {rowNumber: _rowNumber,...extendedCommand}=extendedRow
-      if(profile){await apiClient.request(`/crm/customers/${encodeURIComponent(profile.id)}`,{method:'PATCH',body:{expectedVersion:profile.version,name:extendedCommand.name,customerType:extendedCommand.customerType,details}});onCreated(profile.id)}
+      if(profile){await apiClient.request(`/crm/customers/${encodeURIComponent(profile.id)}`,{method:'PATCH',body:{expectedVersion:profile.version,name:extendedCommand.name,details}});onCreated(profile.id)}
       else if(await confirmCustomerDuplicates([extendedRow]))onCreated(await createCrmCustomer(apiClient,extendedCommand))
     } catch (cause) {
       if(cause instanceof ApiError && (cause.status===0 || cause.status>=500 || cause.code==='INVALID_RESPONSE'))setBlocked(true)
@@ -74,14 +73,13 @@ export function CrmCustomerDialog({ onClose, onCreated, profile, personalOnly = 
   return <dialog ref={dialog} className="editor-dialog crm-customer-dialog" aria-labelledby="crm-customer-dialog-title" onCancel={event => { event.preventDefault(); if (!pending.current) onClose() }}>
     <header className="dialog-head"><h2 id="crm-customer-dialog-title">{profile?'编辑客户资料':'新增客户'}</h2><button type="button" className="icon-button" aria-label={profile?'关闭编辑客户':'关闭新增客户'} disabled={busy} onClick={onClose}><Icon name="close" /></button></header>
     <form onSubmit={event => void submit(event)}><div className="dialog-body">
-      {[{title:'基本信息',indices:personalOnly?[0,4,5,6]:[0,1,2,3,4,5,6]},{title:'会员详情',indices:personalOnly?[]:[8,7,9]}].filter(group=>group.indices.length).map(group=><fieldset key={group.title} className="field-grid customer-profile-fields" disabled={busy||blocked}><legend>{group.title}</legend>
-        {group.indices.filter(index=>(index!==7&&index!==9)||isMember==='true').map(index=>{const label=customerImportHeaders[index];return <label key={label}><span className="customer-field-caption">{label}{(index<3||index===5)&&<span className="required" aria-hidden="true"> *</span>}</span>
-          {index===1?<Select label={label} value={type} onChange={setType} options={Object.entries(customerTypes).map(([value,label])=>({value,label}))}/>
-            :index===2?<Select label={label} value={source} disabled={!!profile} onChange={setSource} options={Object.entries(customerSources).map(([value,label])=>({value,label}))}/>
-            :index===8?<Select label={label} value={isMember} onChange={value=>{setIsMember(value);if(value==='false'){setExpiry('');setMembershipNumber('')}}} options={Object.entries(membershipStatuses).map(([value,label])=>({value,label}))}/>
-            :index===7?<input aria-label={label} name={label} value={membershipNumber} onChange={event=>setMembershipNumber(event.target.value)} maxLength={128}/>
-            :index===9?<DateField label={label} value={expiry} onChange={setExpiry}/>
-            :<input aria-label={label} name={label} readOnly={!!profile&&index===3} defaultValue={profile?index===0?profile.name:index===3?profile.sourceCustomerId:String(profile.details[['','','','','contactName','phone','email','membershipNumber'][index]]??''):undefined} required={index===0||index===5} type={index===6?'email':'text'} maxLength={index===6?254:128} inputMode={index===5?'tel':undefined} pattern={index===5?'[0-9]{11}':undefined} title={index===5?'联系电话须为 11 位数字':undefined} placeholder={index===3?'留空自动生成':undefined}/>}
+      {[{title:'基本信息',indices:basicFieldsOnly?[0,3,4,5]:[0,1,2,3,4,5]},{title:'会员详情',indices:basicFieldsOnly?[]:[7,6,8]}].filter(group=>group.indices.length).map(group=><fieldset key={group.title} className="field-grid customer-profile-fields" disabled={busy||blocked}><legend>{group.title}</legend>
+        {group.indices.filter(index=>(index!==6&&index!==8)||isMember==='true').map(index=>{const label=customerImportHeaders[index];return <label key={label}><span className="customer-field-caption">{label}{(index<2||index===4)&&<span className="required" aria-hidden="true"> *</span>}</span>
+          {index===1?<Select label={label} value={source} disabled={!!profile} onChange={setSource} options={Object.entries(customerSources).map(([value,label])=>({value,label}))}/>
+            :index===7?<Select label={label} value={isMember} onChange={value=>{setIsMember(value);if(value==='false'){setExpiry('');setMembershipNumber('')}}} options={Object.entries(membershipStatuses).map(([value,label])=>({value,label}))}/>
+            :index===6?<input aria-label={label} name={label} value={membershipNumber} onChange={event=>setMembershipNumber(event.target.value)} maxLength={128}/>
+            :index===8?<DateField label={label} value={expiry} onChange={setExpiry}/>
+            :<input aria-label={label} name={label} readOnly={!!profile&&index===2} defaultValue={profile?index===0?profile.name:index===2?profile.sourceCustomerId:String(profile.details[['','','','contactName','phone','email','membershipNumber'][index]]??''):undefined} required={index===0||index===4} type={index===5?'email':'text'} maxLength={index===5?254:128} inputMode={index===4?'tel':undefined} pattern={index===4?'[0-9]{11}':undefined} title={index===4?'联系电话须为 11 位数字':undefined} placeholder={index===2?'留空自动生成':undefined}/>}
         </label>})}
       </fieldset>)}
 
@@ -89,7 +87,7 @@ export function CrmCustomerDialog({ onClose, onCreated, profile, personalOnly = 
         <input aria-label="具体来源" name="具体来源" value={sourceDetail} maxLength={256}
           onChange={event=>setSourceDetail(event.target.value)} placeholder="请填写具体来源"/>
       </label>}
-      {!personalOnly && <button type="button" className="button secondary" disabled={busy||blocked}
+      {!basicFieldsOnly && <button type="button" className="button secondary" disabled={busy||blocked}
         onClick={()=>setShowExtended(value=>!value)}>
         {showExtended?'收起扩展资料':'填写会员扩展与订单资料'}
       </button>}

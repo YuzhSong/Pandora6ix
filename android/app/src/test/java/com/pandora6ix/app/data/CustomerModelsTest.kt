@@ -30,10 +30,11 @@ class CustomerModelsTest {
 
     @Test fun createAndRecordCommandsUseBackendFieldNames() {
         val create=json.encodeToJsonElement(CustomerCreateCommand.serializer(),
-            CustomerCreateCommand("客户","PERSONAL","OTHER","BD-1",
+            CustomerCreateCommand("客户","OTHER","BD-1",
                 kotlinx.serialization.json.buildJsonObject {
                     put("phone","13800000000");put("sourceDetail","合作伙伴介绍")
                 })).jsonObject
+        assertFalse(create.containsKey("customerType"))
         assertEquals("BD-1",create["sourceCustomerId"]!!.jsonPrimitive.content)
         assertEquals("合作伙伴介绍",create["details"]!!.jsonObject["sourceDetail"]!!.jsonPrimitive.content)
         val followup=json.encodeToJsonElement(CustomerFollowupCommand.serializer(),

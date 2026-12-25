@@ -1,12 +1,11 @@
 import { ApiError } from './client.ts'
 import type { createApiClient } from './client.ts'
-import { customerSources, customerTypes } from '../data/customerImport.ts'
+import { customerSources } from '../data/customerImport.ts'
 import type { CustomerImportRow } from '../data/customerImport.ts'
 
 interface CrmCustomer {
   id: string
   name: string
-  customerType: keyof typeof customerTypes
   source: keyof typeof customerSources
   sourceCustomerId: string
   mallUserId?: string | null
@@ -27,8 +26,8 @@ interface CrmCustomerPage {
   membershipTiers?: string[]
 }
 
-export interface CustomerFilters { customerType: string; source: string; membershipTier: string; membershipExpiry: string; assignment: string }
-export const emptyCustomerFilters: CustomerFilters = {customerType:'',source:'',membershipTier:'',membershipExpiry:'',assignment:''}
+export interface CustomerFilters { source: string; membershipTier: string; membershipExpiry: string; assignment: string }
+export const emptyCustomerFilters: CustomerFilters = {source:'',membershipTier:'',membershipExpiry:'',assignment:''}
 
 export const crmDetailFields = {
   contactName: '联系人',
@@ -54,18 +53,17 @@ export function parseCrmCustomerPage(data: unknown): CrmCustomerPage {
     (typeof data[key] !== 'number' || !Number.isSafeInteger(data[key]) || data[key] < (key==='totalPages'?1:0))) throw invalid()
   const items = data.items.map((row: unknown): CrmCustomer => {
     if (!record(row)) throw invalid()
-    const { id, name, customerType, source, sourceCustomerId, mallUserId, createdAt, departmentId, orgUnitId, ownerName, isMember, membershipTier, membershipExpiresOn } = row
+    const { id, name, source, sourceCustomerId, mallUserId, createdAt, departmentId, orgUnitId, ownerName, isMember, membershipTier, membershipExpiresOn } = row
     if (mallUserId != null && typeof mallUserId !== 'string') throw invalid()
     if (isMember != null && typeof isMember !== 'boolean') throw invalid()
     if ((membershipTier != null && typeof membershipTier !== 'string') || (membershipExpiresOn != null && typeof membershipExpiresOn !== 'string')) throw invalid()
     if (typeof id !== 'string' || !id || typeof name !== 'string' ||
-      typeof customerType !== 'string' || !Object.hasOwn(customerTypes, customerType) ||
       typeof source !== 'string' || !Object.hasOwn(customerSources, source) ||
       typeof sourceCustomerId !== 'string' || typeof createdAt !== 'string' || !Number.isFinite(Date.parse(createdAt)) ||
       (departmentId != null && (typeof departmentId !== 'string' || !departmentId)) ||
       (orgUnitId != null && (typeof orgUnitId !== 'string' || !orgUnitId)) ||
       (ownerName != null && typeof ownerName !== 'string')) throw invalid()
-    return { id, name, customerType: customerType as keyof typeof customerTypes, source: source as keyof typeof customerSources,
+    return { id, name, source: source as keyof typeof customerSources,
       sourceCustomerId, ...(mallUserId !== undefined ? { mallUserId } : {}), createdAt, ...(departmentId !== undefined ? { departmentId } : {}),
       ...(orgUnitId !== undefined ? { orgUnitId } : {}), ...(ownerName !== undefined ? { ownerName } : {}),
       ...(isMember !== undefined ? {isMember} : {}), ...(membershipTier !== undefined ? {membershipTier} : {}), ...(membershipExpiresOn !== undefined ? {membershipExpiresOn} : {}) }

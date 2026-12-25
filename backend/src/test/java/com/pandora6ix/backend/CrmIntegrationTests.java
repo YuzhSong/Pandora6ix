@@ -69,8 +69,11 @@ class CrmIntegrationTests {
         request("GET", "/crm/customers/" + customer, outsider, null, 404);
         request("GET", "/crm/customers/" + customer, null, null, 401);
         assertEquals(0, request("GET", "/crm/customers", peer, null, 200).size());
-        assertEquals(1, request("GET", "/crm/customers?kind=COMPANY&q=fiction", admin, null, 200).size());
-        assertEquals(0, request("GET", "/crm/customers?kind=PERSON", admin, null, 200).size());
+        assertEquals(1, request("GET", "/crm/customers?kind=PERSON&q=fiction", admin, null, 200).size());
+        request("GET", "/crm/customers?kind=COMPANY", admin, null, 400);
+        var unsupported = customerInput(employee);
+        unsupported.put("kind", "COMPANY");
+        request("POST", "/crm/customers", admin, unsupported, 400);
 
         request("POST", "/crm/customers", admin, customerInput(outsider), 422);
         request("POST", "/crm/customers", employee, customerInput(employee), 403);
@@ -306,7 +309,7 @@ class CrmIntegrationTests {
     }
 
     private Map<String, Object> customerInput(User owner) {
-        return fields("name", "Fictional customer", "kind", "COMPANY",
+        return fields("name", "Fictional customer",
                 "contact", "fictional@example.test", "ownerUserId", owner.id());
     }
 
