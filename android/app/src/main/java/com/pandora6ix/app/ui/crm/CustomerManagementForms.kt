@@ -95,7 +95,7 @@ internal fun CustomerContactScreen(repository: CustomerRepository, tasks: TaskRe
         try {
             val view=repository.contacts(profile.id)
             expectedVersion=view.version
-            drafts=view.items.map { entry -> ContactDraft(entry.userId,entry.visibleFields.toSet(),
+            drafts=view.items.map { entry -> ContactDraft(entry.userId,entry.visibleFields.intersect(customerGrantOptions.map { it.first }.toSet()),
                 entry.serviceInstruction,contactExpiryDate(entry.ownerExpiresAt,timezone)) }
             people=tasks.recipientCandidates().items.filter { it.businessRank in 1..3 }
         } catch(cancelled:CancellationException) { throw cancelled }
@@ -229,8 +229,8 @@ internal fun customerMembershipDetails(values: Map<String,String>): JsonObject =
 internal val mallInputFields = listOf("订单编号", "收货人", "手机号", "收货地址", "交易单号", "快递公司",
     "快递单号", "商品信息", "订单金额", "实付金额", "订单状态", "下单时间", "支付状态")
 
-/** 会员详情扩展的 4 个字段，按后端契约落在 mall_records 的中文键上。 */
-internal val membershipExtraFields = listOf("会员备注", "会员权益已省金额", "活动参与次数", "未中奖次数")
+/** 会员详情扩展字段，按后端契约落在 mall_records 的中文键上。 */
+internal val membershipExtraFields = listOf("会员备注", "会员权益已省金额")
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

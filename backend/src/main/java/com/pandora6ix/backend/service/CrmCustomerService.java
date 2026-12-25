@@ -482,6 +482,7 @@ public class CrmCustomerService {
         return result;
     }
 
+    @Transactional
     public Map<String, Object> detail(IdentityService.Actor actor, String customerId) {
         boolean full = CustomerRecordAccess.full(actor);
         if (!full) actor.business();
@@ -499,24 +500,23 @@ public class CrmCustomerService {
                 "sourceDetail", "OTHER".equals(str(row, "source")) ? str(row, "source_detail") : null));
         var visible = visibleFields(contacts);
         @SuppressWarnings("unchecked") var details = (Map<String,Object>) result.get("details");
-        var rawMall = str(row,"mall_records");
-        @SuppressWarnings("unchecked") List<Map<String,String>> mall = rawMall == null ? List.of() : JSON.readValue(rawMall,List.class);
-        details.put("mallRecords", mall);
+        var history = CustomerOrders.history(row);
+        var orders = CustomerOrders.records(db, actor.enterpriseId(), customerId, history, CustomerOrders.allowed(full, visible));
         result.put("visibleFields", visible);
         result.put("serviceInstruction", str(row,"service_instruction"));
-        if (full) return result;
+        if (full) {
+            // Keep the editable legacy payload separate. Never write the read model back to mall_records.
+            details.put("mallRecords", history);
+            if (!orders.isEmpty() || !history.isEmpty()) result.put("orderRecords",orders);
+            return result;
+        }
         var allowed = new LinkedHashMap<String,Object>();
         if (visible.contains("source")) allowed.put("source", str(row,"source"));
         details.forEach((key,value) -> {
             if (key.equals("sourceDetail")) { if (visible.contains("source")) allowed.put(key,value); }
             else if (visible.contains(key)) allowed.put(key,value);
         });
-        var filtered = mall.stream().map(record -> {
-            var values = new LinkedHashMap<String,String>();
-            record.forEach((key,value) -> { if (visible.contains("mall:"+key)) values.put(key,value); });
-            return values;
-        }).filter(record -> !record.isEmpty()).toList();
-        if (!filtered.isEmpty()) allowed.put("mallRecords",filtered);
+        if (!orders.isEmpty()) allowed.put("mallRecords",orders);
         var employee = employeeView(row,contacts);
         employee.put("visibleFields",visible);
         employee.put("details",allowed);

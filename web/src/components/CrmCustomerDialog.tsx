@@ -24,8 +24,8 @@ export function CrmOwnerSelect({ people, value, onChange, disabled, current, lab
     options={[{ value: '', label: '未分配（撤销分配）' }, ...options]} />
 }
 
-/** 六项会员扩展 + 十三项订单字段，按后端 mall_records 中文键契约提交。 */
-const membershipExtraFields = ['会员备注','会员权益已省金额','活动参与次数','未中奖次数'] as const
+/** 会员扩展 + 十三项订单字段，按后端 mall_records 中文键契约提交。 */
+const membershipExtraFields = ['会员备注','会员权益已省金额'] as const
 const orderFields = ['订单编号','收货人','手机号','收货地址','交易单号','快递公司','快递单号','商品信息','订单金额','实付金额','订单状态','下单时间','支付状态'] as const
 
 export function CrmCustomerDialog({ onClose, onCreated, profile, basicFieldsOnly = false }: { onClose: () => void; onCreated: (id: string) => void; profile?:ServiceProfile; basicFieldsOnly?:boolean }) {

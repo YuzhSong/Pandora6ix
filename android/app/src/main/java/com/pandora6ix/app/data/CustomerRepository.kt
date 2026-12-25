@@ -21,7 +21,8 @@ data class CustomerPage(val items: List<CustomerSummary> = emptyList(), val next
 data class CustomerProfile(val id: String, val name: String, val version: Long = 0,
     val ownerUserId: String? = null, val ownerName: String? = null,
     val source: String? = null, val visibleFields: List<String> = emptyList(),
-    val serviceInstruction: String? = null, val details: JsonObject = JsonObject(emptyMap()), val ownerExpiresAt: String? = null)
+    val serviceInstruction: String? = null, val details: JsonObject = JsonObject(emptyMap()), val ownerExpiresAt: String? = null,
+    val orderRecords: List<JsonObject>? = null)
 
 @Serializable
 data class CustomerContactCommand(val expectedVersion: Long, val ownerUserId: String?, val visibleFields: List<String>,
@@ -107,7 +108,7 @@ class CustomerRepository(private val api: ApiClient) {
 }
 
 val customerGrantOptions: List<Pair<String, String>> = listOf(
-    "records:followups" to "客户跟进", "records:activities" to "活动记录", "records:entitlements" to "会员权益及服务记录",
+    "records:followups" to "客户跟进", "records:entitlements" to "会员权益及服务记录",
     "source" to "客户来源", "contactName" to "联系人", "phone" to "手机号", "email" to "邮箱",
     "membershipNumber" to "会员编号", "isMember" to "是否为会员", "membershipExpiresOn" to "会员到期日",
-) + listOf("收货人", "手机号", "收货地址", "会员备注", "会员权益已省金额", "活动参与次数", "未中奖次数", "订单编号", "交易单号", "商品信息", "订单金额", "实付金额", "订单状态", "下单时间", "支付状态", "快递公司", "快递单号").map { "mall:$it" to it }
+) + listOf("收货人", "手机号", "收货地址", "本单已省金额", "订单编号", "交易单号", "商品信息", "订单金额", "实付金额", "订单状态", "下单时间", "支付状态", "快递公司", "快递单号").map { "mall:$it" to if (it == "手机号") "收货电话" else it }

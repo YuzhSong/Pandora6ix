@@ -9,6 +9,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -70,6 +71,7 @@ internal fun CustomerDirectoryContent(
     onCreate: (() -> Unit)? = null,
     onAllocate: ((String) -> Unit)? = null,
     onMembership: (Boolean?) -> Unit = {},
+    listState: LazyListState = rememberLazyListState(),
 ) {
     val term = customerSearchTerm(state.keyword)
     val sections = remember(state.customers, state.memberFilter, term) {
@@ -127,7 +129,7 @@ internal fun CustomerDirectoryContent(
                 CrmStatePanel(message)
             }
             else -> key(state.ownership, state.memberFilter, term) {
-                CustomerAlphabeticalList(sections, onCustomer, onAllocate, Modifier.weight(1f), showIndex = term.isEmpty())
+                CustomerAlphabeticalList(sections, onCustomer, onAllocate, listState, Modifier.weight(1f), showIndex = term.isEmpty())
             }
         }
     }
@@ -138,10 +140,10 @@ private fun CustomerAlphabeticalList(
     sections: Map<String, List<CustomerSummary>>,
     onCustomer: (String) -> Unit,
     onAllocate: ((String) -> Unit)?,
+    listState: LazyListState,
     modifier: Modifier = Modifier,
     showIndex: Boolean = true,
 ) {
-    val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     var jump by remember { mutableStateOf<Job?>(null) }
     val sectionPositions = remember(sections) {

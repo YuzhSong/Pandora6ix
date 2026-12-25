@@ -86,6 +86,8 @@ fun CustomerProfilesScreen(repository: CustomerRepository, onBack: () -> Unit, i
             error = (failure as? ApiException)?.friendlyMessage() ?: "加载客户失败，请重试"
         }
     }
+    // Keep the state above the detail route. Only a different directory query resets it.
+    val directoryState = rememberDirectoryPosition(ownership, keyword, memberFilter)
     val goBack = { if (selected != null && initialCustomerId == null) selected = null else onBack() }
     BackHandler(onBack = goBack)
     val id = selected
@@ -115,8 +117,13 @@ fun CustomerProfilesScreen(repository: CustomerRepository, onBack: () -> Unit, i
         onCreate = if (caps?.canAssignCustomer == true) ({ creating = true }) else null,
         onAllocate = if (caps?.canAssignCustomer == true && taskRepo!=null) ({ allocationTarget=it }) else null,
         onMembership = { memberFilter = it },
+        listState = directoryState,
     )
 }
+
+@Composable
+internal fun rememberDirectoryPosition(scope: String, keyword: String, member: Boolean?) =
+    key(scope, keyword, member) { rememberLazyListState() }
 
 @Composable
 private fun CustomerDetails(repository: CustomerRepository, id: String, onBack: () -> Unit, onRetry: () -> Unit,
@@ -140,7 +147,14 @@ private fun CustomerDetails(repository: CustomerRepository, id: String, onBack: 
             val capabilities = repository.capabilities()
             full = capabilities.canViewAll
             canAssign = capabilities.canAssignCustomer
-            profile = repository.profile(id)
+            val updated = repository.profile(id)
+            if (profile?.visibleFields != updated.visibleFields) {
+                event = null
+                cursor = null
+                back = emptyList()
+                records = null
+            }
+            profile = updated
         } catch (cancelled: CancellationException) { throw cancelled }
         catch (failure: Exception) {
             profile = null; records = null; event = null
@@ -148,7 +162,7 @@ private fun CustomerDetails(repository: CustomerRepository, id: String, onBack: 
         }
     }
     val activeSection = profile?.let { customerRecordViews(it).firstOrNull { view -> view.first == section }?.first } ?: "followups"
-    LaunchedEffect(repository, id, activeSection, cursor, revision, allocating, profile != null) {
+    LaunchedEffect(repository, id, activeSection, cursor, revision, allocating, profile?.visibleFields) {
         records = null
         timelineError = null
         if (allocating || profile == null || activeSection == "orders") return@LaunchedEffect
@@ -183,7 +197,7 @@ private fun CustomerDetails(repository: CustomerRepository, id: String, onBack: 
         onCreateRecord = if (!full && id.isNotBlank()) ({ creatingRecord = it }) else null,
     )
     event?.let { (type, recordId) ->
-        CustomerTimelineDetail(repository, id, type, recordId) { event = null }
+        key(revision) { CustomerTimelineDetail(repository, id, type, recordId) { event = null } }
     }
     creatingRecord?.let { kind ->
         CustomerRecordCreateDialog(repository, id, kind, businessTimezone, { creatingRecord = null }) {
@@ -220,7 +234,7 @@ internal fun CustomerDetailContent(state:CustomerDetailUiState,onBack:()->Unit,o
 
 internal fun customerRecordViews(profile: CustomerProfile): List<Pair<String, String>> = buildList {
     add("followups" to "跟进历史")
-    if (profile.details.containsKey("mallRecords")) add("orders" to "订单记录")
+    if (profile.orderRecords != null || profile.details.containsKey("mallRecords")) add("orders" to "订单记录")
 }
 
 @Composable
@@ -375,23 +389,24 @@ private val orderColumns = listOf(
     CustomerOrderColumn("下单时间", 128), CustomerOrderColumn("商品信息", 144),
     CustomerOrderColumn("订单金额", 88), CustomerOrderColumn("本单已省金额", 104),
     CustomerOrderColumn("订单状态", 92), CustomerOrderColumn("支付状态", 92),
+    CustomerOrderColumn("收货人", 96), CustomerOrderColumn("手机号", 128), CustomerOrderColumn("收货地址", 160),
+    CustomerOrderColumn("交易单号", 144), CustomerOrderColumn("快递公司", 100), CustomerOrderColumn("快递单号", 144),
 )
 private const val orderRowsPerPage = 8
 
 @Composable
 private fun CustomerOrdersTable(profile: CustomerProfile) {
     val colors = PandoraTheme.colors
-    val raw = profile.details["mallRecords"] as? JsonArray
-    val orders = remember(raw) { raw.orEmpty().filterIsInstance<JsonObject>() }
+    val orders = profile.orderRecords ?: (profile.details["mallRecords"] as? JsonArray).orEmpty().filterIsInstance<JsonObject>()
     var requestedPage by rememberSaveable(profile.id) { mutableIntStateOf(1) }
     val totalPages = ((orders.size + orderRowsPerPage - 1) / orderRowsPerPage).coerceAtLeast(1)
     val page = requestedPage.coerceIn(1, totalPages)
     val offset = (page - 1) * orderRowsPerPage
     val shown = orders.drop(offset).take(orderRowsPerPage)
-    val columns = remember(orders) { orderColumns.filterIndexed { index, column ->
-        index <= 2 || orders.any { it.displayValue(column.name) != null }
+    val columns = remember(orders) { orderColumns.filter { column ->
+        orders.any { it.displayValue(column.name) != null }
     } }
-    var detailIndex by remember(profile.id, raw) { mutableStateOf<Int?>(null) }
+    var detailIndex by remember(profile.id, orders) { mutableStateOf<Int?>(null) }
     val orderScroll = rememberScrollState()
     val headerHeight = (40f * LocalDensity.current.fontScale.coerceAtLeast(1f)).dp
     PandoraPanel(Modifier.fillMaxWidth().testTag("customer-order-table"), tone = PandoraPanelTone.White,
@@ -414,7 +429,7 @@ private fun CustomerOrdersTable(profile: CustomerProfile) {
                         Column(Modifier.weight(1f).horizontalScroll(orderScroll).width(tableWidth)) {
                             Row(Modifier.fillMaxWidth().height(headerHeight).background(colors.primaryContainer),
                                 verticalAlignment = Alignment.CenterVertically) {
-                                columns.forEach { CustomerOrderCell(it.name, it.width, header = true) }
+                                columns.forEach { CustomerOrderCell(if (it.name == "手机号") "收货电话" else it.name, it.width, header = true) }
                             }
                             shown.forEach { order ->
                                 PandoraDivider()
@@ -463,7 +478,7 @@ private fun CustomerOrdersTable(profile: CustomerProfile) {
                 item {
                     val keys = listOf("订单编号", "商品信息", "下单时间", "订单金额", "实付金额", "本单已省金额")
                     val fields = (keys + selected.keys.filterNot { it in keys }).mapNotNull { name ->
-                        selected[name]?.let { name to it }
+                        selected[name]?.let { (if (name == "手机号") "收货电话" else name) to it }
                     }
                     CustomerFieldGrid(fields)
                 }
@@ -602,4 +617,4 @@ internal fun beijingDateTimeLabel(raw: String): String = runCatching {
         .format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"))
 }.getOrDefault(raw)
 
-private val customerLabels=mapOf("contactName" to "客户联系人","phone" to "联系电话","email" to "邮箱","membershipNumber" to "会员编号","isMember" to "是否为会员","membershipExpiresOn" to "会员到期日","source" to "来源","occurredAt" to "发生时间","occurredOn" to "发生日期","createdAt" to "录入时间","executorName" to "执行人员","recorderName" to "录入人员","method" to "跟进方式","content" to "跟进内容","feedback" to "客户反馈","outcome" to "处理结果","nextContactAt" to "下次联系","activityType" to "活动类型","title" to "名称","note" to "说明","kind" to "类别","status" to "状态","result" to "服务结果","enabled" to "是否启用")
+private val customerLabels=mapOf("sourceDetail" to "具体来源","contactName" to "客户联系人","phone" to "联系电话","email" to "邮箱","membershipNumber" to "会员编号","isMember" to "是否为会员","membershipExpiresOn" to "会员到期日","source" to "来源","occurredAt" to "发生时间","occurredOn" to "发生日期","createdAt" to "录入时间","executorName" to "执行人员","recorderName" to "录入人员","method" to "跟进方式","content" to "跟进内容","feedback" to "客户反馈","outcome" to "处理结果","nextContactAt" to "下次联系","activityType" to "活动类型","title" to "名称","note" to "说明","kind" to "类别","status" to "状态","result" to "服务结果","enabled" to "是否启用")

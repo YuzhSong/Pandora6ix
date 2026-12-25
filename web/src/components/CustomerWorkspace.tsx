@@ -68,8 +68,8 @@ function ProfileSection({profile}:{profile:ServiceProfile}) {
 }
 
 function OrdersSection({profile}:{profile:ServiceProfile}){
- const orders=(profile.details.mallRecords as Record<string,string>[]|undefined)??[]
- return <><h3>商城订单 <span className="service-count">{orders.length} 条资料</span></h3>{orders.length?orders.map((record,index)=><details key={index} className="service-record-card"><summary>{record['订单编号']||`订单资料 ${index+1}`}<span>{record['商品信息']||'查看已授权内容'}</span><span>{record['下单时间']||'下单时间未记录'}</span></summary><dl className="service-facts">{mallHeaders.filter(key=>!['用户名称','会员到期日','会员备注','会员权益已省金额','活动参与次数','未中奖次数'].includes(key)&&Object.hasOwn(record,key)).map(key=><div key={key}><dt>{key}</dt><dd>{record[key]||'—'}</dd></div>)}</dl></details>):<State>暂无订单记录。</State>}</>
+ const orders=profile.orderRecords??(profile.details.mallRecords as Record<string,string>[]|undefined)??[]
+ return <><h3>商城订单 <span className="service-count">{orders.length} 条资料</span></h3>{orders.length?orders.map((record,index)=><details key={index} className="service-record-card"><summary>{record['订单编号']||`订单资料 ${index+1}`}<span>{record['商品信息']||'查看已授权内容'}</span><span>{record['下单时间']||'下单时间未记录'}</span></summary><dl className="service-facts">{[...mallHeaders,'本单已省金额'].filter(key=>!['用户名称','会员到期日','会员备注','会员权益已省金额','活动参与次数','未中奖次数'].includes(key)&&Object.hasOwn(record,key)).map(key=><div key={key}><dt>{key}</dt><dd>{record[key]||'—'}</dd></div>)}</dl></details>):<State>暂无订单记录。</State>}</>
 }
 function TimelineDetail({id,event,onClose}:{id:string;event:TimelineRecord;onClose:()=>void}){
  const detail=useServiceQuery<ServiceRecord & {orderRecord?:Record<string,string>}>(servicePath(id,`/service-records/${event.type}/${encodeURIComponent(event.recordId)}`))

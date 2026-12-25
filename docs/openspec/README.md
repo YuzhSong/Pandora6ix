@@ -32,6 +32,7 @@ openspec instructions proposal --change $change --json
 | [完成与验收](../../openspec/specs/task-workflow-completion/spec.md) | 旧逐人验收条款与 V17 共享完成及最新审核人规则有差异。对照[共享状态变更](../../openspec/changes/unify-task-completion-state/tasks.md)和[任务流程](../requirements/README.md#52-任务审批与时间视图)，保留双账号联调项 |
 | [日志](../../openspec/specs/backend-journals-dashboard/spec.md) | 当前创建日期限制与发布后 24 小时编辑窗口独立。早期按工作日、创建日判断的提案不能叠加。留言权限另见[日志留言](../../openspec/specs/journal-manager-comments/spec.md) |
 | 客户范围 | [个人客户规格](../../openspec/changes/restrict-crm-to-personal-customers/specs/personal-customer-only/spec.md)取代早期双类型方案。当前变更覆盖默认库和隔离库，组织类型保持不变 |
+| 订单与授权 | [订单可见性](../../openspec/changes/align-customer-order-access/specs/customer-order-visibility/spec.md)统一两类订单，停用员工活动授权，并规定目录返回状态。 |
 | 客户查重 | [联系方式唯一性](../../openspec/changes/enforce-customer-contact-uniqueness/specs/customer-contact-uniqueness/spec.md)允许同名，手机号与非空邮箱独立校验，禁止确认绕过。 |
 | 客户分配 | V29 保留历史引用，当前任务创建拒绝 `customerAssignment`，V33 多人授权已合并。[多人清单](../../openspec/changes/crm-customer-multi-contact-and-ui/tasks.md)仍未勾选，订单与独立跟进方案仍有业务问题 |
 | Web CRM | [当前导航](../../web/src/data/crmNavigation.ts)只有客户列表、订单记录。[旧时间轴要求](../../openspec/changes/simplify-web-crm-timeline/tasks.md)包含历史计划调整入口，相关组件尚存但不在当前导航调用链 |

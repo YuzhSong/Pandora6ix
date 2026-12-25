@@ -179,9 +179,28 @@ GET /api/v1/admin/crm/internal-events
 GET /api/v1/admin/crm/member-awards
 ```
 
-`contacts` 是整组提交，首位同时镜像到旧负责人列。旧 `PATCH .../owner` 会重建联系人集合，不能用作增量添加。读取受有效期、本人或下级关系、`records:followups`、`records:activities`、`records:entitlements` 各自授权限制。代看下属记录不授予代填权。活动、跟进、权益使用由获得对应授权的执行人记录。权益定义、启停和联系计划维护使用管理权限。服务端支持历史计划编辑与取消。当前 Web 双栏导航未挂载旧计划维护页。
+`contacts` 是整组提交，首位同时镜像到旧负责人列。旧 `PATCH .../owner` 会重建联系人集合，不能用作增量添加。读取按有效期、本人或下属关系和字段授权裁剪。代看下属记录不授予代填权。跟进和权益使用由获得对应授权的执行人记录。权益定义、启停和联系计划维护使用管理权限。服务端支持历史计划编辑与取消。当前 Web 双栏导航未挂载旧计划维护页。
+
+#### 联系人可见字段
+
+| 范围 | `visibleFields` 接受的字段 |
+|---|---|
+| 联系与会员资料 | `source`、`contactName`、`phone`、`email`、`membershipNumber`、`isMember`、`membershipExpiresOn` |
+| 业务记录 | `records:followups`、`records:entitlements` |
+| 订单与物流 | 每个字段加 `mall:` 前缀。订单编号、收货人、手机号、收货地址、交易单号、快递公司、快递单号、商品信息、订单金额、实付金额、本单已省金额、订单状态、下单时间、支付状态 |
+
+`phone` 仅指客户档案电话，`mall:手机号` 仅指收货电话。旧会员等级和状态授权兼容映射到 `isMember`。新提交活动记录、活动参与次数、未中奖次数及旧会员快照字段的授权返回 422。历史联系人中的停用项自动忽略，历史活动仅供有完整客户管理权的人员查询。
 
 ### 商城订单
+
+| GET 路径（省略 `/api/v1`） | 返回范围 |
+|---|---|
+| `/admin/crm/mall-orders?customerId=<id>` | 仅完整客户管理权。合并分页，历史订单不计入周期统计，缺失日期时 `orderedAt` 为 `null` |
+| `/crm/customers/<id>` | 管理端使用只读 `orderRecords`，有历史资料或订单时返回。管理端 `details.mallRecords` 保留原始档案，编辑时不能用合并结果覆盖。员工从 `details.mallRecords` 读取裁剪后的新旧订单，无可见内容时不返回该字段 |
+| `/crm/customers/<id>/timeline?type=ORDER` | 仅含可见且日期有效的订单。无商品权限时标题为“商城订单”，无编号权限时 `note` 为 `null` |
+| `/crm/customers/<id>/service-records/ORDER/<recordId>` | 使用时间线返回的 `recordId`。旧订单使用原数组下标，新订单使用 `mall-` 加归档 ID。`orderRecord` 仅含获授权字段，不可见或整单无可见内容返回 404 |
+
+例如只授予 `["mall:下单时间","mall:订单编号"]`，员工可见下单时间和编号，不能读取商品、金额、地址和电话。撤销或到期后，如无其他有效可见关系，客户、时间线和两类原单链接均返回 404。员工直连管理订单接口返回 403。
 
 Web 解析 Excel 后提交 JSON，每批最多 1000 行。客户档案导入是另一套 `CustomerImport`，每批最多 100 行，需提供来源、来源编号及 `details.phone`（11 位数字），不得附带负责人。
 

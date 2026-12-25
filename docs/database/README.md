@@ -75,7 +75,8 @@ erDiagram
 ```
 
 - 客户按企业、来源、来源编号唯一。所有客户均为个人，建档时分配 `mall_user_id`，同企业内唯一。旧 `owner_user_id` 与多联系人表并存，按有效期合并。同一客户与员工只允许一条联系人关系。
-- 跟进和权益使用分别以企业、客户、请求 ID 去重。联系计划区分来源跟进与完成该计划的跟进。查历史订单要覆盖 `mall_records`、历史索引以及结构化订单，避免重复累计。
+- 跟进和权益使用分别以企业、客户、请求 ID 去重。联系计划区分来源跟进与完成该计划的跟进。[订单读取](../../backend/src/main/java/com/pandora6ix/backend/service/CustomerOrders.java)将 `crm_customer_order_index` 与 `crm_mall_order` 合并。同一租户、同一客户、相同订单号优先采用归档行。历史索引记录原 `mall_records` 下标；只带会员资料的行不建索引。
+- 历史索引在读取时按客户版本更新。`crm_customer_index_version.version` 使用 `-1 - 客户版本` 区分新旧索引规则，旧索引首次读取时重建。只刷新派生索引，不改写档案或订单。
 - 商城订单按企业和订单编号唯一，复合外键确保周期属于同一客户。周期采用 `[starts_on, ends_before)`，服务按上海时区判断下单日、拒绝重叠周期。总消费按 `counted` 累加 `order_amount`。已省金额单独存 `DECIMAL(17,2)`，历史空值代表未知，不能从实付差额推算。
 
 ## 迁移和维护

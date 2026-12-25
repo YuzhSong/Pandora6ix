@@ -121,10 +121,10 @@
 | --- | --- | --- |
 | 新增客户 | `POST /crm/customers` | `name`、`source`、`sourceCustomerId`。返回客户及初始版本 0。 |
 | 编辑客户 | `PATCH /crm/customers/{id}` | `name`、`expectedVersion`。返回新版本与原来源标识。 |
-| 查询活动 | `GET /crm/customers/{id}/activities` | `limit`、`cursor` 可选。按发生日期倒序，返回 `items` 和 `nextCursor`。 |
-| 登记活动 | `POST /crm/customers/{id}/activities` | `activityType`、`title`、`occurredOn`、可选 `note`。日期格式为 `YYYY-MM-DD`。 |
+| 订单记录 | `GET /crm/customers/{id}` | 管理账号优先使用 `orderRecords`，员工仅从 `details.mallRecords` 读取已授权订单。不得将合并视图作为编辑请求回写。 |
+| 时间线原单 | `GET /crm/customers/{id}/service-records/ORDER/{recordId}` | 沿用时间线返回的记录标识，响应 `orderRecord` 逐字段裁剪。授权失效后关闭原详情。 |
 | 查询权益或服务 | `GET /crm/customers/{id}/entitlements` | `limit`、`cursor` 可选。返回 `items` 和 `nextCursor`。 |
 | 登记权益或服务 | `POST /crm/customers/{id}/entitlements` | `kind`、`title`、可选 `note`。初始状态为 `PENDING`。 |
 | 更新完成状态 | `PATCH /crm/customers/{id}/entitlements/{entitlementId}/status` | `status` 和 `expectedVersion`。完成后返回 `completedAt`，恢复待完成时该字段为 `null`。 |
 
-活动类型为 `VISIT`（参访）、`SALON`（沙龙）、`SERVICE`（服务）或 `OTHER`。权益或服务类型为 `BENEFIT` 或 `SERVICE`，完成状态为 `PENDING` 或 `COMPLETED`。收到 `VERSION_CONFLICT` 时重新读取该记录再编辑。新增客户收到 `CRM_DUPLICATE_CUSTOMERS` 时可用来源编号搜索已有档案。
+活动授权已停用，旧数据由管理端查阅。档案手机号和收货电话分开授权。权益或服务类型为 `BENEFIT` 或 `SERVICE`，完成状态为 `PENDING` 或 `COMPLETED`。收到 `VERSION_CONFLICT` 时重新读取该记录再编辑。新增客户收到 `CRM_DUPLICATE_CUSTOMERS` 时可用来源编号搜索已有档案。

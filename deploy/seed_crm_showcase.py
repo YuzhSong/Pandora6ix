@@ -68,20 +68,8 @@ ORDER_FIELDS = MALL_FIELDS[7:]
 
 FULL_GRANTS = ["source", "contactName", "phone", "email",
                "membershipNumber", "isMember", "membershipExpiresOn",
-               "records:followups", "records:activities", "records:entitlements"]
-FULL_GRANTS.extend("mall:" + field for field in MALL_FIELDS)
-
-# (source customer id, activityType, title, note, days ago)
-ACTIVITIES = (
-    ("MALL-24081", "VISIT", "金卡会员到店回访", "回访会员活动体验，客户对专场活动表现出兴趣。", 3),
-    ("MALL-24116", "SALON", "银卡会员沙龙邀约", "邀约参加周末会员沙龙，客户确认出席。", 7),
-    ("MALL-24302", "SERVICE", "会员权益核销", "核销会员生日礼遇，客户满意度良好。", 12),
-    ("TK-25137", "SALON", "演出观演团活动", "组织年卡会员观演，客户反馈活动安排周到。", 5),
-    ("TK-25202", "VISIT", "年卡续费沟通", "到店沟通年卡续费方案，客户表示考虑中。", 9),
-    ("EV-26083", "OTHER", "客户拜访", "上门拜访客户，洽谈下一阶段合作。", 4),
-    ("EV-26108", "SERVICE", "专场活动策划", "为客户提供专场活动策划方案。", 14),
-    ("BD-26012", "VISIT", "品牌合作洽谈", "与品牌顾问公司洽谈联合活动合作。", 6),
-)
+               "records:followups", "records:entitlements"]
+FULL_GRANTS.extend("mall:" + field for field in (*ORDER_FIELDS, "本单已省金额"))
 
 # (source customer id, method, content, feedback, outcome, days ago, next days)
 FOLLOWUPS = (
@@ -220,10 +208,10 @@ def grant_contacts(request, employee_ids, today):
             target = dict(userId=owner, visibleFields=[], ownerExpiresAt=(
                 datetime.now(timezone.utc) + timedelta(days=365)).isoformat(timespec="seconds"))
             contacts.append(target)
-        target["visibleFields"] = sorted(set(FULL_GRANTS).union(target["visibleFields"]))
+        target["visibleFields"] = sorted(FULL_GRANTS)
         for contact in contacts:
             if not contact.get("serviceInstruction"):
-                contact["serviceInstruction"] = "请及时登记客户跟进与活动记录。"
+                contact["serviceInstruction"] = "请及时登记客户跟进。"
         request("/crm/customers/" + customer["id"] + "/contacts",
                 dict(expectedVersion=current["version"], contacts=contacts), method="PATCH")
         assigned += 1
@@ -241,7 +229,7 @@ def seed_records(admin_request, sessions, employee_count, today):
         index = CUSTOMERS_INDEX[number]
         return sessions[(index - 2) % employee_count]
 
-    added_orders = added_activities = added_followups = 0
+    added_orders = added_followups = 0
     for index, group in enumerate(CUSTOMERS):
         number = group[1]
         customer = by_number.get(number)
@@ -262,20 +250,6 @@ def seed_records(admin_request, sessions, employee_count, today):
                 details=details), method="PATCH")
             added_orders += 1
 
-    for number, activity_type, title, note, days_ago in ACTIVITIES:
-        customer = by_number.get(number)
-        if customer is None:
-            continue
-        customer_id = customer["id"]
-        employee_request, employee_id = session_for(number)
-        existing = list(paged(employee_request, "/crm/customers/" + customer_id + "/activities"))
-        if any(row.get("title") == title for row in existing):
-            continue
-        employee_request("/crm/customers/" + customer_id + "/activities", dict(
-            activityType=activity_type, title=title, occurredOn=(today - timedelta(days=days_ago)).isoformat(),
-            note=note, executorUserId=employee_id))
-        added_activities += 1
-
     for number, method, content, feedback, outcome, days_ago, next_days in FOLLOWUPS:
         customer = by_number.get(number)
         if customer is None:
@@ -291,7 +265,7 @@ def seed_records(admin_request, sessions, employee_count, today):
             nextContactAt=(datetime.now(timezone.utc) + timedelta(days=next_days)).isoformat(),
             executorUserId=employee_id))
         added_followups += 1
-    return added_orders, added_activities, added_followups
+    return added_orders, added_followups
 
 
 def customer_rows(today):
@@ -396,13 +370,13 @@ def main():
             request, headers = local_api(args.base_url)
             employee_id = login(request, headers, f"{login_name}@{args.domain}", password)
             sessions.append((request, employee_id))
-        orders, activities, followups = seed_records(admin_request, sessions, len(sessions), args.as_of)
+        orders, followups = seed_records(admin_request, sessions, len(sessions), args.as_of)
         customer_ids = {row["sourceCustomerId"]: find_customer(admin_request, row)["id"]
                         for row in customer_rows(args.as_of)}
         events, awards = seed_relationships(admin_request, customer_ids, args.as_of)
         plans = seed_contacts(admin_request, customer_ids, employee_ids, args.as_of)
         print(f"新增 {customers} 条客户档案、{contracts} 份劳动合同，补齐 {assigned} 条联系人授权；"
-              f"新增 {orders} 条商城订单、{activities} 条活动记录、{followups} 条跟进记录；"
+              f"新增 {orders} 条商城订单、{followups} 条跟进记录；"
               f"新增 {events} 场内部活动、{awards} 条赠礼与中奖和 {plans} 条线下联系安排。")
     except (ValueError, URLError) as error:
         parser.exit(1, f"初始化失败：{error}\n")

@@ -21,7 +21,7 @@ public class CustomerServiceWorkspace {
     @Transactional
     public Map<String,Object> context(IdentityService.Actor actor,String customerId) {
         var customer=access.customer(actor,customerId,false);
-        var collections=List.of("followups","activities","entitlements").stream().filter(c->access.allowed(actor,customer,"records:"+c)).toList();
+        var collections=List.of("followups","entitlements").stream().filter(c->access.allowed(actor,customer,"records:"+c)).toList();
         Object next=null;
         if(collections.contains("followups"))next=workflow.nextContact(actor,customerId);
         var people=CustomerRecordAccess.full(actor) ? db.rows("SELECT id,display_name,login_name FROM app_user WHERE enterprise_id=? AND status='ACTIVE' AND employment_status='IN_SERVICE' AND NOT EXISTS(SELECT 1 FROM user_role ur WHERE ur.enterprise_id=app_user.enterprise_id AND ur.user_id=app_user.id AND ur.role_code IN ('ADMIN','FOUNDER')) ORDER BY display_name,id",actor.enterpriseId()).stream().map(r->fields("id",str(r,"id"),"displayName",str(r,"display_name"),"loginName",str(r,"login_name"))).toList() : List.of();
@@ -37,21 +37,24 @@ public class CustomerServiceWorkspace {
                 List.of(actor.enterpriseId(),customerId,Pages.like(term),Pages.like(term)),cursor,limit,
                 scope(actor,customerId,"followups:"+term),List.of("occurred_at","id"),true,CustomerServiceWorkspace::record);
     }
+    private Set<String> orderKeys(IdentityService.Actor actor, Map<String,Object> customer) {
+        if (CustomerRecordAccess.full(actor)) return CustomerFieldGrants.ORDER;
+        var grants = new HashSet<String>();
+        access.readableContacts(actor,customer).forEach(contact -> grants.addAll(contact.grants()));
+        return CustomerOrders.allowed(false,grants);
+    }
+
+    @Transactional
     public Map<String,Object> detail(IdentityService.Actor a,String c,String type,String id) {
         if(type.equals("ORDER")) {
-            var customer=access.customer(a,c,false);String raw=str(customer,"mall_records");
-            if (id.startsWith("mall-") && CustomerRecordAccess.full(a)) {
-                var order = db.one("SELECT order_fields,created_at FROM crm_mall_order WHERE enterprise_id=? AND customer_id=? AND id=?",
-                        a.enterpriseId(),c,id.substring(5));
-                return fields("id",id,"customerId",c,"createdAt",str(order,"created_at"),"orderRecord",CrmMallOrders.decodeOrder(str(order,"order_fields")));
-            }
-            int index;try{index=Integer.parseInt(id);}catch(NumberFormatException error){throw BusinessException.missing();}
-            @SuppressWarnings("unchecked") List<Map<String,String>> orders=raw==null?List.of():json.readValue(raw,List.class);
-            if(index<0||index>=orders.size())throw BusinessException.missing();
-            var record=new LinkedHashMap<String,String>();
-            orders.get(index).forEach((key,value)->{if(access.allowed(a,customer,"mall:"+key))record.put(key,value);});
-            if(record.isEmpty())throw BusinessException.missing();
-            return fields("id",id,"customerId",c,"createdAt",str(customer,"created_at"),"orderRecord",record);
+            var customer = access.customer(a,c,false);
+            var keys = orderKeys(a,customer);
+            if (keys.isEmpty()) throw BusinessException.missing();
+            CustomerOrders.index(db,a.enterpriseId(),c);
+            var row = db.one(CustomerOrders.SELECT+" AND o.customer_id=? AND o.record_id=?",a.enterpriseId(),c,id);
+            var record = CustomerOrders.project(row,CustomerOrders.history(customer),keys);
+            if (record.isEmpty()) throw BusinessException.missing();
+            return fields("id",id,"customerId",c,"createdAt",str(row,"created_at"),"orderRecord",record);
         }
         if(type.equals("PLAN")||type.equals("ENTITLEMENT")){
             access.require(a,c,type.equals("PLAN")?"followups":"entitlements",false);
@@ -121,40 +124,26 @@ public class CustomerServiceWorkspace {
     private static Map<String,Object> record(Map<String,Object> row) {
         var result=BusinessDb.view(row);result.remove("fingerprint");result.remove("requestId");return result;
     }
+    @Transactional
     public Map<String,Object> timeline(IdentityService.Actor a,String c,String type,String cursor,int limit) {
         var customer=access.customer(a,c,false);
         String filter=type==null?"":type;
         if(!Set.of("","FOLLOWUP","ACTIVITY","SERVICE","ORDER","ORDER_FOLLOWUP").contains(filter))throw BusinessException.invalid("时间轴类型无效。");
         var parts=new ArrayList<String>(); var args=new ArrayList<Object>();
         if(access.allowed(a,customer,"records:followups") && (filter.isEmpty()||filter.equals("FOLLOWUP")||filter.equals("ORDER_FOLLOWUP"))) add(parts,args,"SELECT CONCAT('F:',id) id,'FOLLOWUP' record_type,id record_id,occurred_at event_at,created_at,content title,outcome note,executor_name FROM crm_customer_followup WHERE enterprise_id=? AND customer_id=?",a,c);
-        if(access.allowed(a,customer,"records:activities") && (filter.isEmpty()||filter.equals("ACTIVITY"))) add(parts,args,"SELECT CONCAT('A:',id) id,'ACTIVITY' record_type,id record_id,CAST(CONCAT(occurred_on,' 00:00:00+08:00') AS TIMESTAMP WITH TIME ZONE) event_at,created_at,title,note,executor_name FROM crm_customer_activity WHERE enterprise_id=? AND customer_id=?",a,c);
         if(access.allowed(a,customer,"records:entitlements") && (filter.isEmpty()||filter.equals("SERVICE"))) add(parts,args,"SELECT CONCAT('S:',s.id) id,'SERVICE' record_type,s.id record_id,s.occurred_at event_at,s.created_at,e.title,s.note,s.executor_name FROM crm_customer_service_use s JOIN crm_customer_entitlement e ON e.id=s.entitlement_id AND e.enterprise_id=s.enterprise_id AND e.customer_id=s.customer_id WHERE s.enterprise_id=? AND s.customer_id=?",a,c);
-        if(access.allowed(a,customer,"mall:下单时间") && (filter.isEmpty()||filter.equals("ORDER")||filter.equals("ORDER_FOLLOWUP"))) {
-            if (CustomerRecordAccess.full(a)) add(parts,args,"""
-                SELECT CONCAT('M:',id) id,'ORDER' record_type,CONCAT('mall-',id) record_id,
-                       ordered_at event_at,created_at,COALESCE(NULLIF(product,''),'商城订单') title,
-                       order_number note,CAST(NULL AS VARCHAR) executor_name
-                FROM crm_mall_order WHERE enterprise_id=? AND customer_id=?
-                """,a,c);
-            String raw=str(customer,"mall_records");
-            if(raw!=null) {
-                @SuppressWarnings("unchecked") List<Map<String,String>> orders=json.readValue(raw,List.class);
-                for(int i=0;i<orders.size();i++) {
-                    var order=orders.get(i); var time=orderTime(order.get("下单时间")); if(time==null)continue;
-                    parts.add("SELECT CAST(? AS VARCHAR) id,'ORDER' record_type,CAST(? AS VARCHAR) record_id,CAST(? AS TIMESTAMP WITH TIME ZONE) event_at,CAST(? AS TIMESTAMP WITH TIME ZONE) created_at,CAST(? AS VARCHAR) title,CAST(? AS VARCHAR) note,CAST(NULL AS VARCHAR) executor_name");
-                    args.add("O:"+i);args.add(String.valueOf(i));args.add(time);args.add(customer.get("created_at"));args.add(access.allowed(a,customer,"mall:商品信息")?order.getOrDefault("商品信息","商城订单"):"商城订单");args.add(access.allowed(a,customer,"mall:订单编号")?order.get("订单编号"):null);
-                }
-            }
+        var keys = orderKeys(a,customer);
+        if (keys.contains("下单时间") && (filter.isEmpty() || filter.equals("ORDER") || filter.equals("ORDER_FOLLOWUP"))) {
+            CustomerOrders.index(db,a.enterpriseId(),c);
+            String title = keys.contains("商品信息") ? "COALESCE(NULLIF(TRIM(o.product),''),'商城订单')" : "'商城订单'";
+            String note = keys.contains("订单编号") ? "o.order_number" : "CAST(NULL AS VARCHAR)";
+            add(parts,args,"SELECT CONCAT('O:',o.record_id) id,'ORDER' record_type,o.record_id,o.ordered_at event_at,"
+                    + "o.created_at," + title + " title," + note + " note,CAST(NULL AS VARCHAR) executor_name FROM "
+                    + CustomerOrders.SOURCE + " WHERE o.enterprise_id=? AND o.customer_id=? AND o.ordered_at IS NOT NULL",a,c);
         }
         if(parts.isEmpty())return fields("items",List.of(),"nextCursor",null);
-        String grants=Optional.ofNullable(str(customer,"granted_fields")).orElse("");
+        String grants=String.join(",",new TreeSet<>(keys));
         return Pages.sqlPage(db,String.join(" UNION ALL ",parts),args,cursor,limit,scope(a,c,"timeline:"+filter+":"+grants),List.of("event_at","id"),true,r->fields("id",str(r,"id"),"type",str(r,"record_type"),"recordId",str(r,"record_id"),"occurredAt",str(r,"event_at"),"createdAt",str(r,"created_at"),"title",str(r,"title"),"note",str(r,"note"),"executorName",str(r,"executor_name")));
     }
     private static void add(List<String> parts,List<Object> args,String sql,IdentityService.Actor a,String c){parts.add(sql);args.add(a.enterpriseId());args.add(c);}
-    private static OffsetDateTime orderTime(String value) {
-        if(value==null||value.isBlank())return null;
-        try {return OffsetDateTime.parse(value);}catch(Exception ignored){}
-        try {return LocalDateTime.parse(value.strip().replace(' ','T')).atZone(ZoneId.of("Asia/Shanghai")).toOffsetDateTime();}catch(Exception ignored){}
-        try {return LocalDate.parse(value).atStartOfDay(ZoneId.of("Asia/Shanghai")).toOffsetDateTime();}catch(Exception ignored){return null;}
-    }
 }

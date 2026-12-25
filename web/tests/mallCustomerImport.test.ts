@@ -64,11 +64,15 @@ test('teacher CSV supports the four retained fields without requiring technical 
   assert.equal(preview.command?.source,'MALL')
 })
 
-test('legacy duplicate grants become a single visible choice while retained fields remain assignable', () => {
+test('shipping and profile phones stay independent and retired fields cannot be assigned', () => {
   assert.deepEqual(canonicalCustomerGrants(['phone','mall:手机号','mall:会员到期日','membershipExpiresOn','membershipNumber','email','mall:序号']),
-    ['phone','membershipExpiresOn','membershipNumber','email'])
+    ['phone','mall:手机号','membershipExpiresOn','membershipNumber','email'])
   const fields = customerGrantGroups.flatMap(group => group.fields.map(([key])=>key))
   assert.equal(new Set(fields).size,fields.length)
+  assert.equal(fields.length,23)
+  assert.deepEqual(canonicalCustomerGrants(['records:activities','mall:活动参与次数','mall:未中奖次数','mall:会员备注','mall:会员权益已省金额']),[])
+  assert.deepEqual(canonicalCustomerGrants(['mall:本单已省金额','contactName']),['mall:本单已省金额','contactName'])
+  assert.deepEqual(canonicalCustomerGrants(['mall:手机号']),['mall:手机号'])
 })
 import { appendMallOrders } from '../src/data/mallCustomerImport.ts'
 

@@ -29,7 +29,7 @@ class CustomerMembershipTest {
     @Test fun mallOrderFieldsAreExactlyThirteenAndIncludePhone() {
         assertEquals(13, mallInputFields.size)
         assertTrue("手机号" in mallInputFields)
-        assertEquals(4, membershipExtraFields.size)
+        assertEquals(2, membershipExtraFields.size)
         assertTrue("会员备注" in membershipExtraFields)
     }
 

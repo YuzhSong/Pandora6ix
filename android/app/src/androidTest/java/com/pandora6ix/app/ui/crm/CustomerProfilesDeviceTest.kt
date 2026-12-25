@@ -35,6 +35,32 @@ import org.junit.Test
 class CustomerProfilesDeviceTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun directoryPositionSurvivesDetailWithSearchAndMembershipFilter() {
+        val detail = mutableStateOf(false)
+        val rows = (100..180).map { CustomerSummary("$it", "Case $it", isMember = true) } +
+                CustomerSummary("hidden", "Case 000", isMember = false)
+        lateinit var position: androidx.compose.foundation.lazy.LazyListState
+        compose.setContent {
+            PandoraTheme {
+                position = rememberDirectoryPosition("mine", "Case", true)
+                if (!detail.value) CustomerDirectoryContent(
+                    CustomerDirectoryUiState(null, "mine", "Case", rows, null, true),
+                    onBack = {}, onScope = {}, onKeyword = {}, onRetry = {}, onCustomer = { detail.value = true },
+                    listState = position)
+                else androidx.compose.material3.Button(onClick = { detail.value = false }) {
+                    androidx.compose.material3.Text("返回目录")
+                }
+            }
+        }
+        compose.onNode(hasScrollToIndexAction()).performScrollToIndex(40)
+        val before = compose.runOnIdle { position.firstVisibleItemIndex to position.firstVisibleItemScrollOffset }
+        assertEquals(40, before.first)
+        compose.onNodeWithText("Case 139").performClick()
+        compose.onNodeWithText("返回目录").performClick()
+        compose.onNodeWithText("Case 139").assertIsDisplayed()
+        compose.runOnIdle { assertEquals(before, position.firstVisibleItemIndex to position.firstVisibleItemScrollOffset) }
+    }
+
     @Test fun customerSearchRetainsTextAcrossLoadingAndResultChanges() {
         val keyword = mutableStateOf("")
         val customers = mutableStateOf<List<CustomerSummary>?>(null)
@@ -149,22 +175,22 @@ class CustomerProfilesDeviceTest {
     @Test fun unavailableCustomerDetailHasOpaqueBackgroundAndWorkingRetryAndBack() =
         checkUnavailablePage("unavailable-customer", "crm-detail-error.png")
 
-    @Test fun unifiedHistoryShowsAuthorizedActivitiesAndFollowups() {
-        val profile = CustomerProfile("customer-1", "测试客户", visibleFields = listOf("records:followups", "records:activities"))
+    @Test fun unifiedHistoryShowsAuthorizedOrdersAndFollowups() {
+        val profile = CustomerProfile("customer-1", "测试客户", visibleFields = listOf("records:followups", "mall:下单时间", "mall:商品信息"))
         val followup = buildJsonObject {
             put("id", "F:followup-1"); put("type", "FOLLOWUP")
             put("recordId", "followup-1"); put("title", "确认服务时间")
         }
-        val activity = buildJsonObject {
-            put("id", "A:activity-1"); put("type", "ACTIVITY")
-            put("recordId", "activity-1"); put("title", "客户参访活动")
+        val order = buildJsonObject {
+            put("id", "O:mall-1"); put("type", "ORDER")
+            put("recordId", "mall-1"); put("title", "演出订单")
         }
         var opened: Pair<String, String>? = null
         var created: String? = null
         compose.setContent {
             PandoraTheme {
                 CustomerDetailContent(
-                    CustomerDetailUiState(profile, null, "followups", CustomerRecordPage(listOf(followup, activity)), false, 1),
+                    CustomerDetailUiState(profile, null, "followups", CustomerRecordPage(listOf(followup, order)), false, 1),
                     onBack = {}, onRetry = {}, onSection = {}, onPrevious = {}, onNext = {},
                     onEvent = { type, id -> opened = type to id }, onCreateRecord = { created = it },
                 )
@@ -173,8 +199,8 @@ class CustomerProfilesDeviceTest {
         compose.onNodeWithText("跟进历史").assertIsDisplayed()
         compose.onNodeWithText("时间轴").assertDoesNotExist()
         compose.onNodeWithText("订单记录").assertDoesNotExist()
-        compose.onNodeWithText("客户参访活动").performScrollTo().performClick()
-        compose.runOnIdle { assertEquals("ACTIVITY" to "activity-1", opened) }
+        compose.onNodeWithText("演出订单").performScrollTo().performClick()
+        compose.runOnIdle { assertEquals("ORDER" to "mall-1", opened) }
         compose.onNodeWithText("确认服务时间").performScrollTo().performClick()
         compose.runOnIdle { assertEquals("FOLLOWUP" to "followup-1", opened) }
         compose.onNodeWithText("新增跟进").performScrollTo().performClick()
@@ -204,6 +230,26 @@ class CustomerProfilesDeviceTest {
         compose.runOnIdle { assertTrue(closed) }
     }
 
+    @Test fun mergedOrderDetailsExcludeRawMembershipSnapshot() {
+        val profile = CustomerProfile("orders-1", "测试档案", details = buildJsonObject {
+            put("mallRecords", buildJsonArray { add(buildJsonObject { put("未中奖次数", "旧快照") }) })
+        }, orderRecords = listOf(buildJsonObject { put("本单已省金额", "5.50") }))
+        compose.setContent {
+            PandoraTheme {
+                CustomerDetailContent(
+                    CustomerDetailUiState(profile, null, "orders", CustomerRecordPage(), true, 1),
+                    onBack = {}, onRetry = {}, onSection = {}, onPrevious = {}, onNext = {},
+                )
+            }
+        }
+        compose.onNodeWithText("共 1 笔").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("订单编号").assertDoesNotExist()
+        compose.onNodeWithText("查看详情").performScrollTo().performClick()
+        compose.onNodeWithText("订单详情").assertIsDisplayed()
+        compose.onNodeWithText("旧快照").assertDoesNotExist()
+        compose.onNodeWithText("未中奖次数").assertDoesNotExist()
+    }
+
     @Test fun orderDropdownUsesSingleTableAndOpensRowDetails() {
         val section = mutableStateOf("followups")
         val profile = CustomerProfile("orders-1", "测试档案", details = buildJsonObject {
@@ -231,7 +277,7 @@ class CustomerProfilesDeviceTest {
         compose.onNodeWithTag("customer-order-table").assertExists()
         compose.onNodeWithText("查看详情").performScrollTo().performClick()
         compose.onNodeWithText("订单详情").assertIsDisplayed()
-        compose.onNodeWithText("预览商品").assertExists()
+        compose.onNode(hasText("预览商品") and hasAnyAncestor(isDialog())).assertIsDisplayed()
         compose.onNodeWithText("关闭").performClick()
         compose.onNodeWithTag("customer-view-picker").performScrollTo().performTouchInput { swipeRight() }
         compose.runOnIdle { assertEquals("followups", section.value) }
