@@ -2,7 +2,7 @@ import './crmUi.css'
 import { useRef, useState } from 'react'
 import type { ChangeEvent } from 'react'
 import { ApiError } from '../api/client.ts'
-import { confirmCustomerDuplicates, customerImportRowErrors, importCustomers } from '../api/customerImport.ts'
+import { customerImportRowErrors, importCustomers } from '../api/customerImport.ts'
 import { errorMessage } from '../api/feedback.ts'
 import { customerImportBlankRows, customerImportDraftRow, customerImportMaxRows, customerSources, membershipStatuses, customerImportHeaders, customerImportTemplate, previewCustomerImport, customerImportMaxBytes, validateCustomerImportRows } from '../data/customerImport.ts'
 import type { CustomerImportRecord } from '../data/customerImport.ts'
@@ -53,9 +53,13 @@ export function CustomerImportPage({ onPendingChange }: { onPendingChange: (pend
   async function submit() {
     if (pending.current || reading || invalid || !commands.length || receipt || uncertain) return
     pending.current = true; setBusy(true); setError(''); onPendingChange(true)
-    try { if(await confirmCustomerDuplicates(commands))setReceipt(await importCustomers(commands)) }
+    try { setReceipt(await importCustomers(commands)) }
     catch (cause) {
-      setServerErrors(customerImportRowErrors(cause)); setError(errorMessage(cause))
+      const issues = customerImportRowErrors(cause)
+      setServerErrors(issues)
+      const first = rows.findIndex(row => issues.has(row.rowNumber))
+      setError(first < 0 ? errorMessage(cause)
+        : `第 ${fileName ? rows[first].rowNumber : first+1} 行${issues.get(rows[first].rowNumber)}未导入任何记录。`)
       if (cause instanceof ApiError && (cause.status === 0 || cause.status >= 500 || cause.code === 'INVALID_RESPONSE')) { setUncertain(true); setError('无法确认导入结果，请先在客户档案中核对后开始新批次。') }
     } finally { pending.current = false; setBusy(false); onPendingChange(false) }
   }
@@ -71,7 +75,7 @@ export function CustomerImportPage({ onPendingChange }: { onPendingChange: (pend
       {reading && <p role="status">正在读取文件…</p>}{error && <p className="error-message" role="alert">{error}</p>}
       <div className="customer-import-table customer-profile-entry" role="region" aria-label="批量填写客户资料" tabIndex={0}><table><thead><tr><th scope="col">行</th>{headers.map((label,index)=><th key={label} scope="col">{label}{(index<2||index===4)?' *':''}</th>)}<th scope="col">操作</th></tr></thead><tbody>
         {rows.map((row,index)=><tr key={row.generatedSourceId}>
-          <th scope="row">{index+1}</th>
+          <th scope="row">{fileName ? row.rowNumber : index+1}</th>
           {headers.map((label,column)=><td key={label} className={column===8?'customer-import-date':undefined}>
             {column===1||column===7?<Select label={`第${index+1}行${label}`} value={row.cells[column]||''} disabled={locked} options={[...(column===7?[]:[{value:'',label:'请选择'}]),...Object.entries(column===1?customerSources:membershipStatuses).map(([value,label])=>({value,label}))]} onChange={value=>editRow(row.rowNumber,column,value)}/>
               :(column===6||column===8)&&(row.cells[7]==='false'||row.cells[7]==='否')?null:column===8?<DateField label={`第${index+1}行${label}`} value={row.cells[column]||''} disabled={locked} onChange={value=>editRow(row.rowNumber,column,value)}/>

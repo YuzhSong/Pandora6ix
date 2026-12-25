@@ -988,7 +988,7 @@
             }
           }
         },
-        "description": "ADMIN/FOUNDER management only. Arrange and read customer service; no proxy submission of execution results."
+        "description": "FOUNDER only. Names may repeat. Phone, nonblank trimmed case-insensitive email and source plus customer number are independently unique per tenant. Existing conflicts return 409 CRM_DUPLICATE_CUSTOMERS. Imports are atomic and include row errors."
       }
     },
     "/admin/crm/customer-imports/check": {
@@ -1102,7 +1102,7 @@
             }
           }
         },
-        "description": "ADMIN/FOUNDER management only. Arrange and read customer service; no proxy submission of execution results."
+        "description": "ADMIN or FOUNDER. No conflicts returns matches: []. Names may repeat. Phone, nonblank trimmed case-insensitive email and source plus customer number are independently unique per tenant. Existing conflicts return 409 CRM_DUPLICATE_CUSTOMERS. Imports are atomic and include row errors."
       }
     },
     "/crm/customers": {
@@ -1412,7 +1412,8 @@
               }
             }
           }
-        }
+        },
+        "description": "FOUNDER only. Names may repeat. Phone, nonblank trimmed case-insensitive email and source plus customer number are independently unique per tenant. Existing conflicts return 409 CRM_DUPLICATE_CUSTOMERS. Imports are atomic and include row errors."
       }
     },
     "/crm/customer-capabilities": {
@@ -1747,7 +1748,8 @@
               }
             }
           }
-        }
+        },
+        "description": "ADMIN or FOUNDER. Names may repeat. Phone, nonblank trimmed case-insensitive email and source plus customer number are independently unique per tenant. Existing conflicts return 409 CRM_DUPLICATE_CUSTOMERS. Imports are atomic and include row errors."
       }
     },
     "/crm/customers/{id}/department": {

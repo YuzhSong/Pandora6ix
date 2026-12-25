@@ -107,6 +107,8 @@
 
 每条档案返回 `id`、`name`、兼容字段 `customerType`（仅 `PERSONAL`）、`source`（`MALL`、`TICKETING`、`OFFLINE` 或 `OTHER`）、`sourceCustomerId`、`createdAt` 和 `version`。列表与详情只返回当前企业的数据。其他角色返回 403，跨企业或不存在的档案返回 404。接口使用标准 JSON 信封，详见 [OpenAPI](openapi.json)。
 
+保存允许同名，编辑排除当前客户。手机号、非空邮箱在企业内分别唯一，邮箱忽略首尾空格及大小写。收到 `409 CRM_DUPLICATE_CUSTOMERS` 时展示冲突字段并保留输入，用户修正后才能保存。
+
 列表可传 `keyword`，按客户名称或来源客户编号做不区分大小写的字面匹配。关键词最多 128 字符，变更关键词时从第一页开始。
 
 客户详情额外返回 `details`，包含联系人 `contactName`、电话 `phone`、邮箱 `email`、会员编号 `membershipNumber`、等级 `membershipTier`、状态 `membershipStatus` 和到期日 `membershipExpiresOn`。未填写字段返回 `null`。状态为 `ACTIVE`、`EXPIRED` 或 `SUSPENDED`，到期日使用 `YYYY-MM-DD`。新增和编辑可提交同名 `details`。编辑时省略 `details` 保留现有资料，提供该对象则替换该组字段，空白或缺省字段清空。

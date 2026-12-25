@@ -564,6 +564,14 @@ def generate():
                 operation["description"]="ADMIN/FOUNDER management only. Arrange and read customer service; no proxy submission of execution results."
             if path in ("/admin/crm/internal-events", "/admin/crm/member-awards"):
                 operation["description"] = "FOUNDER only for writes; full CRM access required for reads."
+            if (verb, path) in {("POST", "/crm/customers"), ("PATCH", "/crm/customers/{id}"),
+                                ("POST", "/admin/crm/customer-imports"), ("POST", "/admin/crm/customer-imports/check")}:
+                access = {"/admin/crm/customer-imports": "FOUNDER only. ",
+                          "/admin/crm/customer-imports/check": "ADMIN or FOUNDER. No conflicts returns matches: []. ",
+                          "/crm/customers": "FOUNDER only. "}.get(path, "ADMIN or FOUNDER. ")
+                operation["description"] = access + ("Names may repeat. Phone, nonblank trimmed case-insensitive email and "
+                    "source plus customer number are independently unique per tenant. Existing conflicts return 409 "
+                    "CRM_DUPLICATE_CUSTOMERS. Imports are atomic and include row errors.")
             document["paths"].setdefault(path, {})[verb.lower()] = operation
             count += 1
     # 4 = 无响应体的命令数（退出/改密/删除组织/设置头像）

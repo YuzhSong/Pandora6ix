@@ -76,7 +76,7 @@ APK 位于 `app/build/outputs/apk/debug/`。标准 debug 的 [API_BASE_URL](andr
 
 ## 部署与协作
 
-已有 CRM 库升级前先阅读[个人客户迁移与备份](docs/database/README.md#个人客户迁移与备份)。存量非个人档案须在停写后列明影响并经确认处理。
+已有 CRM 库升级前先阅读[个人客户迁移与备份](docs/database/README.md#个人客户迁移与备份)。存量非个人档案须在停写后列明影响并经确认处理。升级前还需检查同一租户内的手机号和非空邮箱冲突。客户可以同名。
 
 [dev 发布工作流](.github/workflows/deploy-dev.yml)只在 `dev` 上手动触发或推送涉及后端、Web、部署目录或工作流自身时运行。它验证并发布后端与 Web。Android 需单独构建和分发。服务端变量、迁移和回退见[架构与部署](docs/architecture/README.md)和[数据存储](docs/database/README.md)。
 

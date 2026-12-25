@@ -146,6 +146,8 @@ POST /api/v1/notifications/<notification-id>/read
 
 ### 客户、跟进与权益
 
+客户允许同名。同一租户内独立校验手机号、非空邮箱和来源客户编号（同来源内唯一）。邮箱去除首尾空格后忽略大小写，空邮箱可重复。编辑时排除当前 ID。创建、编辑、批量导入及 `POST /admin/crm/customer-imports/check` 遇到库内冲突返回 `409 CRM_DUPLICATE_CUSTOMERS`，`error.message` 指出字段，批量请求另含 `error.fieldErrors[].rowNumber` 和 `message`。批内联系方式重复同样返回 409，批内来源编号重复沿用 422。预检成功返回 `data.matches=[]`，提交时仍重新校验，不能强制覆盖。
+
 所有客户均为个人。新客户端省略 `customerType`，旧客户端可传 `PERSONAL`。管理列表的同名参数仅兼容此值。创建、修改、查重与导入拒绝其他类型（422），导入不部分写入。该字段不再作为员工可分配的权限。隔离的 `dev2` 接口沿用 `kind`，省略时按 `PERSON` 处理。
 
 ```http

@@ -10,6 +10,7 @@ test('empty manual rows are skipped, and each populated draft keeps its generate
   const filled = customerImportDraftRow(3)
   filled.cells.splice(0, 2, '示例客户', '线下活动'); filled.cells[4]='13800000000'
   const second = customerImportDraftRow(4, [...filled.cells])
+  second.cells[4] = '13800000001'
   const [empty, first, other] = validateCustomerImportRows([blank, filled, second])
   assert.equal(empty.command, undefined)
   assert.equal(empty.error, undefined)
@@ -22,7 +23,7 @@ test('empty manual rows are skipped, and each populated draft keeps its generate
 })
 
 test('CSV fills missing numbers while retaining supplied numbers and file line references', () => {
-  const [supplied, missing, trailingEmpty] = previewCustomerImport(shortTemplate + `${valid}\n\n访客,线下活动,,,13800000000\n访客二,线下活动,,,13800000000`)
+  const [supplied, missing, trailingEmpty] = previewCustomerImport(shortTemplate + `${valid}\n\n访客,线下活动,,,13800000001\n访客二,线下活动,,,13800000002`)
   assert.equal(supplied.command?.sourceCustomerId, 'M-1023')
   assert.equal(missing.rowNumber, 4)
   assert.match(missing.command?.sourceCustomerId ?? '', /^CRM-/)
@@ -45,8 +46,8 @@ test('customer import parses UTF-8 CSV with BOM, quotes, whitespace and source l
   })
 })
 
-test('customer import identifies original file rows and only deduplicates records within the same source', () => {
-  const source = shortTemplate + [valid, '', '"多行\n名称",TICKETING,M-1023,,13800000000', '其他客户,线上商城,M-1023,,13800000000', '列数不足'].join('\r\n')
+test('customer import identifies original file rows and scopes customer numbers by source', () => {
+  const source = shortTemplate + [valid, '', '"多行\n名称",TICKETING,M-1023,,13800000001', '其他客户,线上商城,M-1023,,13800000000', '列数不足'].join('\r\n')
   const rows = previewCustomerImport(source)
   assert.deepEqual(rows.map(row => row.rowNumber), [2, 4, 6, 7])
   assert.ok(rows[0].command)
@@ -68,8 +69,8 @@ test('corrected or removed preview rows are revalidated without changing their o
   const rows = previewCustomerImport(shortTemplate + [valid, '', '第二位客户,线上商城,M-1023,,13800000000', '缺列,线上商城,,,13800000000'].join('\n'))
   const corrected = validateCustomerImportRows([
     rows[0],
-    { rowNumber: rows[1].rowNumber, cells: ['第二位客户', '线上商城', 'M-2000','','13800000000','','','',''] },
-    { rowNumber: rows[2].rowNumber, cells: ['补齐列', '线下活动', 'B-2000','','13800000000','','','',''] },
+    { rowNumber: rows[1].rowNumber, cells: ['第二位客户', '线上商城', 'M-2000','','13800000001','','','',''] },
+    { rowNumber: rows[2].rowNumber, cells: ['补齐列', '线下活动', 'B-2000','','13800000002','','','',''] },
   ])
   assert.deepEqual(corrected.map(row => row.command?.rowNumber), [2, 4, 5])
   assert.deepEqual(validateCustomerImportRows(rows.slice(1, 2)).map(row => row.command?.rowNumber), [4])
@@ -123,4 +124,18 @@ test('manual batch rows preserve API line numbers and ignore blank rows',()=>{
   const sourceId=valid[0].sourceCustomerId
   rows[0].cells[3]='联系人'
   assert.equal(validateCustomerImportRows(rows)[0].command?.sourceCustomerId,sourceId)
+})
+
+test('same names and empty emails are valid while contacts conflict across sources', () => {
+  const row = (n:number, phone:string, email:string) => customerImportDraftRow(n,
+    ['同名客户', n === 2 ? 'MALL' : 'OTHER', String(n), '', phone, email, '', '', ''])
+  const rows = validateCustomerImportRows([
+    row(2,'13800000001',' A@Example.test '), row(3,'13800000002',''), row(4,'13800000003','   '),
+    row(5,'13800000001',''), row(6,'13800000004','a@example.TEST'), row(7,'13800000001','a@example.test')
+  ])
+  assert.ok(rows.slice(0,3).every(r => r.command))
+  assert.match(rows[3].error ?? '', /手机号/)
+  assert.match(rows[4].error ?? '', /邮箱/)
+  assert.match(rows[5].error ?? '', /手机号、邮箱/)
+  assert.ok(rows.slice(3).every(r => !r.command))
 })

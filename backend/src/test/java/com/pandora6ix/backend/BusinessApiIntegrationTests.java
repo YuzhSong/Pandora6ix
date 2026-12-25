@@ -57,6 +57,77 @@ class BusinessApiIntegrationTests {
     private LocalDate today;
     private int personnelFixtureNumber;
 
+    private Map<String,Object> customerInput(String number, String phone, String email) {
+        return fields("name", "同名客户", "source", "OTHER", "sourceCustomerId", number,
+                "details", fields("phone", phone, "email", email));
+    }
+
+    @Test void customerContactUniquenessAndEditing() throws Exception {
+        String path = "/crm/customers";
+        var first = request("POST", path, founderToken, customerInput("a","13800000001"," One@Example.test "),201);
+        var second = request("POST", path, founderToken, customerInput("b","13800000002","  "),201);
+        request("POST", path, founderToken, customerInput("c","13800000003",null),201);
+        assertTrue(str(request("POST",path,founderToken,customerInput("d","13800000001",null),409),"message").contains("手机号"));
+        assertTrue(str(request("POST",path,founderToken,customerInput("e","13800000004","one@EXAMPLE.test"),409),"message").contains("邮箱"));
+        assertTrue(str(request("POST",path,founderToken,customerInput("A","13800000004",null),409),"message").contains("编号"));
+        var edit = fields("expectedVersion",0,"name","同名客户","details",fields("phone","13800000001","email","one@EXAMPLE.test"));
+        request("PATCH",path+"/"+first.get("id"),adminToken,edit,200);
+        var conflict = request("PATCH",path+"/"+second.get("id"),adminToken,edit,409);
+        assertTrue(str(conflict,"message").contains("手机号、邮箱"));
+        assertEquals(0,request("GET",path+"/"+second.get("id"),adminToken,null,200).get("version"));
+        for (String column : List.of("phone","email")) {
+            var violation = assertThrows(org.springframework.dao.DataIntegrityViolationException.class, () ->
+                    db.update("UPDATE crm_customer SET "+column+"=? WHERE id=?",
+                        column.equals("phone") ? "13800000001" : "  ONE@example.test ", second.get("id")));
+            var response = new com.pandora6ix.backend.api.error.GlobalExceptionHandler()
+                    .handleIntegrity(violation, new org.springframework.mock.web.MockHttpServletRequest());
+            assertEquals(409,response.getStatusCode().value());
+            assertTrue(response.getBody().toString().contains(column.equals("phone") ? "手机号" : "邮箱"));
+            assertFalse(response.getBody().toString().contains("example.test"));
+        }
+    }
+
+    @Test void customerImportBlocksContactConflictsWithoutPartialWrites() throws Exception {
+        var a = customerInput("x","13800000001","a@example.test");
+        var b = customerInput("y","13800000001"," A@EXAMPLE.test ");
+        a.put("rowNumber",2);
+        b.put("rowNumber",4);
+        String path = "/admin/crm/customer-imports";
+        for (String suffix : List.of("/check","")) {
+            var error = request("POST",path+suffix,founderToken,fields("rows",List.of(a,b)),409);
+            assertTrue(str(error,"message").contains("手机号、邮箱"));
+            assertEquals(4,items(fields("items",error.get("fieldErrors"))).getFirst().get("rowNumber"));
+        }
+        assertTrue(items(request("GET","/crm/customers",founderToken,null,200)).isEmpty());
+        request("POST","/crm/customers",founderToken,customerInput("existing","13800000002","A@example.test"),201);
+        b.put("details",fields("phone","13800000003"));
+        var check = request("POST",path+"/check",founderToken,fields("rows",List.of(b)),200);
+        assertEquals(List.of(),check.get("matches"));
+        var error = request("POST",path,founderToken,fields("rows",List.of(b,a)),409);
+        assertTrue(str(error,"message").contains("邮箱"));
+        assertEquals(1,items(request("GET","/crm/customers",founderToken,null,200)).size());
+    }
+
+    @Test void customerConcurrentContactConflictsCommitOnlyOnce() throws Exception {
+        for (boolean phone : List.of(true,false)) {
+            var start = new java.util.concurrent.CyclicBarrier(2);
+            try (var pool = Executors.newFixedThreadPool(2)) {
+                var jobs = new ArrayList<java.util.concurrent.Future<Result>>();
+                for (int i=0;i<2;i++) {
+                    var body = customerInput("n"+phone+i,phone ? "13800000001" : "1380000001"+i,
+                            phone ? null : (i==0 ? "Race@example.test" : " race@example.test "));
+                    jobs.add(pool.submit(() -> {
+                        start.await(10,TimeUnit.SECONDS);
+                        return raw("POST","/crm/customers",founderToken,body);
+                    }));
+                }
+                var results = List.of(jobs.get(0).get(15,TimeUnit.SECONDS), jobs.get(1).get(15,TimeUnit.SECONDS));
+                assertEquals(List.of(201,409),results.stream().map(Result::status).sorted().toList());
+                assertTrue(results.stream().filter(r -> r.status()==409).findFirst().orElseThrow().body().contains(phone ? "手机号" : "邮箱"));
+            }
+        }
+    }
+
     @Test void customerPagesCapAtTenAndCountOnlyAuthorizedMatches() throws Exception {
         for(int i=0;i<151;i++) db.update("INSERT INTO crm_customer(id,enterprise_id,name,customer_type,source,source_customer_id) VALUES(?,?,?,'PERSONAL','OTHER',?)",
                 "page-"+i,enterprise,String.format("Paged %03d",i),"page-"+i);
@@ -106,7 +177,7 @@ class BusinessApiIntegrationTests {
     @Test void crmHierarchyAndMembershipOrderingRespectCurrentGrants() throws Exception {
         var ids=new LinkedHashMap<String,String>();
         for(String tier:List.of("演出年卡","年卡","银卡","金卡","其他")) {
-            var customer=request("POST","/crm/customers",founderToken,fields("name","Member "+tier,"customerType","PERSONAL","source","OTHER","sourceCustomerId",UUID.randomUUID().toString(),"details",fields("membershipTier",tier,"phone","13800000000","email","hidden@example.test")),201);
+            var customer=request("POST","/crm/customers",founderToken,fields("name","Member "+tier,"customerType","PERSONAL","source","OTHER","sourceCustomerId",UUID.randomUUID().toString(),"details",fields("membershipTier",tier,"phone","1380000000"+ids.size(),"email","hidden"+ids.size()+"@example.test")),201);
             String id=str(customer,"id"); ids.put(tier,id);
             request("PATCH","/crm/customers/"+id+"/owner",founderToken,fields("expectedVersion",0,"ownerUserId",employee,"visibleFields",List.of("membershipTier","phone","records:followups")),200);
         }
@@ -123,7 +194,7 @@ class BusinessApiIntegrationTests {
         assertEquals(expected,ordered);
         String path="/crm/customers/"+ids.get("金卡");
         var details=(Map<?,?>)request("GET",path,managerToken,null,200).get("details");
-        assertFalse(details.containsKey("email"));assertEquals("13800000000",details.get("phone"));
+        assertFalse(details.containsKey("email"));assertEquals("13800000003",details.get("phone"));
         request("GET",path+"/followups",managerToken,null,200);
         request("GET",path+"/activities",managerToken,null,403);
         request("GET",path,peerToken,null,404);
@@ -999,7 +1070,7 @@ class BusinessApiIntegrationTests {
 
     @Test void customerServiceReferencesCannotCrossCustomerOrEnterprise() throws Exception {
         var first=request("POST","/crm/customers",founderToken,fields("name","First","customerType","PERSONAL","source","MALL","sourceCustomerId","service-first", "details", fields("phone", "13800000000")),201);
-        var second=request("POST","/crm/customers",founderToken,fields("name","Second","customerType","PERSONAL","source","MALL","sourceCustomerId","service-second", "details", fields("phone", "13800000000")),201);
+        var second=request("POST","/crm/customers",founderToken,fields("name","Second","customerType","PERSONAL","source","MALL","sourceCustomerId","service-second", "details", fields("phone", "13800000001")),201);
         String a="/crm/customers/"+first.get("id"), b="/crm/customers/"+second.get("id");
         for(String path:List.of(a,b))request("PATCH",path+"/owner",founderToken,fields("expectedVersion",0,"ownerUserId",employee,"visibleFields",List.of("records:followups","records:activities","records:entitlements")),200);
         var activity=request("POST",b+"/activities",employeeToken,fields("activityType","VISIT","title","Visit","occurredOn","2026-01-01"),201);
@@ -1062,8 +1133,8 @@ class BusinessApiIntegrationTests {
         var row=fields("rowNumber",2,"name","Duplicate hint","customerType","PERSONAL","source","OTHER","sourceCustomerId","index-test","details",fields("phone","13800000091","membershipNumber","MB-91","mallRecords",List.of(fields("订单编号","o-1","商品信息","Goods","下单时间","2026-01-01 12:00:00"),fields("订单编号","o-2","商品信息","Undated"))));
         var customer=new LinkedHashMap<>(row);customer.remove("rowNumber");var created=request("POST","/crm/customers",founderToken,customer,201);String c="/crm/customers/"+created.get("id");
         request("POST","/admin/crm/customer-imports/check",employeeToken,fields("rows",List.of(row)),403);
-        var check=request("POST","/admin/crm/customer-imports/check",adminToken,fields("rows",List.of(row)),200);
-        assertEquals(1,((List<?>)check.get("matches")).size());
+        var check=request("POST","/admin/crm/customer-imports/check",adminToken,fields("rows",List.of(row)),409);
+        assertTrue(str(check,"message").contains("手机号"));
         assertEquals(2,items(request("GET","/admin/crm/records?type=ORDER",adminToken,null,200)).size());
         assertEquals(1,items(request("GET","/admin/crm/records?type=ALL",adminToken,null,200)).size());
         var first=request("GET","/admin/crm/records?type=ORDER&limit=1",adminToken,null,200);assertNotNull(first.get("nextCursor"));
@@ -1084,7 +1155,7 @@ class BusinessApiIntegrationTests {
 
     @Test void customerTimelineBoardPagesCustomersAndScopesMonthEvents() throws Exception {
         var customer=request("POST","/crm/customers",founderToken,fields("name","Board member","customerType","PERSONAL","source","OTHER","sourceCustomerId","board-member","details",fields("phone", "13800000000", "mallRecords",List.of(fields("订单编号","board-1","商品信息","January order","下单时间","2026-01-02 10:00:00"),fields("订单编号","board-2","商品信息","February order","下单时间","2026-02-01 10:00:00")))),201);
-        request("POST","/crm/customers",founderToken,fields("name","Empty member","customerType","PERSONAL","source","OTHER","sourceCustomerId","empty-board", "details", fields("phone", "13800000000")),201);
+        request("POST","/crm/customers",founderToken,fields("name","Empty member","customerType","PERSONAL","source","OTHER","sourceCustomerId","empty-board", "details", fields("phone", "13800000001")),201);
         request("GET","/admin/crm/customer-timeline?month=2026-01",employeeToken,null,403);
         request("GET","/admin/crm/customer-timeline?month=invalid",adminToken,null,422);
         var page=request("GET","/admin/crm/customer-timeline?month=2026-01&limit=1",adminToken,null,200);
@@ -1156,9 +1227,9 @@ class BusinessApiIntegrationTests {
         var a = request("POST", route, founderToken, fields("name","Filter A","customerType","PERSONAL","source","MALL","sourceCustomerId","filter-a",
                 "details",fields("phone", "13800000000", "membershipTier","Gold","membershipExpiresOn",today.plusDays(5).toString())),201);
         var b = request("POST", route, founderToken, fields("name","Filter B","customerType","PERSONAL","source","OFFLINE","sourceCustomerId","filter-b",
-                "details",fields("phone", "13800000000", "membershipTier","Silver","membershipExpiresOn",today.minusDays(1).toString())),201);
+                "details",fields("phone", "13800000001", "membershipTier","Silver","membershipExpiresOn",today.minusDays(1).toString())),201);
         var c = request("POST", route, founderToken, fields("name","Filter C","customerType","PERSONAL","source","MALL","sourceCustomerId","filter-c",
-                "details",fields("phone", "13800000000", "membershipTier","Gold")),201);
+                "details",fields("phone", "13800000002", "membershipTier","Gold")),201);
         request("PATCH",route+"/"+a.get("id")+"/owner",founderToken,fields("expectedVersion",0,"ownerUserId",employee),200);
         var combined = request("GET",route+"?customerType=PERSONAL&source=MALL&membershipExpiry=EXPIRING&assignment=ASSIGNED",adminToken,null,200);
         assertEquals(a.get("id"),items(combined).getFirst().get("id"));
@@ -1252,7 +1323,7 @@ class BusinessApiIntegrationTests {
         assertEquals("B_0205", items(request("GET", customers + "?keyword=_", founderToken, null, 200)).getFirst().get("sourceCustomerId"));
 
         var newCustomer = fields("rowNumber", 8, "name", "Uncommitted customer", "customerType", "PERSONAL",
-                "source", "MALL", "sourceCustomerId", "M-2046", "details", fields("phone", "13800000000"));
+                "source", "MALL", "sourceCustomerId", "M-2046", "details", fields("phone", "13800000002"));
         var duplicate = request("POST", imports, founderToken, fields("rows", List.of(newCustomer, first)), 409);
         assertEquals("CRM_DUPLICATE_CUSTOMERS", duplicate.get("code"));
         assertEquals(2, items(fields("items", duplicate.get("fieldErrors"))).getFirst().get("rowNumber"));
@@ -1285,9 +1356,9 @@ class BusinessApiIntegrationTests {
         var shared = fields("rowNumber", 5, "name", "Shared customer", "customerType", "PERSONAL",
                 "source", "MALL", "sourceCustomerId", "shared-01", "details", fields("phone", "13800000000"));
         var firstOnly = fields("rowNumber", 2, "name", "Customer A", "customerType", "PERSONAL",
-                "source", "OFFLINE", "sourceCustomerId", "A-1", "details", fields("phone", "13800000000"));
+                "source", "OFFLINE", "sourceCustomerId", "A-1", "details", fields("phone", "13800000001"));
         var secondOnly = fields("rowNumber", 3, "name", "Customer B", "customerType", "PERSONAL",
-                "source", "OFFLINE", "sourceCustomerId", "B-1", "details", fields("phone", "13800000000"));
+                "source", "OFFLINE", "sourceCustomerId", "B-1", "details", fields("phone", "13800000002"));
         var ready = new CountDownLatch(2);
         var start = new CountDownLatch(1);
         Result firstResult;
@@ -1374,7 +1445,7 @@ class BusinessApiIntegrationTests {
         assertEquals(List.of(reopened), items(request("GET", customer + "/entitlements", adminToken, null, 200)));
 
         var otherCustomer = request("POST", customers, founderToken,
-                fields("name", "Another customer", "customerType", "PERSONAL", "source", "MALL", "sourceCustomerId", "a-2", "details", fields("phone", "13800000000")), 201);
+                fields("name", "Another customer", "customerType", "PERSONAL", "source", "MALL", "sourceCustomerId", "a-2", "details", fields("phone", "13800000001")), 201);
         request("PATCH", customers + "/" + str(otherCustomer, "id") + "/entitlements/" + str(service, "id") + "/status",
                 employeeToken, fields("status", "COMPLETED", "expectedVersion", 2), 404);
         var otherCompany = request("POST", "/admin/enterprise-initializations", null,
@@ -1652,6 +1723,7 @@ class BusinessApiIntegrationTests {
 
         profile.put("sourceCustomerId", "department-b");
         profile.put("departmentId", department);
+        profile.put("details", fields("phone", "13800000001"));
         var second = request("POST", customers, founderToken, profile, 201);
         assertEquals(department, second.get("departmentId"));
         String group = customers + "?departmentId=" + department;

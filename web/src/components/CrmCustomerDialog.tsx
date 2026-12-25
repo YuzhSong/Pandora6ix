@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { ApiError } from '../api/client.ts'
 import { apiClient } from '../api/config.ts'
-import { confirmCustomerDuplicates } from '../api/customerImport.ts'
 import type { ServiceProfile } from '../api/customerService.ts'
 import { createCrmCustomer } from '../api/crmCustomers.ts'
 import { errorMessage } from '../api/feedback.ts'
@@ -63,7 +62,7 @@ export function CrmCustomerDialog({ onClose, onCreated, profile, basicFieldsOnly
       const extendedRow={...row.command,details}
       const {rowNumber: _rowNumber,...extendedCommand}=extendedRow
       if(profile){await apiClient.request(`/crm/customers/${encodeURIComponent(profile.id)}`,{method:'PATCH',body:{expectedVersion:profile.version,name:extendedCommand.name,details}});onCreated(profile.id)}
-      else if(await confirmCustomerDuplicates([extendedRow]))onCreated(await createCrmCustomer(apiClient,extendedCommand))
+      else onCreated(await createCrmCustomer(apiClient,extendedCommand))
     } catch (cause) {
       if(cause instanceof ApiError && (cause.status===0 || cause.status>=500 || cause.code==='INVALID_RESPONSE'))setBlocked(true)
       setError(cause instanceof ApiError && (cause.status === 0 || cause.status >= 500 || cause.code === 'INVALID_RESPONSE')

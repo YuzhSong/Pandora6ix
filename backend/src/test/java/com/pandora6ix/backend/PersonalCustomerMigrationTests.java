@@ -28,6 +28,30 @@ class PersonalCustomerMigrationTests {
         return log;
     }
 
+    @org.junit.jupiter.api.Test
+    void historicalContactConflictsBlockMigrationWithoutDeletingPeople() throws Exception {
+        var builder = Flyway.configure().locations("classpath:db/migration","classpath:db/app")
+                .dataSource(url("contacts"),"sa","");
+        builder.target("39").load().migrate();
+        try (var db=DriverManager.getConnection(url("contacts"),"sa",""); var s=db.createStatement()) {
+            s.execute("INSERT INTO enterprise(id,login_domain,name) VALUES('e','demo','Demo')");
+            s.execute("INSERT INTO crm_customer(id,enterprise_id,name,customer_type,source,source_customer_id,phone,email) VALUES "
+                    +"('a','e','Same','PERSONAL','MALL','A','13800000001','a@example.test'),"
+                    +"('b','e','Same','PERSONAL','MALL','B','13800000001',' A@example.test ')");
+            String sql = Files.readString(Path.of("scripts/customer-contact-conflicts.sql"));
+            try (var rows = s.executeQuery(sql)) {
+                var hits = new HashSet<String>();
+                while (rows.next()) hits.add(rows.getString("field_name")+rows.getString("id"));
+                assertEquals(Set.of("phonea","phoneb","emaila","emailb"),hits);
+            }
+            assertThrows(org.flywaydb.core.api.FlywayException.class, () -> builder.target("40").load().migrate());
+            try (var rows = s.executeQuery("SELECT COUNT(*) FROM crm_customer WHERE phone='13800000001' AND email IS NOT NULL")) {
+                assertTrue(rows.next());
+                assertEquals(2,rows.getInt(1));
+            }
+        }
+    }
+
     @ParameterizedTest
     @ValueSource(strings={"app","crm"})
     void offlineCopyPreservesPeopleAndSharedData(String profile) throws Exception {

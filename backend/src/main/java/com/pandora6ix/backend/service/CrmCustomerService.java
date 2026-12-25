@@ -63,12 +63,7 @@ public class CrmCustomerService {
             }
         }
         if (!errors.isEmpty()) throw rowErrors(422, "CRM_INVALID_ROWS", "请修正无效的客户行。", errors);
-        for (ImportRow row : rows) {
-            if (exists(actor, row.key())) {
-                errors.add(rowError(row.rowNumber(), "该来源的客户编号已存在。"));
-            }
-        }
-        if (!errors.isEmpty()) throw rowErrors(409, "CRM_DUPLICATE_CUSTOMERS", "批次包含已有客户，未导入任何记录。", errors);
+        checkImportContacts(actor, rows);
 
         for (ImportRow row : rows) {
             saveDetails(actor, insert(actor, row.name(), row.key(), null, row.ownerUserId()), row.details());
@@ -83,13 +78,44 @@ public class CrmCustomerService {
         requireAccess(actor);
         var errors=new ArrayList<Map<String,Object>>();var rows=validateRows(command.rows(),errors);
         if(!errors.isEmpty())throw rowErrors(422,"CRM_INVALID_ROWS","请先修正无效客户行。",errors);
-        var matches=new ArrayList<Map<String,Object>>();
-        for(var input:rows){
-            String phone=input.details()==null?"":clean(input.details().phone());
-            String member=input.details()==null?"":clean(input.details().membershipNumber());
-            for(var row:db.rows("SELECT id,name FROM crm_customer WHERE enterprise_id=? AND (LOWER(name)=? OR (phone=? AND ?<>'') OR (LOWER(membership_number)=? AND ?<>'') OR (source=? AND source_customer_id=?)) ORDER BY id LIMIT 10",actor.enterpriseId(),input.name().toLowerCase(Locale.ROOT),phone,phone,member.toLowerCase(Locale.ROOT),member,input.key().source(),input.key().sourceCustomerId()))matches.add(fields("rowNumber",input.rowNumber(),"customerId",str(row,"id"),"name",str(row,"name")));
+        checkImportContacts(actor, rows);
+        return fields("matches", List.of());
+    }
+
+    private void checkImportContacts(IdentityService.Actor actor, List<ImportRow> rows) {
+        var phones = new HashSet<String>();
+        var emails = new HashSet<String>();
+        var errors = new ArrayList<Map<String, Object>>();
+        for (var row : rows) {
+            var details = row.details();
+            var conflicts = conflicts(actor, row.key(), details, null);
+            if (!phones.add(details.phone())) conflicts.add("手机号");
+            if (details.email() != null && !emails.add(details.email().toLowerCase(Locale.ROOT))) conflicts.add("邮箱");
+            if (!conflicts.isEmpty()) errors.add(rowError(row.rowNumber(), String.join("、", conflicts) + "重复。"));
         }
-        return fields("matches",matches);
+        if (!errors.isEmpty()) throw rowErrors(409, "CRM_DUPLICATE_CUSTOMERS",
+                "第 " + errors.getFirst().get("rowNumber") + " 行" + errors.getFirst().get("message") + "未导入任何记录。", errors);
+    }
+
+    private Set<String> conflicts(IdentityService.Actor actor, CustomerKey key, Contracts.CrmProfileDetails details, String self) {
+        var conflicts = new LinkedHashSet<String>();
+        if (key != null && exists(actor, key)) conflicts.add("该来源的客户编号");
+        if (details == null) return conflicts;
+        for (var row : db.rows("""
+                SELECT id, phone_key = ? AS same_phone, email_key = LOWER(?) AS same_email
+                FROM crm_customer WHERE enterprise_id=? AND (phone_key=? OR email_key=LOWER(?))
+                """, details.phone(), details.email(), actor.enterpriseId(), details.phone(), details.email())) {
+            if (str(row, "id").equals(self)) continue;
+            if (Boolean.TRUE.equals(row.get("same_phone"))) conflicts.add("手机号");
+            if (Boolean.TRUE.equals(row.get("same_email"))) conflicts.add("邮箱");
+        }
+        return conflicts;
+    }
+
+    private void requireUnique(IdentityService.Actor actor, CustomerKey key, Contracts.CrmProfileDetails details, String self) {
+        var conflicts = conflicts(actor, key, details, self);
+        if (!conflicts.isEmpty()) throw new BusinessException(409, "CRM_DUPLICATE_CUSTOMERS",
+                String.join("、", conflicts) + "已存在，请修改后保存。");
     }
 
     @Transactional
@@ -99,7 +125,7 @@ public class CrmCustomerService {
         var details = normalizeDetails(command.details());
         var key = new CustomerKey(command.source(), command.sourceCustomerId().toUpperCase(Locale.ROOT));
         lockEnterprise(actor);
-        if (exists(actor, key)) throw new BusinessException(409, "CRM_DUPLICATE_CUSTOMERS", "该来源的客户编号已存在。");
+        requireUnique(actor, key, details, null);
         requireDepartment(actor, command.departmentId());
         if (command.ownerUserId() != null) {
             actor.admin();
@@ -116,7 +142,9 @@ public class CrmCustomerService {
     public Map<String, Object> edit(IdentityService.Actor actor, String customerId, Contracts.CrmCustomerEdit command) {
         requireAccess(actor);
         var details = command.details() == null ? null : normalizeDetails(command.details());
+        lockEnterprise(actor);
         var before = db.entity("crm_customer", actor.enterpriseId(), customerId);
+        requireUnique(actor, null, details, customerId);
         BusinessException.checkVersion(db.update(
                 "UPDATE crm_customer SET name=?,version=version+1 WHERE enterprise_id=? AND id=? AND version=?",
                 command.name().strip(), actor.enterpriseId(), customerId, command.expectedVersion()));

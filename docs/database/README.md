@@ -2,7 +2,7 @@
 
 [数据字典 · 45 张表、409 个字段](tables.md) · [公共迁移](../../backend/src/main/resources/db/migration/) · [默认业务迁移](../../backend/src/main/resources/db/app/) · [接口](../api/README.md)
 
-默认使用 H2 2.5.252 文件库。数据字典依据空库运行 Flyway V1–V39 后的结构整理，排除 `flyway_schema_history`。后端通过 [BusinessDb](../../backend/src/main/java/com/pandora6ix/backend/repository/BusinessDb.java) 和领域服务直接执行 SQL，实体关系以 DDL、事务内读写和 DTO 转换为准。
+默认使用 H2 2.5.252 文件库。数据字典依据空库运行 Flyway V1–V40 后的结构整理，排除 `flyway_schema_history`。后端通过 [BusinessDb](../../backend/src/main/java/com/pandora6ix/backend/repository/BusinessDb.java) 和领域服务直接执行 SQL，实体关系以 DDL、事务内读写和 DTO 转换为准。
 
 ## 组织、人员与合同
 
@@ -89,6 +89,7 @@ erDiagram
 | V29–V34 | 客户引用、到期、会员标识、活动与奖励、多联系人、自定义类型 |
 | V35–V38 | 商城订单与周期、客户编号、跟进位置、合同月薪和已省金额 |
 | V39 | 默认客户仅允许个人；有历史非个人档案时中止升级 |
+| V40 | 按租户分别约束手机号和非空邮箱，保留来源客户编号约束 |
 
 Flyway 合并目录后按版本排序，公共目录含 V24。历史 `dev2` 使用公共目录与 [db/crm](../../backend/src/main/resources/db/crm/)，其中 V18–V23 与默认配置同号异义，V25 限制客户为 `PERSON`。禁止混用库文件或将三个目录同时启用。
 
@@ -97,6 +98,10 @@ Flyway 合并目录后按版本排序，公共目录含 V24。历史 `dev2` 使�
 3. 恢复到隔离目录后核对迁移历史、人员登录、任务与日报关系、订单汇总及附件下载。仅切回旧程序不会撤销迁移。
 
 ## 个人客户迁移与备份
+
+默认库在升级前和生成清理副本后，各运行一次[联系方式冲突查询](../../backend/scripts/customer-contact-conflicts.sql)。按租户、字段和分组 ID 核对客户 ID。结果非空时暂停升级，由业务方核实原始资料，禁止按姓名自动合并或删除个人客户。最终副本查询应返回零行。
+
+[V40](../../backend/src/main/resources/db/app/V40__unique_customer_contacts.sql) 通过两个生成列建立独立的联合唯一约束。手机号按去除首尾空格后的值比较，邮箱在此基础上转小写，空值映射为 `NULL`。若副本迁移失败，应以备份重新制作副本，避免在部分执行的 H2 DDL 上重复升级。
 
 [默认库 V39](../../backend/src/main/resources/db/app/V39__personal_customers_only.sql) 和 [dev2 V25](../../backend/src/main/resources/db/crm/V25__personal_customers_only.sql) 增加单值约束和默认值，不自动删除。含其他类型的库先做离线预检。两种库分别处理。
 

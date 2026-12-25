@@ -92,6 +92,8 @@ export function isCustomerMembershipDate(value: string) {
 
 export function validateCustomerImportRows(records: CustomerImportRecord[]): CustomerImportPreviewRow[] {
   const seen = new Set<string>()
+  const phones = new Set<string>()
+  const emails = new Set<string>()
   return records.map(({ rowNumber, cells, columnMismatch, generatedSourceId, mallRecords }) => {
     const preview = { rowNumber, cells, columnMismatch, generatedSourceId, mallRecords }
     const trimmed = cells.map(cell => cell.trim())
@@ -114,8 +116,15 @@ export function validateCustomerImportRows(records: CustomerImportRecord[]): Cus
     }
     const sourceCustomerId = sourceId.toUpperCase()
     const key = source + ':' + sourceCustomerId
-    if (seen.has(key)) return { ...preview, error: '该来源的客户编号在本批次中重复。' }
+    const emailKey = email?.toLowerCase()
+    const conflicts = []
+    if (seen.has(key)) conflicts.push('该来源的客户编号')
+    if (phones.has(phone)) conflicts.push('手机号')
+    if (emailKey && emails.has(emailKey)) conflicts.push('邮箱')
+    if (conflicts.length) return { ...preview, error: `${conflicts.join('、')}在本批次中重复。` }
     seen.add(key)
+    phones.add(phone)
+    if (emailKey) emails.add(emailKey)
     const details = { ...(mallRecords ? { mallRecords } : {}), contactName: contactName || undefined, phone: phone || undefined, email: email || undefined,
       membershipNumber: isMember ? membershipNumber || undefined : undefined, isMember,
       membershipExpiresOn: isMember ? membershipExpiresOn || undefined : undefined }

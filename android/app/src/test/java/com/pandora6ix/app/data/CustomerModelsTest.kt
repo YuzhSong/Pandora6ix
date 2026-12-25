@@ -5,6 +5,13 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class CustomerModelsTest {
+    @Test fun contactConflictsShowTheRejectedField() {
+        for (field in listOf("手机号", "邮箱", "手机号、邮箱", "该来源的客户编号")) {
+            val message = "${field}已存在，请修改后保存。"
+            assertEquals(message, ApiException(409, "CRM_DUPLICATE_CUSTOMERS", message).friendlyMessage())
+        }
+    }
+
     private val json=Json { ignoreUnknownKeys=true; explicitNulls=false; coerceInputValues=true }
 
     @Test fun employeeHidesMineAndFounderUsesRenamedLabels() {
