@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1004" height="432" viewBox="0 0 502 216" role="img"><title>01 任务审批与执行</title><g font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif">
+<rect x="0" y="1" width="502" height="125" rx="9" fill="#F6F8FC"/>
+<rect x="0" y="134" width="502" height="81" rx="9" fill="#F6F8FC"/>
+<polyline points="118.00,38.50 151.00,38.50" fill="none" stroke="#53718b" />
+<polygon points="151.00,38.50 145.00,41.50 145.00,35.50" fill="#53718b"/>
+<polyline points="263.00,38.50 378.00,38.50" fill="none" stroke="#53718b" />
+<polygon points="378.00,38.50 372.00,41.50 372.00,35.50" fill="#53718b"/>
+<polyline points="207.00,53.00 207.00,70.00" fill="none" stroke="#53718b" />
+<polygon points="207.00,70.00 204.00,64.00 210.00,64.00" fill="#53718b"/>
+<polyline points="65.00,106.00 65.00,115.00 434.00,115.00 434.00,53.00" fill="none" stroke="#53718b" />
+<polygon points="434.00,53.00 437.00,59.00 431.00,59.00" fill="#53718b"/>
+<polyline points="116.00,167.00 147.00,167.00" fill="none" stroke="#53718b" />
+<polygon points="147.00,167.00 141.00,170.00 141.00,164.00" fill="#53718b"/>
+<polyline points="293.00,167.00 375.00,167.00" fill="none" stroke="#53718b" />
+<polygon points="375.00,167.00 369.00,170.00 369.00,164.00" fill="#53718b"/>
+<polyline points="116.00,196.00 147.00,196.00" fill="none" stroke="#53718b" />
+<polygon points="147.00,196.00 141.00,199.00 141.00,193.00" fill="#53718b"/>
+<polyline points="293.00,196.00 375.00,196.00" fill="none" stroke="#53718b" />
+<polygon points="375.00,196.00 369.00,199.00 369.00,193.00" fill="#53718b"/>
+<rect x="12" y="24" width="106" height="29" rx="6" fill="#E8F1FC" stroke="#A4BDE0" stroke-width=".8"/>
+<text x="65.0" y="42.5" font-size="11" fill="#193351" text-anchor="middle">非创始人提交</text>
+<rect x="151" y="24" width="112" height="29" rx="6" fill="#E8F1FC" stroke="#A4BDE0" stroke-width=".8"/>
+<text x="207.0" y="42.5" font-size="11" fill="#193351" text-anchor="middle">直属上级审核</text>
+<rect x="151" y="70" width="112" height="31" rx="6" fill="#FBEDEC" stroke="#E4BEBC" stroke-width=".8"/>
+<text x="207.0" y="83.5" font-size="11" fill="#193351" text-anchor="middle">驳回保留</text>
+<text x="207.0" y="97.5" font-size="8.5" fill="#43617e" text-anchor="middle">修改后另提新申请</text>
+<rect x="378" y="24" width="112" height="29" rx="6" fill="#E8F4EF" stroke="#A3CABB" stroke-width=".8"/>
+<text x="434.0" y="42.5" font-size="11" fill="#193351" text-anchor="middle">任务生效</text>
+<rect x="12" y="77" width="106" height="29" rx="6" fill="#FFF2D4" stroke="#E2C57E" stroke-width=".8"/>
+<text x="65.0" y="95.5" font-size="11" fill="#193351" text-anchor="middle">创始人发布</text>
+<rect x="12" y="155" width="104" height="24" rx="6" fill="#E8F1FC" stroke="#A4BDE0" stroke-width=".8"/>
+<text x="64.0" y="171.0" font-size="11" fill="#193351" text-anchor="middle">个人任务</text>
+<rect x="147" y="155" width="146" height="24" rx="6" fill="#FFFFFF" stroke="#D5E1EB" stroke-width=".8"/>
+<text x="220.0" y="171.0" font-size="11" fill="#193351" text-anchor="middle">本人更新进度</text>
+<rect x="375" y="155" width="115" height="24" rx="6" fill="#E8F4EF" stroke="#A3CABB" stroke-width=".8"/>
+<text x="432.5" y="171.0" font-size="11" fill="#193351" text-anchor="middle">按审批关系完成</text>
+<rect x="12" y="184" width="104" height="24" rx="6" fill="#E8F1FC" stroke="#A4BDE0" stroke-width=".8"/>
+<text x="64.0" y="200.0" font-size="11" fill="#193351" text-anchor="middle">派发任务</text>
+<rect x="147" y="184" width="146" height="24" rx="6" fill="#FFFFFF" stroke="#D5E1EB" stroke-width=".8"/>
+<text x="220.0" y="200.0" font-size="11" fill="#193351" text-anchor="middle">执行人申请完成</text>
+<rect x="375" y="184" width="115" height="24" rx="6" fill="#E8F4EF" stroke="#A3CABB" stroke-width=".8"/>
+<text x="432.5" y="200.0" font-size="11" fill="#193351" text-anchor="middle">全员共享结果</text>
+<text x="12" y="17" font-size="10" fill="#193351" text-anchor="start">A  发布审批</text>
+<text x="317" y="32" font-size="8.5" fill="#43617e" text-anchor="middle">通过</text>
+<text x="292" y="110" font-size="8.5" fill="#43617e" text-anchor="middle">直接生效</text>
+<text x="12" y="149" font-size="10" fill="#193351" text-anchor="start">B  生效后按任务类型执行</text>
+<text x="333" y="193" font-size="8" fill="#43617e" text-anchor="middle">待验收</text>
+</g></svg>

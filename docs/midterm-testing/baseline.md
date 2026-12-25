@@ -1,5 +1,7 @@
 # 中期测试：基线工作记录（进行中）
 
+> **中期工作稿 · `6b8b482`** · 保留当时的待办、用例及判断。现行测试入口见[系统测试报告](../testing/README.md)。
+
 > 2026-12-06 整理注记：历史独立工作区已归档，未完成修改及原始日志移至项目内 `.local/testing-archive/2026-12-06/midterm-test/`。下文旧路径为历史记录。此项测试仍未完成，未恢复执行。详见 [整理说明](../testing/TEST_MATERIALS.md)。
 
 - 测试工作区：`D:\Code\Pandora6ix-midterm-test`，分支 `codex/midterm-system-test`。

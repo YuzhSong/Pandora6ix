@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1004" height="280" viewBox="0 0 502 140" role="img"><title>03 客户服务与订单归档</title><g font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif">
+<rect x="0" y="0" width="502" height="65" rx="9" fill="#F6F8FC"/>
+<rect x="0" y="72" width="502" height="65" rx="9" fill="#F6F8FC"/>
+<polyline points="115.00,40.50 137.00,40.50" fill="none" stroke="#53718b" />
+<polygon points="137.00,40.50 131.00,43.50 131.00,37.50" fill="#53718b"/>
+<polyline points="240.00,40.50 262.00,40.50" fill="none" stroke="#53718b" />
+<polygon points="262.00,40.50 256.00,43.50 256.00,37.50" fill="#53718b"/>
+<polyline points="365.00,40.50 387.00,40.50" fill="none" stroke="#53718b" />
+<polygon points="387.00,40.50 381.00,43.50 381.00,37.50" fill="#53718b"/>
+<polyline points="115.00,112.50 137.00,112.50" fill="none" stroke="#53718b" />
+<polygon points="137.00,112.50 131.00,115.50 131.00,109.50" fill="#53718b"/>
+<polyline points="240.00,112.50 262.00,112.50" fill="none" stroke="#53718b" />
+<polygon points="262.00,112.50 256.00,115.50 256.00,109.50" fill="#53718b"/>
+<polyline points="365.00,112.50 387.00,112.50" fill="none" stroke="#53718b" />
+<polygon points="387.00,112.50 381.00,115.50 381.00,109.50" fill="#53718b"/>
+<rect x="12" y="22" width="103" height="37" rx="6" fill="#E8F1FC" stroke="#A4BDE0" stroke-width=".8"/>
+<text x="63.5" y="38.5" font-size="11" fill="#193351" text-anchor="middle">建档并发号</text>
+<text x="63.5" y="52.5" font-size="8.5" fill="#43617e" text-anchor="middle">Web</text>
+<rect x="137" y="22" width="103" height="37" rx="6" fill="#E8F1FC" stroke="#A4BDE0" stroke-width=".8"/>
+<text x="188.5" y="38.5" font-size="11" fill="#193351" text-anchor="middle">分配联系人</text>
+<text x="188.5" y="52.5" font-size="8.5" fill="#43617e" text-anchor="middle">有效期 / 权限</text>
+<rect x="262" y="22" width="103" height="37" rx="6" fill="#FFF2D4" stroke="#E2C57E" stroke-width=".8"/>
+<text x="313.5" y="38.5" font-size="11" fill="#193351" text-anchor="middle">员工登记跟进</text>
+<text x="313.5" y="52.5" font-size="8.5" fill="#43617e" text-anchor="middle">本人会话</text>
+<rect x="387" y="22" width="103" height="37" rx="6" fill="#E8F4EF" stroke="#A3CABB" stroke-width=".8"/>
+<text x="438.5" y="38.5" font-size="11" fill="#193351" text-anchor="middle">管理端回看</text>
+<text x="438.5" y="52.5" font-size="8.5" fill="#43617e" text-anchor="middle">详情 / 时间轴</text>
+<rect x="12" y="94" width="103" height="37" rx="6" fill="#E8F1FC" stroke="#A4BDE0" stroke-width=".8"/>
+<text x="63.5" y="110.5" font-size="11" fill="#193351" text-anchor="middle">上传 XLSX</text>
+<text x="63.5" y="124.5" font-size="8.5" fill="#43617e" text-anchor="middle">Web</text>
+<rect x="137" y="94" width="103" height="37" rx="6" fill="#E8F1FC" stroke="#A4BDE0" stroke-width=".8"/>
+<text x="188.5" y="110.5" font-size="11" fill="#193351" text-anchor="middle">预检与行级校验</text>
+<text x="188.5" y="124.5" font-size="8.5" fill="#43617e" text-anchor="middle">匹配 / 冲突提示</text>
+<rect x="262" y="94" width="103" height="37" rx="6" fill="#FFF2D4" stroke="#E2C57E" stroke-width=".8"/>
+<text x="313.5" y="110.5" font-size="11" fill="#193351" text-anchor="middle">确认归档</text>
+<text x="313.5" y="124.5" font-size="8.5" fill="#43617e" text-anchor="middle">生成导入回执</text>
+<rect x="387" y="94" width="103" height="37" rx="6" fill="#E8F4EF" stroke="#A3CABB" stroke-width=".8"/>
+<text x="438.5" y="110.5" font-size="11" fill="#193351" text-anchor="middle">会员周期累计</text>
+<text x="438.5" y="124.5" font-size="8.5" fill="#43617e" text-anchor="middle">按下单时间归期</text>
+<text x="12" y="16" font-size="10" fill="#193351" text-anchor="start">A  客户服务</text>
+<text x="12" y="88" font-size="10" fill="#193351" text-anchor="start">B  商城订单</text>
+</g></svg>

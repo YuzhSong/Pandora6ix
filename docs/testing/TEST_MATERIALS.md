@@ -1,31 +1,14 @@
-# 测试资料整理说明
+# 测试资料目录
 
-2026-12-06：已将项目外的 Pandora 测试资料整理回本项目。后续临时工作区及测试输出应放在项目内部，不再散放于 `D:/Code`。
+[测试入口](README.md) 汇总运行环境、复现命令、覆盖范围与失败记录。
 
-## 正常使用的资料
-
-| 内容 | 位置 |
+| 基线 | 资料 |
 |---|---|
-| 非功能需求与测试结论 | `docs/NON_FUNCTIONAL_REQUIREMENTS.md` |
-| 性能数据和验收汇报提纲 | `docs/testing/performance-2026-12-05/` |
-| 高优先级非功能测试证据 | `docs/testing/nfr-2026-12-05/` |
-| 性能与故障复现工具 | `backend/scripts/performance-baseline.py`、`nfr-verification.py`、`journal-retry-reproduction.py` |
-| 工具操作说明 | `backend/scripts/PERFORMANCE_BASELINE.md`、`NFR_VERIFICATION.md` |
-| 测试 OpenSpec | `openspec/changes/measure-calendar-performance/`、`verify-high-priority-nfr/` |
-| 历史中期测试记录 | `docs/midterm-testing/` |
+| 2026-10-09 | [V1.3 文档验证](Pandora_V1.3文档验证_20261009.md)，仅检查文档 |
+| `6b8b482` | [中期测试工作稿](../midterm-testing/baseline.md)，用例与缺陷保留原状态 |
+| `2654d64` | [性能采样](performance-2026-12-05/report.md)及[非功能结果](nfr-2026-12-05/README.md) |
+| 2026-12-17 | [第 13 周非功能报告](evidence/week13.pdf)及[逐轮采样](evidence/locust.csv) |
+| `ea35e92` | [开发分支回归](README.md)及[后端与 Android 用例明细](evidence/regression.csv) |
+| 现行用例 | [人工检查清单](../AI_TEST_CHECKLIST.md)、[后端测试](../../backend/src/test/)、[Web 测试](../../web/tests/)、[Android 单测](../../android/app/src/test/)、[设备测试](../../android/app/src/androidTest/) |
 
-测试报告保留原代码基线：性能及非功能测试为 `2654d64`，历史中期测试为 `6b8b482`。搬回资料不等于当前工作分支重新通过这些测试；复现时应使用报告中指定基线。业务代码没有因整理而合并。
-
-## 本地归档
-
-`.local/testing-archive/2026-12-06/` 保存未完成修改及诊断原始资料，由本机 Git exclude 忽略，避免将日志、临时测试库或请求数据提交。
-
-- `midterm-test/tracked-changes.patch`：五个跟踪文件的未提交修改，包含颜色、测试和覆盖率配置，未直接应用到当前业务代码。
-- `midterm-test/untracked/`：未提交的新测试及 OpenSpec 等源文件。
-- `midterm-test/external-files/`：原先散放在 `D:/Code/midterm-*` 的日志、截图和辅助脚本。
-- `performance/`：性能工作区的未提交文件备份、原始运行证据及随机测试库。
-- `manifest.json`：来源与归档位置清单。
-
-保留 Git 分支 `codex/midterm-system-test` 和 `codex/performance-baseline` 作为代码基线。恢复历史中期工作时，先使用相应分支和 `base-commit.txt` 核对基线，再审查补丁及未跟踪文件；不要对当前工作区盲目应用补丁。
-
-历史文档或原始日志中的旧绝对路径仅表示运行当时的位置；上述目录是整理后的实际位置。中期测试仍保持未完成状态。
+历史记录中的盘符、补丁、临时库和个人备份只描述原始环境。需要复现实验时使用报告给出的 Git 基线和隔离数据。旧资料搬迁说明保留在 `git show ea35e92:docs/testing/TEST_MATERIALS.md`。

@@ -152,7 +152,6 @@ Authorized repair SHALL apply the reviewed pinyin mapping with version checks, r
 - **WHEN** a target no longer matches its reviewed identity or expected version
 - **THEN** the repair stops instead of overwriting unrelated directory changes
 
-
 ### Requirement: Immutable personnel history names
 Personnel-change records SHALL preserve the actor display name and the before/after organization and supervisor names as they were when each state snapshot was recorded. Historical values that were not captured SHALL be returned as null rather than resolved from mutable current directory records.
 
@@ -163,3 +162,43 @@ Personnel-change records SHALL preserve the actor display name and the before/af
 #### Scenario: Legacy history without names
 - **WHEN** a legacy personnel-change row has no captured historical name
 - **THEN** the API returns null for that name and does not substitute a current name.
+
+### Requirement: Unique identity numbers within an enterprise
+
+The backend SHALL reject creation or changes that assign an identity number already held by another person in the same enterprise. The response SHALL be a conflict without exposing the number or its owner.
+
+#### Scenario: Concurrent creation with the same identity number
+- **WHEN** two administrators submit distinct accounts with the same identity number in one enterprise
+- **THEN** only one account is created and the other request receives `ID_NUMBER_TAKEN`.
+
+#### Scenario: Edit a historical record
+- **WHEN** an administrator keeps an existing identity number while editing other personnel data
+- **THEN** the duplicate-number check permits the edit even if historical data contains a duplicate.
+
+### Requirement: Unique phone numbers within an enterprise
+
+Personnel creation and phone-number changes SHALL reject phone numbers already assigned within the enterprise. The check SHALL compare the digits and ignore formatting characters.
+
+#### Scenario: Same number with different formatting
+- **WHEN** two concurrent requests submit different employee accounts that use the same digits
+- **THEN** one succeeds and the other receives `PHONE_NUMBER_TAKEN`.
+
+### Requirement: One holder per leadership position
+
+The backend SHALL admit at most one in-service founder per enterprise, one in-service manager per department and one in-service lead per team when assigning a leadership role. Replacement SHALL transfer the position atomically.
+
+#### Scenario: Concurrent claims
+- **WHEN** two requests claim the same vacant leadership position concurrently
+- **THEN** only one succeeds and the other receives `LEADERSHIP_ROLE_TAKEN`.
+
+#### Scenario: Different teams
+- **WHEN** two eligible users are assigned to distinct teams as their respective leads
+- **THEN** both assignments can succeed.
+
+### Requirement: Validate the target organization for ordinary employees
+
+New or changed personnel assignments SHALL require a team for ordinary employees and a department manager role for department-direct personnel. Handover and departure reversal SHALL validate the employee's team before restoring or assigning ordinary employment.
+
+#### Scenario: Correct a historical assignment
+- **WHEN** an existing department-direct ordinary employee is reassigned to a team
+- **THEN** the new team is saved and the historical assignment remains in the personnel history.
