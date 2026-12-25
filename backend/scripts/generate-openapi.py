@@ -276,12 +276,12 @@ def read_schemas():
     schemas["JournalCommentPage"] = obj({"items": array(ref("JournalCommentView")), "canComment": BOOLEAN}, ("items", "canComment"))
     schemas["JournalCommentDeleted"] = obj({"commentId": ID}, ("commentId",))
     schemas["Dashboard"] = obj({"companyImportantItems": ref("CompanyItemPage"), "companyTasks": ref("TaskPage"), "personalImportantEntries": ref("ImportantSelection"), "workEntries": ref("WorkEntryPage"), "statistics": ref("Statistics")})
-    customer = {"id": ID, "name": STRING, "customerType": {"type": "string", "enum": ["PERSONAL", "ENTERPRISE"]},
+    customer = {"id": ID, "name": STRING, "customerType": {"type": "string", "enum": ["PERSONAL"]},
         "source": {"type": "string", "enum": ["MALL", "TICKETING", "OFFLINE", "OTHER"]},
         "sourceCustomerId": STRING, "mallUserId": nullable(STRING), "createdAt": INSTANT, "version": INTEGER, "departmentId": nullable(ID), "orgUnitId": nullable(ID),
         "ownerUserId": nullable(ID), "ownerName": nullable(STRING), "ownerExpiresAt": nullable(INSTANT), "isMember": nullable(BOOLEAN), "membershipExpiresOn": nullable(DATE)}
     schemas["CrmCustomer"] = obj(customer, customer)
-    full_customer = obj({**customer, "details": ref("CrmProfileDetails"), "visibleFields": array(STRING), "serviceInstruction": nullable(STRING)}, (*customer, "details"))
+    full_customer = obj({**customer, "orderRecords": array({"type":"object","additionalProperties":STRING}), "details": ref("CrmProfileDetails"), "visibleFields": array(STRING), "serviceInstruction": nullable(STRING)}, (*customer, "details"))
     assigned_customer = obj({"id": ID, "name": STRING, "ownerUserId": nullable(ID), "ownerName": nullable(STRING), "ownerExpiresAt": nullable(INSTANT), "visibleFields": array(STRING), "serviceInstruction": nullable(STRING), "details": ref("CrmProfileDetails")}, ("id", "name", "details"))
     schemas["CrmCustomerDetail"] = {"anyOf": [full_customer, assigned_customer]}
     assigned_summary = obj({"id": ID, "name": STRING, "ownerUserId": nullable(ID), "ownerName": nullable(STRING), "ownerExpiresAt": nullable(INSTANT), "isMember": nullable(BOOLEAN), "serviceInstruction": nullable(STRING)}, ("id", "name"))
@@ -293,7 +293,7 @@ def read_schemas():
                      ("id", "startsOn", "endsOn", "active", "spending", "savings", "missingSavingsCount", "orderCount"))
     schemas["CrmMallMembership"] = obj({"mallUserId": nullable(STRING), "periods": array(mall_period)}, ("mallUserId", "periods"))
     order_item = obj({"id": STRING, "customerId": STRING, "customerName": STRING, "mallUserId": nullable(STRING),
-                      "orderedAt": INSTANT, "counted": BOOLEAN, "orderRecord": {"type": "object", "additionalProperties": STRING}},
+                      "orderedAt": nullable(INSTANT), "counted": BOOLEAN, "orderRecord": {"type": "object", "additionalProperties": STRING}},
                      ("id", "customerId", "customerName", "mallUserId", "orderedAt", "counted", "orderRecord"))
     schemas["CrmMallOrderPage"] = obj({"items":array(order_item), "nextCursor":nullable(STRING)}, ("items", "nextCursor"))
     receipt_fields = {key: STRING for key in ("mallUserId", "memberName", "orderNumber", "product", "orderedAt", "amount", "status", "message")}
@@ -521,6 +521,8 @@ def generate():
                     schema = java_type(field_type)
                     if default:
                         schema["default"] = int(default[1]) if field_type == "int" else default[1]
+                    if field_name == "customerType":
+                        schema = {"type": "string", "enum": ["PERSONAL"]}
                     if field_name == "limit":
                         schema.update(minimum=1, maximum=100)
                     operation["parameters"].append({"name": override[1] if override else field_name, "in": "header" if header else "query",
@@ -556,12 +558,30 @@ def generate():
                 operation["responses"].pop(status_code, None)
             if verb == "PUT" and path == "/crm/contracts/{id}":
                 operation["description"] = "Maintain an existing contract. employeeUserId must equal its saved owner and cannot be cleared or reassigned."
-            if verb == "POST" and path in {"/crm/customers/{id}/followups", "/crm/customers/{id}/activities", "/crm/customers/{id}/entitlements/{entitlementId}/uses"}:
+            if path == "/crm/customers/{id}/activities":
+                operation["description"] = "Historical activities are readable by full CRM managers only."
+                if verb == "POST":
+                    operation["deprecated"] = True
+                    operation["description"] = "Activity grants are retired. New employee activity submissions are forbidden."
+                    operation["responses"].pop(status_code, None)
+            if verb == "POST" and path in {"/crm/customers/{id}/followups", "/crm/customers/{id}/entitlements/{entitlementId}/uses"}:
                 operation["description"]="Employee execution only; ADMIN/FOUNDER cannot submit results. Current customer assignment and collection grant are enforced. Executor must be the authenticated employee."
             if path.startswith("/admin/crm/") or (verb in {"POST","PATCH"} and ("contact-plans" in path or path.endswith("/enabled") or path.endswith("/entitlements"))):
                 operation["description"]="ADMIN/FOUNDER management only. Arrange and read customer service; no proxy submission of execution results."
             if path in ("/admin/crm/internal-events", "/admin/crm/member-awards"):
                 operation["description"] = "FOUNDER only for writes; full CRM access required for reads."
+            if (verb, path) in {("POST", "/crm/customers"), ("PATCH", "/crm/customers/{id}"),
+                                ("POST", "/admin/crm/customer-imports"), ("POST", "/admin/crm/customer-imports/check")}:
+                access = {"/admin/crm/customer-imports": "FOUNDER only. ",
+                          "/admin/crm/customer-imports/check": "ADMIN or FOUNDER. No conflicts returns matches: []. ",
+                          "/crm/customers": "FOUNDER only. "}.get(path, "ADMIN or FOUNDER. ")
+                operation["description"] = access + ("Names may repeat. Phone, nonblank trimmed case-insensitive email and "
+                    "source plus customer number are independently unique per tenant. Existing conflicts return 409 "
+                    "CRM_DUPLICATE_CUSTOMERS. Imports are atomic and include row errors.")
+            if verb == "GET" and path == "/admin/crm/mall-orders":
+                operation["description"] = "Full CRM access only. Archived orders and embedded history are paginated together. Undated rows have null orderedAt."
+            if verb == "GET" and path == "/crm/customers/{id}":
+                operation["description"] = "Managers read merged orderRecords separately from editable legacy details.mallRecords. Contacts receive only granted order fields in details.mallRecords."
             document["paths"].setdefault(path, {})[verb.lower()] = operation
             count += 1
     # 4 = 无响应体的命令数（退出/改密/删除组织/设置头像）

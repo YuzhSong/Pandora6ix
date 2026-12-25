@@ -169,7 +169,6 @@ export function CustomerDetailPage({ id, name, initialOrderId, onClose, onChange
 
   const openRecord = (type: string, id: string) => setSelected({ type, id })
   const profile = customer.data
-  const legacy = profile?.details.mallRecords
   const mallUserId = membership.data?.mallUserId ?? profile?.mallUserId
   function refresh() { setRevision(value => value + 1); onChanged?.() }
   function refreshOrders() { setOrderRevision(value => value + 1); onChanged?.() }
@@ -180,7 +179,7 @@ export function CustomerDetailPage({ id, name, initialOrderId, onClose, onChange
     <CustomerFollowups key="followups" id={id} onOpen={recordId => openRecord('FOLLOWUP', recordId)} />,
     <div key="orders">
       {mallUserId && !membership.error && <CustomerManualOrder mallUserId={mallUserId} onImported={refreshOrders} />}
-      <CustomerMallOrders id={id} revision={orderRevision} legacy={Array.isArray(legacy) ? legacy : []} onSelect={setOrder} />
+      <CustomerMallOrders id={id} revision={orderRevision} onSelect={setOrder} />
     </div>,
   ] : []
 

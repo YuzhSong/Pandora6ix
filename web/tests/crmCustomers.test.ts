@@ -5,9 +5,8 @@ import { changeCrmContacts, changeCrmOwner, createCrmCustomer, emptyCustomerFilt
 
 const customer = {
   id: 'customer-id',
-  name: '示例商贸',
+  name: '示例访客',
   source: 'OFFLINE',
-  customerType: 'ENTERPRISE',
   sourceCustomerId: 'B-1',
   createdAt: '2026-12-01T08:30:00Z',
 }
@@ -59,9 +58,10 @@ test('revoking a contact clears its expiry in the command', async () => {
 })
 
 test('customer filters accompany every paged request and preserve server membership facets', async () => {
-  const filters = {...emptyCustomerFilters, customerType:'ENTERPRISE',source:'OFFLINE',membershipTier:'金卡',membershipExpiry:'EXPIRING',assignment:'ASSIGNED'}
+  const filters = {...emptyCustomerFilters, source:'OFFLINE',membershipTier:'金卡',membershipExpiry:'EXPIRING',assignment:'ASSIGNED'}
   const client = createApiClient({baseUrl:'/api/v1',fetcher:async input=>{
     const params = new URL(String(input),'http://localhost').searchParams
+    assert.equal(params.has('customerType'), false)
     for (const [key,value] of Object.entries(filters)) assert.equal(params.get(key),value)
     assert.equal(params.get('cursor'),'opaque')
     return Response.json({data:{items:[customer],nextCursor:null,membershipTiers:['金卡','银卡']}})
@@ -94,7 +94,7 @@ test('customer list encodes keywords and opaque cursors through the existing API
 })
 
 test('manual customer creation submits profile data with the Web audit source', async () => {
-  const command = { name: '示例商贸', customerType: 'ENTERPRISE', source: 'OFFLINE', sourceCustomerId: 'B-1', details: { contactName: '示例联系人' } } as const
+  const command = { name: '示例访客', source: 'OFFLINE', sourceCustomerId: 'B-1', details: { contactName: '示例联系人' } } as const
   const client = createApiClient({ baseUrl: '/api/v1', fetcher: async (input, options) => {
     assert.equal(input, '/api/v1/crm/customers')
     assert.equal(options?.method, 'POST')

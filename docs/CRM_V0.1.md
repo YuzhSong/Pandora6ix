@@ -43,7 +43,7 @@ npm.cmd run dev -- --mode dev2
 
 ## 演示验收
 
-1. Web 管理员进入「CRM 管理」，新建虚构企业客户，将负责人选为虚构员工林晨。
+1. Web 管理员进入「CRM 管理」，新建虚构个人客户，将负责人选为虚构员工林晨。
 2. 在「业务记录」新建沙龙，选择上一步客户，将林晨加入参与员工并填写「现场接待」。打开详情核对业务状态及参与关系，回到客户详情核对业务历史。
 3. Android 用 `staff` 登录，在「我的」进入「我参与的业务」和「我的客户」，查看沙龙职责和本人客户。
 4. 在「会员权益」登记年卡及有效期，新增权益和服务记录，将服务状态更新为已完成。
@@ -78,7 +78,7 @@ CRM 关联使用企业复合外键和现有 `app_user`，离职人员的历史�
 | `/contracts`、`/contracts/{id}` | GET、POST、PUT | `employeeUserId,title,startDate,endDate,notes`；按员工名 `q` 或 `expiry` 筛选 |
 | `/contracts/{id}/attachment` | GET、PUT | 下载响应为 PDF；上传为 multipart `file` 和 `version`，最多 10 MiB |
 
-客户类型为 `PERSON/COMPANY`。业务类型为 `MALL/PERFORMANCE/PRIVATE_DINING/VISIT/SALON/OTHER`，状态为 `PLANNED/IN_PROGRESS/COMPLETED/CANCELLED`。服务状态为 `SCHEDULED/COMPLETED/CANCELLED`。日期格式 `YYYY-MM-DD`，可选开始时间使用 `HH:mm`，均按企业业务口径展示。合同状态为 `UPCOMING/ACTIVE/EXPIRING/EXPIRED`。
+当前隔离环境仅支持个人客户（`PERSON`）。业务类型为 `MALL/PERFORMANCE/PRIVATE_DINING/VISIT/SALON/OTHER`，状态为 `PLANNED/IN_PROGRESS/COMPLETED/CANCELLED`。服务状态为 `SCHEDULED/COMPLETED/CANCELLED`。日期格式 `YYYY-MM-DD`，可选开始时间使用 `HH:mm`，均按企业业务口径展示。合同状态为 `UPCOMING/ACTIVE/EXPIRING/EXPIRED`。
 
 | 身份 | 客户及会员 | 业务 | 劳动合同及附件 |
 | --- | --- | --- | --- |

@@ -22,7 +22,7 @@ export interface MallOrder {
   customerId: string
   customerName: string
   mallUserId: string | null
-  orderedAt: string
+  orderedAt: string | null
   counted: boolean
   orderRecord: Record<string, string>
 }

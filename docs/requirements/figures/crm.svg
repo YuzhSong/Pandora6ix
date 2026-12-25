@@ -14,7 +14,7 @@
 <polyline points="365.00,112.50 387.00,112.50" fill="none" stroke="#53718b" />
 <polygon points="387.00,112.50 381.00,115.50 381.00,109.50" fill="#53718b"/>
 <rect x="12" y="22" width="103" height="37" rx="6" fill="#E8F1FC" stroke="#A4BDE0" stroke-width=".8"/>
-<text x="63.5" y="38.5" font-size="11" fill="#193351" text-anchor="middle">建档并发号</text>
+<text x="63.5" y="38.5" font-size="11" fill="#193351" text-anchor="middle">个人建档发号</text>
 <text x="63.5" y="52.5" font-size="8.5" fill="#43617e" text-anchor="middle">Web</text>
 <rect x="137" y="22" width="103" height="37" rx="6" fill="#E8F1FC" stroke="#A4BDE0" stroke-width=".8"/>
 <text x="188.5" y="38.5" font-size="11" fill="#193351" text-anchor="middle">分配联系人</text>

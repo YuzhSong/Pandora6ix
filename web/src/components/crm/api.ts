@@ -5,7 +5,6 @@ import { errorMessage } from '../../api/feedback.ts'
 export type Person = { id: string; displayName: string }
 export type Row = { id: string; version: number }
 export type Labels = Record<string, string>
-export const customerKinds = { PERSON: '个人', COMPANY: '企业' }
 export const businessKinds = { MALL: '线上商城', PERFORMANCE: '演出与票务', PRIVATE_DINING: '私宴', VISIT: '企业参访', SALON: '沙龙', OTHER: '其他' }
 export const businessStatuses = { PLANNED: '计划中', IN_PROGRESS: '进行中', COMPLETED: '已完成', CANCELLED: '已取消' }
 

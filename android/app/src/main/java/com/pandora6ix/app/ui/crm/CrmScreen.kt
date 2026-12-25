@@ -102,7 +102,7 @@ fun CrmScreen(api: ApiClient, directory: CrmDirectory, onBack: () -> Unit) {
         when {
             error != null -> PandoraEmptyState(error, actionText = "重试", onAction = { revision++ })
             rows == null -> CircularProgressIndicator()
-            selected != null -> CrmDetail(rows.single())
+            selected != null -> CrmDetail(rows.single(), directory)
             else -> LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(PandoraSpacing.space16),
@@ -112,7 +112,7 @@ fun CrmScreen(api: ApiClient, directory: CrmDirectory, onBack: () -> Unit) {
                 items(rows, key = { it.id }) { record ->
                     PandoraPanel(Modifier.fillMaxWidth()) {
                         PandoraListItem(record.label, onClick = { selectedId = record.id })
-                        Text(
+                        if (directory != CrmDirectory.CUSTOMERS) Text(
                             listOfNotNull(kindLabel(record.kind), record.eventDate, record.customerName)
                                 .joinToString(" · "),
                             style = PandoraTypography.bodyMedium,
@@ -132,7 +132,7 @@ fun CrmScreen(api: ApiClient, directory: CrmDirectory, onBack: () -> Unit) {
 }
 
 @Composable
-private fun CrmDetail(record: CrmRecord) {
+private fun CrmDetail(record: CrmRecord, directory: CrmDirectory) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(PandoraSpacing.space16),
@@ -141,7 +141,7 @@ private fun CrmDetail(record: CrmRecord) {
             PandoraPanel(Modifier.fillMaxWidth()) {
                 Column(verticalArrangement = Arrangement.spacedBy(PandoraSpacing.space8)) {
                     Text(record.label, style = PandoraTypography.titleLarge)
-                    Text("类型：${kindLabel(record.kind)}")
+                    if (directory != CrmDirectory.CUSTOMERS) Text("类型：${kindLabel(record.kind)}")
                     Text("联系人：${record.ownerName}")
                     record.category?.let { Text("分类：$it") }
                     record.contact?.let { Text("联系方式：$it") }
@@ -162,8 +162,6 @@ private fun CrmDetail(record: CrmRecord) {
 }
 
 private fun kindLabel(kind: String) = when (kind) {
-    "PERSON" -> "个人客户"
-    "COMPANY" -> "企业客户"
     "MALL" -> "线上商城"
     "PERFORMANCE" -> "演出与票务"
     "PRIVATE_DINING" -> "私宴"

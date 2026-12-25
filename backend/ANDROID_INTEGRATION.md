@@ -105,7 +105,9 @@
 
 管理员通过 Web 导入客户后，管理员和创始人可以使用现有 Bearer 会话调用 `GET /api/v1/crm/customers?limit=20`。客户端在下一页传入响应中的 `nextCursor`，直到它为 `null`。使用 `GET /api/v1/crm/customers/{id}` 查看详情。
 
-每条档案返回 `id`、`name`、`customerType`（`PERSONAL` 或 `ENTERPRISE`）、`source`（`MALL`、`TICKETING`、`OFFLINE` 或 `OTHER`）、`sourceCustomerId`、`createdAt` 和 `version`。列表与详情只返回当前企业的数据。其他角色返回 403，跨企业或不存在的档案返回 404。接口使用标准 JSON 信封，详见 [OpenAPI](openapi.json)。
+每条档案返回 `id`、`name`、兼容字段 `customerType`（仅 `PERSONAL`）、`source`（`MALL`、`TICKETING`、`OFFLINE` 或 `OTHER`）、`sourceCustomerId`、`createdAt` 和 `version`。列表与详情只返回当前企业的数据。其他角色返回 403，跨企业或不存在的档案返回 404。接口使用标准 JSON 信封，详见 [OpenAPI](openapi.json)。
+
+保存允许同名，编辑排除当前客户。手机号、非空邮箱在企业内分别唯一，邮箱忽略首尾空格及大小写。收到 `409 CRM_DUPLICATE_CUSTOMERS` 时展示冲突字段并保留输入，用户修正后才能保存。
 
 列表可传 `keyword`，按客户名称或来源客户编号做不区分大小写的字面匹配。关键词最多 128 字符，变更关键词时从第一页开始。
 
@@ -113,16 +115,16 @@
 
 ### App 日常操作
 
-联调阶段，管理员和创始人可操作本企业客户。用 App 发起请求时沿用 `Authorization: Bearer ...` 和 `X-Client-Source: ANDROID`。以下路径均以前缀 `/api/v1` 开始。
+客户仅限个人。创始人建档，编辑和查询按当前账号授权检查。用 App 发起请求时沿用 `Authorization: Bearer ...` 和 `X-Client-Source: ANDROID`。以下路径均以前缀 `/api/v1` 开始。
 
 | 操作 | 方法和路径 | 请求字段或返回值 |
 | --- | --- | --- |
-| 新增客户 | `POST /crm/customers` | `name`、`customerType`、`source`、`sourceCustomerId`。返回客户及初始版本 0。 |
-| 编辑客户 | `PATCH /crm/customers/{id}` | `name`、`customerType`、`expectedVersion`。返回新版本与原来源标识。 |
-| 查询活动 | `GET /crm/customers/{id}/activities` | `limit`、`cursor` 可选。按发生日期倒序，返回 `items` 和 `nextCursor`。 |
-| 登记活动 | `POST /crm/customers/{id}/activities` | `activityType`、`title`、`occurredOn`、可选 `note`。日期格式为 `YYYY-MM-DD`。 |
+| 新增客户 | `POST /crm/customers` | `name`、`source`、`sourceCustomerId`。返回客户及初始版本 0。 |
+| 编辑客户 | `PATCH /crm/customers/{id}` | `name`、`expectedVersion`。返回新版本与原来源标识。 |
+| 订单记录 | `GET /crm/customers/{id}` | 管理账号优先使用 `orderRecords`，员工仅从 `details.mallRecords` 读取已授权订单。不得将合并视图作为编辑请求回写。 |
+| 时间线原单 | `GET /crm/customers/{id}/service-records/ORDER/{recordId}` | 沿用时间线返回的记录标识，响应 `orderRecord` 逐字段裁剪。授权失效后关闭原详情。 |
 | 查询权益或服务 | `GET /crm/customers/{id}/entitlements` | `limit`、`cursor` 可选。返回 `items` 和 `nextCursor`。 |
 | 登记权益或服务 | `POST /crm/customers/{id}/entitlements` | `kind`、`title`、可选 `note`。初始状态为 `PENDING`。 |
 | 更新完成状态 | `PATCH /crm/customers/{id}/entitlements/{entitlementId}/status` | `status` 和 `expectedVersion`。完成后返回 `completedAt`，恢复待完成时该字段为 `null`。 |
 
-活动类型为 `VISIT`（参访）、`SALON`（沙龙）、`SERVICE`（服务）或 `OTHER`。权益或服务类型为 `BENEFIT` 或 `SERVICE`，完成状态为 `PENDING` 或 `COMPLETED`。收到 `VERSION_CONFLICT` 时重新读取该记录再编辑。新增客户收到 `CRM_DUPLICATE_CUSTOMERS` 时可用来源编号搜索已有档案。
+活动授权已停用，旧数据由管理端查阅。档案手机号和收货电话分开授权。权益或服务类型为 `BENEFIT` 或 `SERVICE`，完成状态为 `PENDING` 或 `COMPLETED`。收到 `VERSION_CONFLICT` 时重新读取该记录再编辑。新增客户收到 `CRM_DUPLICATE_CUSTOMERS` 时可用来源编号搜索已有档案。

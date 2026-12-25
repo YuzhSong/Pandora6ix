@@ -174,8 +174,7 @@ internal fun CustomerProfileHeader(profile: CustomerProfile, fields: (@Composabl
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(PandoraSpacing.space2)) {
                     Text(profile.name, style = PandoraTypography.titleMedium, color = c.textPrimary)
                     val member = (profile.details["isMember"] as? JsonPrimitive)?.contentOrNull
-                    val type = when (profile.customerType) { "PERSONAL" -> "个人客户"; "ENTERPRISE" -> "企业客户"; else -> null }
-                    val meta = listOfNotNull(type, member?.let { if (it == "true") "会员" else "非会员" }).joinToString(" · ")
+                    val meta = listOfNotNull(member?.let { if (it == "true") "会员" else "非会员" }).joinToString(" · ")
                     if (meta.isNotBlank()) Text(meta, style = PandoraTypography.bodyMedium, color = c.textSecondary)
                 }
             }

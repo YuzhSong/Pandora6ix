@@ -61,6 +61,14 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         log.warn("database_integrity_conflict requestId={} method={} path={} sqlState={} vendorCode={} constraint={}",
                 requestId, request.getMethod(), request.getRequestURI(), sqlState, vendorCode,
                 constraint == null ? "unavailable" : constraint);
+        if ("23505".equals(sqlState) && constraint != null) {
+            String name = constraint.toUpperCase(java.util.Locale.ROOT);
+            String label = name.contains("UQ_CRM_CUSTOMER_PHONE") ? "手机号"
+                    : name.contains("UQ_CRM_CUSTOMER_EMAIL") ? "邮箱"
+                    : name.contains("UQ_CRM_CUSTOMER_SOURCE") ? "该来源的客户编号" : null;
+            if (label != null) return handleBusiness(new com.pandora6ix.backend.api.BusinessException(
+                    409, "CRM_DUPLICATE_CUSTOMERS", label + "已存在，请修改后保存。"), request);
+        }
         return handleBusiness(
                 new com.pandora6ix.backend.api.BusinessException(
                         409,

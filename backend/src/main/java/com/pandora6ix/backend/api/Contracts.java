@@ -42,14 +42,14 @@ public final class Contracts {
     public record CustomerImportRow(
             @NotNull @Min(2) Integer rowNumber,
             @NotBlank @Size(max = 128) String name,
-            @NotBlank @Pattern(regexp = "PERSONAL|ENTERPRISE") String customerType,
+            @Pattern(regexp = "PERSONAL") String customerType,
             @NotBlank @Pattern(regexp = "MALL|TICKETING|OFFLINE|OTHER") String source,
             @NotBlank @Pattern(regexp = "[A-Za-z0-9._-]{1,128}") String sourceCustomerId, CrmProfileDetails details,
             @Size(min = 1, max = 36) String ownerUserId) {}
 
     public record CrmCustomerCreate(
             @NotBlank @Size(max = 128) String name,
-            @NotBlank @Pattern(regexp = "PERSONAL|ENTERPRISE") String customerType,
+            @Pattern(regexp = "PERSONAL") String customerType,
             @NotBlank @Pattern(regexp = "MALL|TICKETING|OFFLINE|OTHER") String source,
             @NotBlank @Pattern(regexp = "[A-Za-z0-9._-]{1,128}") String sourceCustomerId, CrmProfileDetails details,
             @Size(min = 1, max = 36) String departmentId, @Size(min = 1, max = 36) String ownerUserId) {}
@@ -84,7 +84,7 @@ public final class Contracts {
     public record CrmCustomerEdit(
             @NotNull @Min(0) Long expectedVersion,
             @NotBlank @Size(max = 128) String name,
-            @NotBlank @Pattern(regexp = "PERSONAL|ENTERPRISE") String customerType, CrmProfileDetails details) {}
+            @Pattern(regexp = "PERSONAL") String customerType, CrmProfileDetails details) {}
 
     public record CrmProfileDetails(
             @Size(max = 128) String contactName, @Size(max = 33) String phone, @Size(max = 254) String email,

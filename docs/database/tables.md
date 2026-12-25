@@ -1,6 +1,6 @@
 # H2 数据字典
 
-[关系与约束](README.md) · 默认配置 V38。按建表版本排列，字段反映完成全部迁移后的结构，表名链接指向首次定义。`?` 表示可空，`timestamptz` 表示 H2 的 `TIMESTAMP WITH TIME ZONE`。列名按 SQL 中的小写形式显示。省略 Flyway 元数据、默认值和检查表达式。
+[关系与约束](README.md) · 默认配置 V40。按建表版本排列，字段反映完成全部迁移后的结构，表名链接指向首次定义。`?` 表示可空，`timestamptz` 表示 H2 的 `TIMESTAMP WITH TIME ZONE`。列名按 SQL 中的小写形式显示。省略 Flyway 元数据、默认值和检查表达式。
 
 ## enterprise
 
@@ -275,14 +275,16 @@
 
 [V18 建表](../../backend/src/main/resources/db/app/V18__crm_customer_directory.sql) · `primary key(id)`
 
-`id varchar(36)`、`enterprise_id varchar(36)`、`name varchar(128)`、`customer_type varchar(16)`、`source varchar(16)`、`source_customer_id varchar(128)`、`created_at timestamptz`、`version bigint`、`contact_name varchar(128)?`、`phone varchar(33)?`、`email varchar(254)?`、`membership_number varchar(128)?`、`membership_tier varchar(128)?`、`membership_status varchar(16)?`、`membership_expires_on date?`、`department_id varchar(36)?`、`owner_user_id varchar(36)?`、`mall_records varchar(500000)?`、`granted_fields varchar(4000)?`、`service_instruction varchar(2000)?`、`owner_expires_at timestamptz?`、`is_member boolean`、`source_detail varchar(256)?`、`mall_user_id varchar(24)?`
+`id varchar(36)`、`enterprise_id varchar(36)`、`name varchar(128)`、`customer_type varchar(16)`、`source varchar(16)`、`source_customer_id varchar(128)`、`created_at timestamptz`、`version bigint`、`contact_name varchar(128)?`、`phone varchar(33)?`、`email varchar(254)?`、`membership_number varchar(128)?`、`membership_tier varchar(128)?`、`membership_status varchar(16)?`、`membership_expires_on date?`、`department_id varchar(36)?`、`owner_user_id varchar(36)?`、`mall_records varchar(500000)?`、`granted_fields varchar(4000)?`、`service_instruction varchar(2000)?`、`owner_expires_at timestamptz?`、`is_member boolean`、`source_detail varchar(256)?`、`mall_user_id varchar(24)?`、`phone_key varchar(33)?`、`email_key varchar(512)?`
 
 - `foreign key(department_id) references org_unit(id) on delete set null`
 - `foreign key(enterprise_id) references enterprise(id)`
 - `foreign key(enterprise_id, owner_user_id) references app_user(enterprise_id, id)`
 - `unique(enterprise_id, id)`
+- [V39](../../backend/src/main/resources/db/app/V39__personal_customers_only.sql) 约束 `customer_type` 的默认值与唯一允许值为 `PERSONAL`
 - `unique(enterprise_id, mall_user_id)`
 - `unique(enterprise_id, source, source_customer_id)`
+- [V40](../../backend/src/main/resources/db/app/V40__unique_customer_contacts.sql) 生成比较键，分别约束 `unique(enterprise_id, phone_key)` 和 `unique(enterprise_id, email_key)`，允许多个空邮箱
 
 ## crm_customer_activity
 

@@ -24,7 +24,7 @@ function CustomerResults({ keyword, membership, refresh, onSelect }: {
 
   useEffect(() => {
     const controller = new AbortController()
-    const filters = { ...emptyCustomerFilters, customerType: 'PERSONAL', membershipExpiry: membership }
+    const filters = { ...emptyCustomerFilters, membershipExpiry: membership }
     void readCrmCustomers(apiClient, keyword, cursors.at(-1) ?? null, controller.signal, undefined, filters)
       .then(page => { if (!controller.signal.aborted) setResult({ cursors, refresh, page }) })
       .catch(error => { if (!controller.signal.aborted) setResult({ cursors, refresh, error: errorMessage(error) }) })
@@ -86,7 +86,7 @@ export function CrmCustomersPage({ refreshKey }: { refreshKey: object }) {
       onSelect={(id, name) => setSelected({ id, name })} />
     {selected && <CustomerDetailPage key={selected.id} id={selected.id} name={selected.name} onClose={() => setSelected(undefined)}
       onChanged={() => setRevision(value => value + 1)} />}
-    {adding && <CrmCustomerDialog personalOnly onClose={() => setAdding(false)} onCreated={id => {
+    {adding && <CrmCustomerDialog basicFieldsOnly onClose={() => setAdding(false)} onCreated={id => {
       setAdding(false)
       setRevision(value => value + 1)
       setSelected({ id, name: '客户详情' })

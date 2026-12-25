@@ -133,7 +133,7 @@
 |---|---|---|---|
 | [`POST /admin/crm/customer-imports`](../../backend/src/main/java/com/pandora6ix/backend/controller/CrmCustomerController.java#L27) | [CustomerImport](requests.md#customerimport) | 201 CustomerImportResult | 创始人 |
 | [`POST /admin/crm/customer-imports/check`](../../backend/src/main/java/com/pandora6ix/backend/controller/CrmCustomerController.java#L33) | [CustomerImport](requests.md#customerimport) | 200 CustomerDuplicateCheck | 管理员或创始人 |
-| [`GET /crm/customers`](../../backend/src/main/java/com/pandora6ix/backend/controller/CrmCustomerController.java#L36) | `cursor?` · `limit=20` · `keyword?` · `departmentId?` · `orgUnitId?` · `customerType?` · `source?` · `membershipTier?` · `membershipExpiry?` · `assignment?` · `ownership?` | 200 CrmCustomerPage | 客户可见范围 |
+| [`GET /crm/customers`](../../backend/src/main/java/com/pandora6ix/backend/controller/CrmCustomerController.java#L36) | `cursor?` · `limit=20` · `keyword?` · `departmentId?` · `orgUnitId?` · `customerType?`（仅兼容 `PERSONAL`） · `source?` · `membershipTier?` · `membershipExpiry?` · `assignment?` · `ownership?` | 200 CrmCustomerPage | 客户可见范围 |
 | [`POST /crm/customers`](../../backend/src/main/java/com/pandora6ix/backend/controller/CrmCustomerController.java#L55) | [CrmCustomerCreate](requests.md#crmcustomercreate) | 201 CrmCustomerDetail | 创始人 |
 | [`GET /crm/customer-capabilities`](../../backend/src/main/java/com/pandora6ix/backend/controller/CrmCustomerController.java#L47) | — | 200 CustomerCapabilities | 客户可见范围 |
 | [`GET /crm/customers/{id}`](../../backend/src/main/java/com/pandora6ix/backend/controller/CrmCustomerController.java#L50) | — | 200 CrmCustomerDetail | 客户可见范围 |
@@ -155,8 +155,8 @@
 | [`GET /crm/my-contact-plans`](../../backend/src/main/java/com/pandora6ix/backend/controller/CrmManagementController.java#L20) | `cursor?` · `limit=20` | 200 CrmContactPlanPage | 业务执行人 |
 | [`PATCH /crm/customers/{id}/contact-plans/{planId}`](../../backend/src/main/java/com/pandora6ix/backend/controller/CrmManagementController.java#L24) | [CrmContactPlanEdit](requests.md#crmcontactplanedit) | 200 CrmContactPlan | 客户管理权 |
 | [`POST /crm/customers/{id}/contact-plans/{planId}/cancel`](../../backend/src/main/java/com/pandora6ix/backend/controller/CrmManagementController.java#L26) | [CrmContactPlanCancel](requests.md#crmcontactplancancel) | 200 CrmContactPlan | 客户管理权 |
-| [`GET /crm/customers/{id}/timeline`](../../backend/src/main/java/com/pandora6ix/backend/controller/CustomerServiceController.java#L28) | `type?` · `cursor?` · `limit=20` | 200 CustomerTimelinePage | 客户可见范围 |
-| [`GET /crm/customers/{id}/service-records/{type}/{recordId}`](../../backend/src/main/java/com/pandora6ix/backend/controller/CustomerServiceController.java#L30) | — | 200 CustomerServiceRecord | 客户可见范围 |
+| [`GET /crm/customers/{id}/timeline`](../../backend/src/main/java/com/pandora6ix/backend/controller/CustomerServiceController.java#L28) | `type?` · `cursor?` · `limit=20` | 200 CustomerTimelinePage | 客户范围及记录授权，订单要求下单时间可见 |
+| [`GET /crm/customers/{id}/service-records/{type}/{recordId}`](../../backend/src/main/java/com/pandora6ix/backend/controller/CustomerServiceController.java#L30) | — | 200 CustomerServiceRecord | 客户范围及记录或订单字段授权 |
 | [`GET /admin/crm/customer-timeline`](../../backend/src/main/java/com/pandora6ix/backend/controller/CrmManagementController.java#L14) | `month` · `type?` · `keyword?` · `executorUserId?` · `cursor?` · `limit=20` | 200 CrmCustomerTimelineBoard | 客户管理权 |
 | [`GET /admin/crm/records`](../../backend/src/main/java/com/pandora6ix/backend/controller/CrmManagementController.java#L16) | `type?` · `customerId?` · `executorUserId?` · `keyword?` · `from?` · `to?` · `status?` · `cursor?` · `limit=20` | 200 CrmManagementRecordPage | 客户管理权 |
 
@@ -164,8 +164,8 @@
 
 | 方法与路径 | 参数与请求体 | 成功结果 | 权限 |
 |---|---|---|---|
-| [`GET /crm/customers/{id}/activities`](../../backend/src/main/java/com/pandora6ix/backend/controller/CrmCustomerController.java#L86) | `cursor?` · `limit=20` | 200 CrmActivityPage | 活动可读 |
-| [`POST /crm/customers/{id}/activities`](../../backend/src/main/java/com/pandora6ix/backend/controller/CrmCustomerController.java#L92) | [CrmActivityCreate](requests.md#crmactivitycreate) | 201 CrmActivity | 本人执行并获授权 |
+| [`GET /crm/customers/{id}/activities`](../../backend/src/main/java/com/pandora6ix/backend/controller/CrmCustomerController.java#L86) | `cursor?` · `limit=20` | 200 CrmActivityPage | 完整客户管理权，历史查询 |
+| [`POST /crm/customers/{id}/activities`](../../backend/src/main/java/com/pandora6ix/backend/controller/CrmCustomerController.java#L92) | [CrmActivityCreate](requests.md#crmactivitycreate) | 403 | 活动授权已停用，不再接受员工登记 |
 | [`GET /crm/customers/{id}/entitlements`](../../backend/src/main/java/com/pandora6ix/backend/controller/CrmCustomerController.java#L98) | `cursor?` · `limit=20` | 200 CrmEntitlementPage | 权益可读 |
 | [`POST /crm/customers/{id}/entitlements`](../../backend/src/main/java/com/pandora6ix/backend/controller/CrmCustomerController.java#L104) | [CrmEntitlementCreate](requests.md#crmentitlementcreate) | 201 CrmEntitlement | 客户管理权 |
 | [`PATCH /crm/customers/{id}/entitlements/{entitlementId}/status`](../../backend/src/main/java/com/pandora6ix/backend/controller/CrmCustomerController.java#L110) | [CrmEntitlementStatus](requests.md#crmentitlementstatus) | 200 CrmEntitlement | 本人执行并获授权 |

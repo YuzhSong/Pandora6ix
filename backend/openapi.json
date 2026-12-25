@@ -988,7 +988,7 @@
             }
           }
         },
-        "description": "ADMIN/FOUNDER management only. Arrange and read customer service; no proxy submission of execution results."
+        "description": "FOUNDER only. Names may repeat. Phone, nonblank trimmed case-insensitive email and source plus customer number are independently unique per tenant. Existing conflicts return 409 CRM_DUPLICATE_CUSTOMERS. Imports are atomic and include row errors."
       }
     },
     "/admin/crm/customer-imports/check": {
@@ -1102,7 +1102,7 @@
             }
           }
         },
-        "description": "ADMIN/FOUNDER management only. Arrange and read customer service; no proxy submission of execution results."
+        "description": "ADMIN or FOUNDER. No conflicts returns matches: []. Names may repeat. Phone, nonblank trimmed case-insensitive email and source plus customer number are independently unique per tenant. Existing conflicts return 409 CRM_DUPLICATE_CUSTOMERS. Imports are atomic and include row errors."
       }
     },
     "/crm/customers": {
@@ -1161,7 +1161,10 @@
             "in": "query",
             "required": false,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "enum": [
+                "PERSONAL"
+              ]
             }
           },
           {
@@ -1409,7 +1412,8 @@
               }
             }
           }
-        }
+        },
+        "description": "FOUNDER only. Names may repeat. Phone, nonblank trimmed case-insensitive email and source plus customer number are independently unique per tenant. Existing conflicts return 409 CRM_DUPLICATE_CUSTOMERS. Imports are atomic and include row errors."
       }
     },
     "/crm/customer-capabilities": {
@@ -1624,7 +1628,8 @@
               }
             }
           }
-        }
+        },
+        "description": "Managers read merged orderRecords separately from editable legacy details.mallRecords. Contacts receive only granted order fields in details.mallRecords."
       },
       "patch": {
         "operationId": "CrmCustomerController_edit",
@@ -1744,7 +1749,8 @@
               }
             }
           }
-        }
+        },
+        "description": "ADMIN or FOUNDER. Names may repeat. Phone, nonblank trimmed case-insensitive email and source plus customer number are independently unique per tenant. Existing conflicts return 409 CRM_DUPLICATE_CUSTOMERS. Imports are atomic and include row errors."
       }
     },
     "/crm/customers/{id}/department": {
@@ -2352,7 +2358,8 @@
               }
             }
           }
-        }
+        },
+        "description": "Historical activities are readable by full CRM managers only."
       },
       "post": {
         "operationId": "CrmCustomerController_createActivity",
@@ -2370,28 +2377,6 @@
           }
         ],
         "responses": {
-          "201": {
-            "description": "Successful command/read; 201 task submission remains PENDING.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/CrmActivity"
-                    },
-                    "requestId": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "data",
-                    "requestId"
-                  ]
-                }
-              }
-            }
-          },
           "400": {
             "description": "Structured error; unavailable private objects use uniform 404.",
             "content": {
@@ -2473,7 +2458,8 @@
             }
           }
         },
-        "description": "Employee execution only; ADMIN/FOUNDER cannot submit results. Current customer assignment and collection grant are enforced. Executor must be the authenticated employee."
+        "description": "Activity grants are retired. New employee activity submissions are forbidden.",
+        "deprecated": true
       }
     },
     "/crm/customers/{id}/entitlements": {
@@ -3225,7 +3211,7 @@
             }
           }
         },
-        "description": "ADMIN/FOUNDER management only. Arrange and read customer service; no proxy submission of execution results."
+        "description": "Full CRM access only. Archived orders and embedded history are paginated together. Undated rows have null orderedAt."
       }
     },
     "/admin/crm/customers/{id}/mall-membership": {
@@ -17121,9 +17107,15 @@
             "maxLength": 128
           },
           "customerType": {
-            "type": "string",
-            "minLength": 1,
-            "pattern": "^(?:PERSONAL|ENTERPRISE)$"
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?:PERSONAL)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "source": {
             "type": "string",
@@ -17161,7 +17153,6 @@
         "required": [
           "rowNumber",
           "name",
-          "customerType",
           "source",
           "sourceCustomerId"
         ],
@@ -17177,9 +17168,15 @@
             "maxLength": 128
           },
           "customerType": {
-            "type": "string",
-            "minLength": 1,
-            "pattern": "^(?:PERSONAL|ENTERPRISE)$"
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?:PERSONAL)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "source": {
             "type": "string",
@@ -17228,7 +17225,6 @@
         },
         "required": [
           "name",
-          "customerType",
           "source",
           "sourceCustomerId"
         ],
@@ -17565,9 +17561,15 @@
             "maxLength": 128
           },
           "customerType": {
-            "type": "string",
-            "minLength": 1,
-            "pattern": "^(?:PERSONAL|ENTERPRISE)$"
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?:PERSONAL)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "details": {
             "anyOf": [
@@ -17582,8 +17584,7 @@
         },
         "required": [
           "expectedVersion",
-          "name",
-          "customerType"
+          "name"
         ],
         "additionalProperties": false
       },
@@ -23444,8 +23445,7 @@
           "customerType": {
             "type": "string",
             "enum": [
-              "PERSONAL",
-              "ENTERPRISE"
+              "PERSONAL"
             ]
           },
           "source": {
@@ -23587,8 +23587,7 @@
               "customerType": {
                 "type": "string",
                 "enum": [
-                  "PERSONAL",
-                  "ENTERPRISE"
+                  "PERSONAL"
                 ]
               },
               "source": {
@@ -23695,6 +23694,15 @@
                     "type": "null"
                   }
                 ]
+              },
+              "orderRecords": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  }
+                }
               },
               "details": {
                 "$ref": "#/components/schemas/CrmProfileDetails"
@@ -24033,8 +24041,15 @@
                   ]
                 },
                 "orderedAt": {
-                  "type": "string",
-                  "format": "date-time"
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 },
                 "counted": {
                   "type": "boolean"

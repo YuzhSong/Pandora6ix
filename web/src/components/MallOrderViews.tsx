@@ -41,25 +41,17 @@ export function OrderTable({ orders, showCustomer = false, showSavings = true, o
   </table>
 }
 
-export function CustomerMallOrders({ id, revision, legacy, onSelect }: {
-  id: string; revision: number; legacy: Record<string, string>[]; onSelect: (record: Record<string, string>) => void
+export function CustomerMallOrders({ id, revision, onSelect }: {
+  id: string; revision: number; onSelect: (record: Record<string, string>) => void
 }) {
   const params = new URLSearchParams({ customerId: id, limit: '10' })
   const page = useMallCursorPage<MallOrder>(`${mallOrdersPath}?${params}`, revision)
-  const historical = legacy.flatMap((record, index) => record['订单编号']?.trim() ? [{
-    id: `legacy-${index}`, customerId: id, customerName: '', mallUserId: null, counted: false,
-    orderedAt: record['下单时间'] ?? '', orderRecord: record,
-  }] : [])
   return <>
     {page.error ? <p role="alert" className="error-message">{page.error}</p> : !page.data ? <p className="service-state">正在加载订单…</p>
       : page.data.items.length > 0 ? <>
         <div className="mall-table-scroll"><OrderTable orders={page.data.items} showSavings={false} onSelect={order => onSelect(order.orderRecord)} /></div>
         <div className="mall-pagination"><CursorControls {...page} /></div>
-      </> : historical.length === 0 ? <p className="service-state">暂无订单记录。</p> : null}
-    {historical.length > 0 && <div className="mall-legacy-orders">
-      <h4>历史订单</h4>
-      <div className="mall-table-scroll"><OrderTable orders={historical} showSavings={false} onSelect={order => onSelect(order.orderRecord)} /></div>
-    </div>}
+      </> : <p className="service-state">暂无订单记录。</p>}
   </>
 }
 

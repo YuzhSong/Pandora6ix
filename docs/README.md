@@ -16,6 +16,8 @@
 
 ## 测试证据
 
+- [个人客户专项回归](testing/evidence/personal-regression.csv) · [离线迁移](database/README.md#个人客户迁移与备份) · [新增页](testing/evidence/personal-create.png) · [详情页](testing/evidence/personal-detail.png)
+
 - [开发分支回归明细](testing/evidence/regression.csv)覆盖后端及 Android JVM 用例。[第 13 周原报告](testing/evidence/week13.pdf)附[逐轮数据](testing/evidence/locust.csv)、[吞吐量](testing/evidence/throughput.png)和[响应时间](testing/evidence/latency.png)。
 
 - [非功能指标与覆盖](NON_FUNCTIONAL_REQUIREMENTS.md)对应 2026-12-05 的基线。[性能报告](testing/performance-2026-12-05/report.md)附[原始样本](testing/performance-2026-12-05/results.json)。

@@ -5,7 +5,7 @@ import { changeCrmContacts, readCrmContacts, readCrmDetails } from '../api/crmCu
 import type { CrmContactEntry } from '../api/crmCustomers.ts'
 import { errorMessage } from '../api/feedback.ts'
 import type { ServicePerson } from '../api/customerService.ts'
-import { customerGrantGroups } from '../data/customerVisibleFields.ts'
+import { canonicalCustomerGrants, customerGrantGroups } from '../data/customerVisibleFields.ts'
 import { Icon } from './Icon.tsx'
 
 interface ContactDraft extends CrmContactEntry {
@@ -48,7 +48,7 @@ export function CustomerAllocationDialog({ id, name, people, onClose, onSaved, o
         const view = await readCrmContacts(apiClient, id)
         if (!active) return
         setLoaded({ id, version: view.version })
-        setDrafts(view.items.map(item => ({ ...item, expiresLocal: toLocalInput(item.ownerExpiresAt) })))
+        setDrafts(view.items.map(item => ({ ...item, visibleFields: canonicalCustomerGrants(item.visibleFields), expiresLocal: toLocalInput(item.ownerExpiresAt) })))
       } catch (cause) {
         if (active) setError(errorMessage(cause))
       } finally {

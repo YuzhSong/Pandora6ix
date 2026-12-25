@@ -20,9 +20,9 @@ import java.util.Map;
 @Service
 @Profile("dev2")
 class CrmCustomers {
-    enum Kind { PERSON, COMPANY }
+    enum Kind { PERSON }
 
-    record Input(@Size(max = 128) String name, @NotNull Kind kind,
+    record Input(@Size(max = 128) String name, Kind kind,
                  @Size(max = 64) String category, @Size(max = 255) String contact,
                  @Size(max = 2000) String notes, @NotNull @Size(max = 36) String ownerUserId,
                  Long version) {}
@@ -41,7 +41,6 @@ class CrmCustomers {
 
     List<Map<String, Object>> list(Actor actor, boolean mine, String search, Kind kind, int offset) {
         return access.ownerScope(actor, "c", mine, false).search("c.name", search)
-                .filter("c.kind", kind)
                 .rows(db, SELECT, " ORDER BY c.name,c.id OFFSET " + Math.max(0, offset)
                         + " ROWS FETCH NEXT 100 ROWS ONLY")
                 .stream().map(BusinessDb::view).toList();
@@ -66,7 +65,7 @@ class CrmCustomers {
             db.update("""
                     INSERT INTO crm_customer(id,enterprise_id,owner_user_id,name,kind,category,contact,notes)
                     VALUES (?,?,?,?,?,?,?,?)
-                    """, id, actor.enterpriseId(), input.ownerUserId(), name, input.kind().name(),
+                    """, id, actor.enterpriseId(), input.ownerUserId(), name, Kind.PERSON.name(),
                     category, contact, notes);
             access.record(actor, id, "CUSTOMER", "CREATE", 0L);
         } else {
@@ -75,7 +74,7 @@ class CrmCustomers {
             BusinessException.checkVersion(db.update("""
                     UPDATE crm_customer SET owner_user_id=?,name=?,kind=?,category=?,contact=?,notes=?,
                         version=version+1 WHERE enterprise_id=? AND id=? AND version=?
-                    """, input.ownerUserId(), name, input.kind().name(), category, contact, notes,
+                    """, input.ownerUserId(), name, Kind.PERSON.name(), category, contact, notes,
                     actor.enterpriseId(), id, version));
             access.record(actor, id, "CUSTOMER", "UPDATE", version + 1);
         }

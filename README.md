@@ -1,6 +1,6 @@
 # Pandora6ix · 潘多拉
 
-Pandora 是企业内部的任务协作、工作日志与客户服务系统。员工在 Android 上安排每日事项、接收任务和提交日报。管理者可以查看团队工作、处理审批、分配客户联系人。Web 管理端供管理员维护组织、人员、劳动合同和客户业务，查询操作记录。
+Pandora 是企业内部的任务协作、工作日志与客户服务系统。CRM 只为个人建档，企业是组织与数据隔离的边界。员工在 Android 上安排每日事项、接收任务和提交日报。管理者可以查看团队工作、处理审批、分配客户联系人。Web 管理端供管理员维护组织、人员、劳动合同和客户业务，查询操作记录。
 
 [快速开始](#快速开始) · [产品需求与设计](docs/requirements/README.md) · [系统测试报告](docs/testing/README.md) · [API 参考](docs/api/README.md) · [文档索引](docs/README.md) · [贡献指南](docs/openspec/README.md)
 
@@ -75,6 +75,8 @@ APK 位于 `app/build/outputs/apk/debug/`。标准 debug 的 [API_BASE_URL](andr
 详见[系统测试报告](docs/testing/README.md)中的环境、数据隔离和已知限制。
 
 ## 部署与协作
+
+已有 CRM 库升级前先阅读[个人客户迁移与备份](docs/database/README.md#个人客户迁移与备份)。存量非个人档案须在停写后列明影响并经确认处理。升级前还需检查同一租户内的手机号和非空邮箱冲突。客户可以同名。
 
 [dev 发布工作流](.github/workflows/deploy-dev.yml)只在 `dev` 上手动触发或推送涉及后端、Web、部署目录或工作流自身时运行。它验证并发布后端与 Web。Android 需单独构建和分发。服务端变量、迁移和回退见[架构与部署](docs/architecture/README.md)和[数据存储](docs/database/README.md)。
 

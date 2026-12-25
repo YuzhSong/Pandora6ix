@@ -128,7 +128,7 @@ internal fun CustomerAssignmentSearch(keyword: String, onKeyword: (String) -> Un
 }
 
 internal val customerGrantSections = listOf(
-    "联系资料" to customerGrantOptions.filter { it.first in setOf("customerType", "source", "contactName", "phone", "email") },
+    "联系资料" to customerGrantOptions.filter { it.first in setOf("source", "contactName", "phone", "email") },
     "会员信息" to customerGrantOptions.filter { it.first.startsWith("membership") || it.first=="isMember" },
     "业务记录" to customerGrantOptions.filter { it.first.startsWith("records:") },
     "商城与物流" to customerGrantOptions.filter { it.first.startsWith("mall:") },

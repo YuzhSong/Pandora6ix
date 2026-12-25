@@ -17,7 +17,8 @@ public class CustomerRecordAccess {
     record Contact(String userId, String name, String grantedFields, String instruction, String expiresAt) {
         Set<String> grants() {
             var result = new HashSet<>(Arrays.asList(Optional.ofNullable(grantedFields).orElse("").split(",")));
-            result.remove("");
+            result.removeIf(field -> !CustomerFieldGrants.supported(field));
+            if (result.removeAll(Set.of("membershipTier", "membershipStatus"))) result.add("isMember");
             return result;
         }
     }

@@ -215,17 +215,16 @@ public class CrmMallOrders {
         return rows;
     }
 
+    @Transactional
     public Map<String,Object> list(IdentityService.Actor actor, String customerId, String keyword, String cursor, int limit) {
         requireManager(actor);
         var args = new ArrayList<Object>();
         args.add(actor.enterpriseId());
-        String sql = """
-                SELECT o.*,c.name customer_name,c.mall_user_id FROM crm_mall_order o
-                JOIN crm_customer c ON c.enterprise_id=o.enterprise_id AND c.id=o.customer_id
-                WHERE o.enterprise_id=?
-                """;
+        if (customerId != null) customer(actor,customerId);
+        CustomerOrders.index(db,actor.enterpriseId(),customerId);
+        String sql = CustomerOrders.SELECT;
+        var histories = new HashMap<String,List<Map<String,String>>>();
         if (customerId != null) {
-            customer(actor, customerId);
             sql += " AND o.customer_id=?";
             args.add(customerId);
         }
@@ -237,11 +236,13 @@ public class CrmMallOrders {
             args.addAll(Collections.nCopies(4,pattern));
         }
         return Pages.sqlPage(db, sql, args, cursor, Math.clamp(limit,1,50),
-                actor.enterpriseId()+":"+actor.id()+":mall-orders:"+customerId+":"+query, List.of("ordered_at","id"), true,
+                actor.enterpriseId()+":"+actor.id()+":mall-orders:"+customerId+":"+query, List.of("sort_at","id"), true,
                 row -> fields("id", str(row,"id"), "customerId", str(row,"customer_id"),
                         "customerName",str(row,"customer_name"), "mallUserId",str(row,"mall_user_id"),
                         "orderedAt", str(row,"ordered_at"), "counted", row.get("counted"),
-                        "orderRecord", JSON.readValue(str(row,"order_fields"), ORDER_FIELDS)));
+                        "orderRecord", CustomerOrders.project(row,row.get("order_fields") != null ? List.of() :
+                                histories.computeIfAbsent(str(row,"customer_id"), id -> CustomerOrders.history(customer(actor,id))),
+                                CustomerFieldGrants.ORDER)));
     }
 
     static OffsetDateTime orderTime(String text) {

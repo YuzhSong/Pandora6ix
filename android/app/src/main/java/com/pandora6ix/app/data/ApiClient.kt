@@ -38,6 +38,7 @@ class ApiException(
     fun friendlyMessage(): String = when (code) {
         "INVALID_CREDENTIALS" -> "企业域、登录名或密码不正确"
         "RESOURCE_NOT_FOUND" -> "内容不存在或已被移除"
+        "CRM_DUPLICATE_CUSTOMERS" -> message.ifBlank { "客户资料重复，请核对手机号、邮箱和来源客户编号" }
         "VERSION_CONFLICT" -> "内容已被修改，请刷新后重试"
         "REVIEW_NOT_PENDING" -> "该申请已被处理，请查看最新结果"
         "REVIEW_CONTEXT_CHANGED" -> "审批环境已变化，请刷新后重试"
