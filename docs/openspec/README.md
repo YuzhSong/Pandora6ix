@@ -31,12 +31,12 @@ openspec instructions proposal --change $change --json
 | [派发授权](../../openspec/specs/backend-task-workflow/spec.md) | 全企业候选与自派已有实现，PR #60 的授权增量已同步。旧 [身份能力说明](../../openspec/specs/backend-identity-directory/spec.md) 的员工派发位仍写成 false。[IdentityService](../../backend/src/main/java/com/pandora6ix/backend/service/IdentityService.java) 实际对业务角色返回 true，审批能力仍按管理职级 |
 | [完成与验收](../../openspec/specs/task-workflow-completion/spec.md) | 旧逐人验收条款与 V17 共享完成及最新审核人规则有差异。对照[共享状态变更](../../openspec/changes/unify-task-completion-state/tasks.md)和[任务流程](../requirements/README.md#52-任务审批与时间视图)，保留双账号联调项 |
 | [日志](../../openspec/specs/backend-journals-dashboard/spec.md) | 当前创建日期限制与发布后 24 小时编辑窗口独立。早期按工作日、创建日判断的提案不能叠加。留言权限另见[日志留言](../../openspec/specs/journal-manager-comments/spec.md) |
-| 客户范围 | [个人客户规格](../../openspec/changes/restrict-crm-to-personal-customers/specs/personal-customer-only/spec.md)取代早期双类型方案。当前变更覆盖默认库和隔离库，组织类型保持不变 |
-| 订单与授权 | [订单可见性](../../openspec/changes/align-customer-order-access/specs/customer-order-visibility/spec.md)统一两类订单，停用员工活动授权，并规定目录返回状态。 |
-| 客户查重 | [联系方式唯一性](../../openspec/changes/enforce-customer-contact-uniqueness/specs/customer-contact-uniqueness/spec.md)允许同名，手机号与非空邮箱独立校验，禁止确认绕过。 |
+| 客户范围 | [个人客户规格](../../openspec/changes/archive/2026-12-26-restrict-crm-to-personal-customers/specs/personal-customer-only/spec.md)取代早期双类型方案。当前变更覆盖默认库和隔离库，组织类型保持不变 |
+| 订单与授权 | [订单可见性](../../openspec/changes/archive/2026-12-26-align-customer-order-access/specs/customer-order-visibility/spec.md)统一两类订单，停用员工活动授权，并规定目录返回状态。 |
+| 客户查重 | [联系方式唯一性](../../openspec/changes/archive/2026-12-26-enforce-customer-contact-uniqueness/specs/customer-contact-uniqueness/spec.md)允许同名，手机号与非空邮箱独立校验，禁止确认绕过。 |
 | 客户分配 | V29 保留历史引用，当前任务创建拒绝 `customerAssignment`，V33 多人授权已合并。[多人清单](../../openspec/changes/crm-customer-multi-contact-and-ui/tasks.md)仍未勾选，订单与独立跟进方案仍有业务问题 |
 | Web CRM | [当前导航](../../web/src/data/crmNavigation.ts)只有客户列表、订单记录。[旧时间轴要求](../../openspec/changes/simplify-web-crm-timeline/tasks.md)包含历史计划调整入口，相关组件尚存但不在当前导航调用链 |
 | 合同 | [合同识别](../../openspec/specs/web-contract-intake-polish/spec.md)适用电子文本。仅人员联合建档可新增，独立创建被拒。先建合同后绑员工和任意换绑的旧要求不适用 |
-| 旧文档布局 | [十月规格](../../openspec/specs/latest-documentation-layout/spec.md)对应当时的五份主文档。旧版要求由原路径链接至 Git 历史。现行文档规则见[文档变更](../../openspec/changes/publish-developer-documentation/proposal.md) |
+| 旧文档布局 | [十月规格](../../openspec/specs/latest-documentation-layout/spec.md)对应当时的五份主文档。旧版要求由原路径链接至 Git 历史。现行文档规则见[文档变更](../../openspec/changes/archive/2026-12-26-publish-developer-documentation/proposal.md) |
 
-[对照表](changes.md)逐项链接 `ea35e92` 基线的 118 个原有活动变更。19 个归档，44 个留有未勾任务，55 个虽已勾完但需复核后续规则或验证。文档变更本身在其 PR 合并和验证前保持活动。
+[对照表](changes.md)逐项链接 `ea35e92` 基线的 118 个原有活动变更。19 个归档，44 个留有未勾任务，55 个虽已勾完但需复核后续规则或验证。12 月 26 日复核合入的 #108–#111：新增 5 项归档并同步主规格，剩余 100 个活动变更（45 个含未勾任务、55 个虽已勾完但仍需复核）；全库累计 92 个归档目录。详见[结题复核](changes.md#12-月-26-日结题复核)。
