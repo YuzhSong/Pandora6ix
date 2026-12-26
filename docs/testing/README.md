@@ -243,11 +243,11 @@ H2   12456c50a7083d509297be7df5a550b6577a07ec83c839e2fc21a9af8e1ea3a1
 - [后端及 Android 用例结果](evidence/regression.csv)从 R1 的 Surefire 与 Gradle XML 提取，保留测试类、方法与结果，省略环境变量及日志。
 - [Web 联调脚本](../../web/scripts/integrationBackend.ts) · [中期问题记录](../midterm-testing/defects.md) · [非功能指标](../NON_FUNCTIONAL_REQUIREMENTS.md) · [功能检查清单](../AI_TEST_CHECKLIST.md)。
 
-[R4 逐项结果](evidence/customer-order-regression.csv)对应[客户订单授权规格](../../openspec/changes/align-customer-order-access/specs/customer-order-visibility/spec.md)。
+[R4 逐项结果](evidence/customer-order-regression.csv)对应[客户订单授权规格](../../openspec/changes/archive/2026-12-26-align-customer-order-access/specs/customer-order-visibility/spec.md)。
 
-[R3 逐项结果](evidence/contact-uniqueness.csv)对应[客户联系方式唯一性规格](../../openspec/changes/enforce-customer-contact-uniqueness/specs/customer-contact-uniqueness/spec.md)。
+[R3 逐项结果](evidence/contact-uniqueness.csv)对应[客户联系方式唯一性规格](../../openspec/changes/archive/2026-12-26-enforce-customer-contact-uniqueness/specs/customer-contact-uniqueness/spec.md)。
 
-[R2 专项结果](evidence/personal-regression.csv)取自后端及 Android 测试 XML 和 Web 测试输出。变更依据见[个人客户规格](../../openspec/changes/restrict-crm-to-personal-customers/specs/personal-customer-only/spec.md)。
+[R2 专项结果](evidence/personal-regression.csv)取自后端及 Android 测试 XML 和 Web 测试输出。变更依据见[个人客户规格](../../openspec/changes/archive/2026-12-26-restrict-crm-to-personal-customers/specs/personal-customer-only/spec.md)。
 
 ## 附录 B 接口与异常用例
 
