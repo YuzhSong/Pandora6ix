@@ -1,0 +1,7 @@
+.select-control.employee-select,.filters .select-control.employee-select,.crm-record-tools > .select-control.employee-select { display:inline-grid; width:max-content; max-width:100%; min-width:min(380px,100%); vertical-align:middle; }
+.employee-select-sizer { visibility:hidden; pointer-events:none; grid-area:1/1; display:grid; padding-inline:26px 58px; height:0; overflow:hidden; font-size:calc(13px * var(--font-scale)); }
+.employee-select-sizer > span { grid-area:1/1; white-space:nowrap; }
+.employee-select > .select-trigger { grid-area:1/1; height:auto; min-height:42px; padding-block:10px; }
+.employee-select > .select-trigger > span { white-space:normal; overflow:visible; text-overflow:clip; overflow-wrap:anywhere; }
+.field-grid > label:has(> .employee-select),.service-form-grid > label:has(> .employee-select),.crm-form-grid > label:has(> .employee-select),label:has(> .employee-native-select) { grid-column:1/-1; min-width:0; }
+.employee-native-select { width:100%; min-width:0; }

@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1004" height="328" viewBox="0 0 502 164" role="img"><title>05 核心业务对象关系</title><g font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif">
+<rect x="0" y="0" width="502" height="52" rx="9" fill="#F6F8FC"/>
+<rect x="0" y="56" width="502" height="52" rx="9" fill="#F6F8FC"/>
+<rect x="0" y="112" width="502" height="52" rx="9" fill="#F6F8FC"/>
+<polyline points="186.00,26.00 210.00,26.00" fill="none" stroke="#53718b" />
+<polygon points="210.00,26.00 204.00,29.00 204.00,23.00" fill="#53718b"/>
+<polyline points="336.00,26.00 360.00,26.00" fill="none" stroke="#53718b" />
+<polygon points="360.00,26.00 354.00,29.00 354.00,23.00" fill="#53718b"/>
+<polyline points="186.00,82.00 210.00,82.00" fill="none" stroke="#53718b" />
+<polygon points="210.00,82.00 204.00,85.00 204.00,79.00" fill="#53718b"/>
+<polyline points="336.00,82.00 360.00,82.00" fill="none" stroke="#53718b" />
+<polygon points="360.00,82.00 354.00,85.00 354.00,79.00" fill="#53718b"/>
+<polyline points="186.00,138.00 210.00,138.00" fill="none" stroke="#53718b" />
+<polygon points="210.00,138.00 204.00,141.00 204.00,135.00" fill="#53718b"/>
+<polyline points="336.00,138.00 360.00,138.00" fill="none" stroke="#53718b" />
+<polygon points="360.00,138.00 354.00,141.00 354.00,135.00" fill="#53718b"/>
+<rect x="60" y="7" width="126" height="38" rx="6" fill="#E8F1FC" stroke="#A4BDE0" stroke-width=".8"/>
+<text x="123.0" y="24.0" font-size="11" fill="#193351" text-anchor="middle">任务主体</text>
+<text x="123.0" y="38.0" font-size="8.5" fill="#43617e" text-anchor="middle">内容 / 审核状态</text>
+<rect x="210" y="7" width="126" height="38" rx="6" fill="#FFF2D4" stroke="#E2C57E" stroke-width=".8"/>
+<text x="273.0" y="24.0" font-size="11" fill="#193351" text-anchor="middle">执行关系</text>
+<text x="273.0" y="38.0" font-size="8.5" fill="#43617e" text-anchor="middle">按人保存进度</text>
+<rect x="360" y="7" width="126" height="38" rx="6" fill="#E8F4EF" stroke="#A3CABB" stroke-width=".8"/>
+<text x="423.0" y="24.0" font-size="11" fill="#193351" text-anchor="middle">任务完成记录</text>
+<text x="423.0" y="38.0" font-size="8.5" fill="#43617e" text-anchor="middle">全员共享结果</text>
+<rect x="60" y="63" width="126" height="38" rx="6" fill="#E8F1FC" stroke="#A4BDE0" stroke-width=".8"/>
+<text x="123.0" y="80.0" font-size="11" fill="#193351" text-anchor="middle">撰写人</text>
+<text x="123.0" y="94.0" font-size="8.5" fill="#43617e" text-anchor="middle">企业账号</text>
+<rect x="210" y="63" width="126" height="38" rx="6" fill="#FFF2D4" stroke="#E2C57E" stroke-width=".8"/>
+<text x="273.0" y="80.0" font-size="11" fill="#193351" text-anchor="middle">日报</text>
+<text x="273.0" y="94.0" font-size="8.5" fill="#43617e" text-anchor="middle">同作者同业务日唯一</text>
+<rect x="360" y="63" width="126" height="38" rx="6" fill="#E8F4EF" stroke="#A3CABB" stroke-width=".8"/>
+<text x="423.0" y="80.0" font-size="11" fill="#193351" text-anchor="middle">工作条目</text>
+<text x="423.0" y="94.0" font-size="8.5" fill="#43617e" text-anchor="middle">个人重要事项引用</text>
+<rect x="60" y="119" width="126" height="38" rx="6" fill="#E8F1FC" stroke="#A4BDE0" stroke-width=".8"/>
+<text x="123.0" y="136.0" font-size="11" fill="#193351" text-anchor="middle">个人客户档案</text>
+<text x="123.0" y="150.0" font-size="8.5" fill="#43617e" text-anchor="middle">企业内独立标识</text>
+<rect x="210" y="119" width="126" height="38" rx="6" fill="#FFF2D4" stroke="#E2C57E" stroke-width=".8"/>
+<text x="273.0" y="136.0" font-size="11" fill="#193351" text-anchor="middle">会员周期</text>
+<text x="273.0" y="150.0" font-size="8.5" fill="#43617e" text-anchor="middle">每次开通 / 续费</text>
+<rect x="360" y="119" width="126" height="38" rx="6" fill="#E8F4EF" stroke="#A3CABB" stroke-width=".8"/>
+<text x="423.0" y="136.0" font-size="11" fill="#193351" text-anchor="middle">归档订单</text>
+<text x="423.0" y="150.0" font-size="8.5" fill="#43617e" text-anchor="middle">按下单时间归期</text>
+<text x="12" y="30" font-size="9.4" fill="#193351" text-anchor="start">任务</text>
+<text x="198" y="16" font-size="7.5" fill="#43617e" text-anchor="middle">1:N</text>
+<text x="348" y="16" font-size="7.5" fill="#43617e" text-anchor="middle">1:N</text>
+<text x="12" y="86" font-size="9.4" fill="#193351" text-anchor="start">日报</text>
+<text x="198" y="72" font-size="7.5" fill="#43617e" text-anchor="middle">1:N</text>
+<text x="348" y="72" font-size="7.5" fill="#43617e" text-anchor="middle">1:N</text>
+<text x="12" y="142" font-size="9.4" fill="#193351" text-anchor="start">CRM</text>
+<text x="198" y="128" font-size="7.5" fill="#43617e" text-anchor="middle">1:N</text>
+<text x="348" y="128" font-size="7.5" fill="#43617e" text-anchor="middle">1:N</text>
+</g></svg>

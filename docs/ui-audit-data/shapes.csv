@@ -1,0 +1,13 @@
+﻿file,line,arguments
+android/app/src/main/java/com/pandora6ix/app/MainActivity.kt,1963,"topStart = 24.dp, bottomStart = 24.dp"
+android/app/src/main/java/com/pandora6ix/app/ui/calendar/CalendarScreen.kt,237,"topStartPercent = 50, bottomStartPercent = 50"
+android/app/src/main/java/com/pandora6ix/app/ui/calendar/CalendarScreen.kt,426,PandoraCalendarDimens.monthBarRadius
+android/app/src/main/java/com/pandora6ix/app/ui/calendar/CalendarScreen.kt,518,PandoraCalendarDimens.blockRadius
+android/app/src/main/java/com/pandora6ix/app/ui/calendar/CalendarScreen.kt,600,PandoraCalendarDimens.blockRadius
+android/app/src/main/java/com/pandora6ix/app/ui/theme/Shape.kt,10,8.dp
+android/app/src/main/java/com/pandora6ix/app/ui/theme/Shape.kt,11,12.dp
+android/app/src/main/java/com/pandora6ix/app/ui/theme/Shape.kt,12,16.dp
+android/app/src/main/java/com/pandora6ix/app/ui/theme/Shape.kt,13,20.dp
+android/app/src/main/java/com/pandora6ix/app/ui/theme/Shape.kt,14,24.dp
+android/app/src/main/java/com/pandora6ix/app/ui/theme/Shape.kt,15,"topStart = 24.dp, topEnd = 24.dp"
+android/app/src/main/java/com/pandora6ix/app/ui/theme/Shape.kt,16,percent = 50

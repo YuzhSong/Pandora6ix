@@ -1,0 +1,95 @@
+﻿模块,测试类,用例,结果
+backend,com.pandora6ix.backend.api.error.ConstraintDiagnosticsTests,unknownAndMalformedNamesNeverBecomeGenericWordsOrSqlFragments,通过
+backend,com.pandora6ix.backend.api.error.ConstraintDiagnosticsTests,h2QuotedNamesAreExtractedWithoutSqlOrValues,通过
+backend,com.pandora6ix.backend.BusinessApiIntegrationTests,managementOrderIndexDuplicateHintsAndPlanVersions,通过
+backend,com.pandora6ix.backend.BusinessApiIntegrationTests,customerConcurrentContactConflictsCommitOnlyOnce,通过
+backend,com.pandora6ix.backend.BusinessApiIntegrationTests,customerPagesCapAtTenAndCountOnlyAuthorizedMatches,通过
+backend,com.pandora6ix.backend.BusinessApiIntegrationTests,mallOrderExcelBatchesResolveExistingCustomersAndHistoricalPeriods,通过
+backend,com.pandora6ix.backend.BusinessApiIntegrationTests,crmAppMaintainsScopedProfilesActivitiesAndServiceStatus,通过
+backend,com.pandora6ix.backend.BusinessApiIntegrationTests,obsoleteCustomerTaskAssignmentIsRejectedWithoutSideEffects,通过
+backend,com.pandora6ix.backend.BusinessApiIntegrationTests,customerServiceWorkspaceGrantsIdempotencyAndMixedTimeline,通过
+backend,com.pandora6ix.backend.BusinessApiIntegrationTests,memberContactRechecksScopeAfterOrganizationChange,通过
+backend,com.pandora6ix.backend.BusinessApiIntegrationTests,customerFiltersAreCombinedAcrossPagesAndCannotProbeHiddenEmployeeFields,通过
+backend,com.pandora6ix.backend.BusinessApiIntegrationTests,customerServiceReferencesCannotCrossCustomerOrEnterprise,通过
+backend,com.pandora6ix.backend.BusinessApiIntegrationTests,crmConcurrentImportsCommitExactlyOneWholeBatch,通过
+backend,com.pandora6ix.backend.BusinessApiIntegrationTests,crmImportIsAtomicReadableAcrossClientsAndEnterpriseScoped,通过
+backend,com.pandora6ix.backend.BusinessApiIntegrationTests,concurrentMallImportsAndCustomerCreationKeepUniqueIdentifiers,通过
+backend,com.pandora6ix.backend.BusinessApiIntegrationTests,memberContactRejectsNonManagersAndUnavailableMembers,通过
+backend,com.pandora6ix.backend.BusinessApiIntegrationTests,memberContactReturnsOnlyRealTelephoneAndReflectsUpdates,通过
+backend,com.pandora6ix.backend.BusinessApiIntegrationTests,customerContactUniquenessAndEditing,通过
+backend,com.pandora6ix.backend.BusinessApiIntegrationTests,expiringContactRevokesEmployeeAndIndirectManagerAndAllowsReallocation,通过
+backend,com.pandora6ix.backend.BusinessApiIntegrationTests,customerMultipleContactsAreIndependentAndReallocatable,通过
+backend,com.pandora6ix.backend.BusinessApiIntegrationTests,mallCustomerGrantsAreScopedRevocableAndSeparateFromRecording,通过
+backend,com.pandora6ix.backend.BusinessApiIntegrationTests,customerTimelineBoardPagesCustomersAndScopesMonthEvents,通过
+backend,com.pandora6ix.backend.BusinessApiIntegrationTests,webRelationshipsKeepManualInvitationsAndIndividualAwardsScoped,通过
+backend,com.pandora6ix.backend.BusinessApiIntegrationTests,crmDepartmentGroupsSearchAndPageOnlyTheirCustomers,通过
+backend,com.pandora6ix.backend.BusinessApiIntegrationTests,crmHierarchyAndMembershipOrderingRespectCurrentGrants,通过
+backend,com.pandora6ix.backend.BusinessApiIntegrationTests,personalCustomerContractRejectsUnsupportedTypesAtomically,通过
+backend,com.pandora6ix.backend.BusinessApiIntegrationTests,customerImportBlocksContactConflictsWithoutPartialWrites,通过
+backend,com.pandora6ix.backend.BusinessApiIntegrationTests,customerMembershipAndRequiredContactsRoundTrip,通过
+backend,com.pandora6ix.backend.PersonalCustomerMigrationTests,historicalContactConflictsBlockMigrationWithoutDeletingPeople,通过
+backend,com.pandora6ix.backend.PersonalCustomerMigrationTests,offlineCopyPreservesPeopleAndSharedData(String)[1],通过
+backend,com.pandora6ix.backend.PersonalCustomerMigrationTests,offlineCopyPreservesPeopleAndSharedData(String)[2],通过
+android,com.pandora6ix.app.data.CustomerModelsTest,contactsCommandEncodesExpectedVersionAndContacts,通过
+android,com.pandora6ix.app.data.CustomerModelsTest,redactedProfileDoesNotRequireOrInventHiddenFields,通过
+android,com.pandora6ix.app.data.CustomerModelsTest,customerTaskUsesOrdinaryCalendarDatesOwnersAndPrimaryTag,通过
+android,com.pandora6ix.app.data.CustomerModelsTest,contactConflictsShowTheRejectedField,通过
+android,com.pandora6ix.app.data.CustomerModelsTest,employeeHidesMineAndFounderUsesRenamedLabels,通过
+android,com.pandora6ix.app.data.CustomerModelsTest,createAndRecordCommandsUseBackendFieldNames,通过
+android,com.pandora6ix.app.data.CustomerModelsTest,newTaskPayloadKeepsCustomerAssignmentSeparateFromDescription,通过
+android,com.pandora6ix.app.ui.crm.CustomerAssignmentStateTest,unassignedCustomerKeepsTheManuallyChosenSingleOwner,通过
+android,com.pandora6ix.app.ui.crm.CustomerAssignmentStateTest,assignedProfileRestoresCurrentOwnerWithoutPrefillingServiceInstructions,通过
+android,com.pandora6ix.app.ui.crm.CustomerAssignmentStateTest,ownerCanBeSelectedBeforeAnyRecipientsAndCannotBeToggledOff,通过
+android,com.pandora6ix.app.ui.crm.CustomerAssignmentStateTest,openingTaskStripsDraftCustomerAndAutomaticOwnerButPreservesOtherContent,通过
+android,com.pandora6ix.app.ui.crm.CustomerAssignmentStateTest,replacingOwnerRetainsManualCollaboratorsAndDeduplicates,通过
+android,com.pandora6ix.app.ui.crm.CustomerAssignmentStateTest,collaboratorsCanBeAddedAndRemovedWhileOwnerRemainsPinned,通过
+android,com.pandora6ix.app.ui.crm.CustomerAssignmentStateTest,refreshUsesExistingOwnerAndPreservesEnteredInstructionsAndGrants,通过
+android,com.pandora6ix.app.ui.crm.CustomerAssignmentStateTest,manuallyAddedCollaboratorIsRetainedWhenOwnerReleased,通过
+android,com.pandora6ix.app.ui.crm.CustomerContactExpiryTest,expiryUsesTheEndOfTheSelectedCompanyDayIncludingDst,通过
+android,com.pandora6ix.app.ui.crm.CustomerContactExpiryTest,wordDownloadTypesPreserveWordInsteadOfRenamingToPdf,通过
+android,com.pandora6ix.app.ui.crm.CustomerMembershipTest,phoneIsRequiredAndEmailIsOptional,通过
+android,com.pandora6ix.app.ui.crm.CustomerMembershipTest,mallOrderFieldsAreExactlyThirteenAndIncludePhone,通过
+android,com.pandora6ix.app.ui.crm.CustomerMembershipTest,followupRequiresNextContactAfterOccurrence,通过
+android,com.pandora6ix.app.ui.crm.CustomerMembershipTest,recordedDateTimesShowBeijingSeconds,通过
+android,com.pandora6ix.app.ui.crm.CustomerMembershipTest,nonMemberPayloadOmitsExpiryAndRetiredFields,通过
+android,com.pandora6ix.app.ui.crm.CustomerMembershipTest,recordInstantUsesBusinessTimezone,通过
+android,com.pandora6ix.app.ui.crm.CustomerRecordViewsTest,explicitlyReturnedEmptyOrdersStillHaveAView,通过
+android,com.pandora6ix.app.ui.crm.CustomerRecordViewsTest,activityOnlyGrantHasTheUnifiedHistoryView,通过
+android,com.pandora6ix.app.ui.crm.CustomerRecordViewsTest,historyIsTheOnlyViewWithoutOrders,通过
+web,node:test,contact allocation sends field grants and a finite expiry independently of tasks,通过
+web,node:test,multi-contact allocation replaces the full contact list and validates the result,通过
+web,node:test,reading contacts parses each contact and its version,通过
+web,node:test,revoking a contact clears its expiry in the command,通过
+web,node:test,customer filters accompany every paged request and preserve server membership facets,通过
+web,node:test,customer list accepts a valid batch of records and preserves its opaque cursor,通过
+web,node:test,customer list rejects malformed records and cursors instead of showing a misleading result,通过
+web,node:test,customer list encodes keywords and opaque cursors through the existing API client,通过
+web,node:test,manual customer creation submits profile data with the Web audit source,通过
+web,node:test,department results include only customers in the requested department,通过
+web,node:test,customer paging requests ten records and preserves validated totals,通过
+web,node:test,customer grouping keeps same-name customers separate and preserves individual records,通过
+web,node:test,activity grouping uses Shanghai occurrence dates and never merges same-name records,通过
+web,node:test,contact plan board distinguishes overdue from ended and treats due-now as pending,通过
+web,node:test,"empty manual rows are skipped, and each populated draft keeps its generated number",通过
+web,node:test,CSV fills missing numbers while retaining supplied numbers and file line references,通过
+web,node:test,CRM demo data passes preview validation and includes distinct business examples,通过
+web,node:test,"customer import parses UTF-8 CSV with BOM, quotes, whitespace and source labels",通过
+web,node:test,customer import identifies original file rows and scopes customer numbers by source,通过
+web,node:test,an invalid row does not reserve the ID and invalid headers and row counts are rejected,通过
+web,node:test,corrected or removed preview rows are revalidated without changing their original CSV line numbers,通过
+web,node:test,"source identity is unaffected by customer edits, spelling of the source label or ID casing",通过
+web,node:test,"required phone, optional email and binary membership validate at boundaries",通过
+web,node:test,profile template is one row per customer and rejects mall purchase headers,通过
+web,node:test,manual batch rows preserve API line numbers and ignore blank rows,通过
+web,node:test,same names and empty emails are valid while contacts conflict across sources,通过
+web,node:test,mall import retains all columns and groups only equal user and phone without assigning an employee,通过
+web,node:test,empty templates and conflicting duplicate orders fail instead of silently merging,通过
+web,node:test,XLSX reader preserves text identifiers and ignores formatted empty rows,通过
+web,node:test,legacy type columns never turn a company into a person during import,通过
+web,node:test,teacher CSV supports the four retained fields without requiring technical source identifiers,通过
+web,node:test,legacy duplicate grants become a single visible choice while retained fields remain assignable,通过
+web,node:test,"appending mall orders preserves history, skips identical numbers and rejects conflicts",通过
+web,node:test,keeps individual Excel rows and preserves textual order identifiers,通过
+web,node:test,rejects the formatted blank template and an unrelated spreadsheet,通过
+web,node:test,reads explicit per-order savings without treating the old member snapshot as an order discount,通过
+web,node:test,accepts the discount column next to the order amount,通过

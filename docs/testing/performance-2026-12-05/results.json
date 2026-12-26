@@ -1,0 +1,5893 @@
+{
+  "started_at": "2026-12-05T14:06:04.926311+00:00",
+  "commit": "2654d64de8940be9f2c08aa7d490705295685eae",
+  "jar_sha256": "164b513dc02991e1c4ddb6a352d7837e89a3162f2696fe407a58c360ed2c20aa",
+  "environment": {
+    "platform": "Windows-11-10.0.26100-SP0",
+    "processor": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+    "logical_cpus": 24,
+    "python": "3.14.3",
+    "java": "java version \"21.0.6\" 2025-01-21 LTS\nJava(TM) SE Runtime Environment (build 21.0.6+8-LTS-188)\nJava HotSpot(TM) 64-Bit Server VM (build 21.0.6+8-LTS-188, mixed mode, sharing)\n",
+    "heap": "-Xms256m -Xmx1024m",
+    "network": "loopback HTTP",
+    "database": "file H2, WRITE_DELAY=0",
+    "workers": [
+      1,
+      5,
+      10
+    ],
+    "samples_per_case": 30,
+    "warmup_per_endpoint": 5
+  },
+  "fixture": "one enterprise, one recipient, approved personal tasks in one month; short synthetic text; SQL expanded from an API-approved task",
+  "cases": [
+    {
+      "tasks": 100,
+      "endpoint": "calendar",
+      "concurrency": 1,
+      "mean_ms": 25.697,
+      "p95_ms": 44.647,
+      "max_ms": 48.071,
+      "errors": 0,
+      "requests_per_second": 35.54,
+      "samples": [
+        {
+          "ms": 24.648,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 44.647,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 38.622,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 21.182,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 35.49,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 31.063,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 17.814,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 48.071,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 28.535,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 28.453,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 16.666,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 15.342,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 30.715,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 39.144,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 16.805,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 17.245,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 19.622,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 29.874,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 15.83,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 30.92,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 19.162,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 26.702,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 16.58,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 25.573,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 21.004,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 26.515,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 31.053,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 13.573,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 20.962,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 19.112,
+          "status": 200,
+          "bytes": 123753
+        }
+      ]
+    },
+    {
+      "tasks": 100,
+      "endpoint": "calendar",
+      "concurrency": 5,
+      "mean_ms": 29.107,
+      "p95_ms": 37.685,
+      "max_ms": 44.994,
+      "errors": 0,
+      "requests_per_second": 156.65,
+      "samples": [
+        {
+          "ms": 31.473,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 37.685,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 36.376,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 34.089,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 30.279,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 30.349,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 21.186,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 44.994,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 36.242,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 18.607,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 29.226,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 24.056,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 28.62,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 34.947,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 29.032,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 32.454,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 24.7,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 21.488,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 32.83,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 28.168,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 32.682,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 26.237,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 27.203,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 23.329,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 34.379,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 30.64,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 24.517,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 31.217,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 18.348,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 17.868,
+          "status": 200,
+          "bytes": 123753
+        }
+      ]
+    },
+    {
+      "tasks": 100,
+      "endpoint": "calendar",
+      "concurrency": 10,
+      "mean_ms": 38.636,
+      "p95_ms": 51.568,
+      "max_ms": 52.379,
+      "errors": 0,
+      "requests_per_second": 213.91,
+      "samples": [
+        {
+          "ms": 33.367,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 51.568,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 48.465,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 37.273,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 42.98,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 42.778,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 35.908,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 38.542,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 48.105,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 35.758,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 23.053,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 52.379,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 44.646,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 37.162,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 39.793,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 41.115,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 48.653,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 39.332,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 40.639,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 42.023,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 37.958,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 19.295,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 39.474,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 32.738,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 35.831,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 28.785,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 35.839,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 35.707,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 39.967,
+          "status": 200,
+          "bytes": 123753
+        },
+        {
+          "ms": 29.953,
+          "status": 200,
+          "bytes": 123753
+        }
+      ]
+    },
+    {
+      "tasks": 100,
+      "endpoint": "tasks",
+      "concurrency": 1,
+      "mean_ms": 16.653,
+      "p95_ms": 37.688,
+      "max_ms": 38.075,
+      "errors": 0,
+      "requests_per_second": 56.76,
+      "samples": [
+        {
+          "ms": 14.79,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 37.688,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 16.888,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 38.075,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 10.387,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 24.222,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 19.664,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 12.917,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 11.38,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 10.641,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 14.271,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 19.521,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 11.197,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 22.676,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 10.826,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 22.472,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 8.785,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 13.073,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 25.259,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 15.18,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 8.762,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 18.856,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 11.416,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 9.475,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 9.121,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 20.024,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 22.357,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 12.512,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 16.321,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 10.839,
+          "status": 200,
+          "bytes": 123589
+        }
+      ]
+    },
+    {
+      "tasks": 100,
+      "endpoint": "tasks",
+      "concurrency": 5,
+      "mean_ms": 18.677,
+      "p95_ms": 30.212,
+      "max_ms": 30.248,
+      "errors": 0,
+      "requests_per_second": 234.62,
+      "samples": [
+        {
+          "ms": 15.001,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 30.212,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 14.722,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 12.209,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 30.248,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 12.858,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 13.816,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 11.834,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 19.023,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 22.081,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 18.288,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 18.943,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 16.047,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 25.533,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 26.655,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 15.283,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 20.85,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 20.014,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 22.902,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 25.196,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 22.719,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 19.505,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 14.473,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 11.431,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 23.841,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 18.372,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 19.528,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 16.173,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 11.905,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 10.658,
+          "status": 200,
+          "bytes": 123589
+        }
+      ]
+    },
+    {
+      "tasks": 100,
+      "endpoint": "tasks",
+      "concurrency": 10,
+      "mean_ms": 23.876,
+      "p95_ms": 32.23,
+      "max_ms": 37.214,
+      "errors": 0,
+      "requests_per_second": 338.04,
+      "samples": [
+        {
+          "ms": 22.717,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 23.794,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 24.194,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 24.539,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 29.97,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 18.512,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 14.932,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 13.195,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 37.214,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 22.551,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 27.665,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 29.856,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 20.265,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 24.809,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 32.23,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 28.62,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 25.292,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 15.67,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 17.545,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 23.905,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 31.481,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 28.708,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 16.298,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 21.736,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 22.243,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 24.438,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 26.803,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 24.024,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 28.29,
+          "status": 200,
+          "bytes": 123589
+        },
+        {
+          "ms": 14.777,
+          "status": 200,
+          "bytes": 123589
+        }
+      ]
+    },
+    {
+      "tasks": 100,
+      "endpoint": "statistics",
+      "concurrency": 1,
+      "mean_ms": 9.412,
+      "p95_ms": 21.376,
+      "max_ms": 33.801,
+      "errors": 0,
+      "requests_per_second": 104.98,
+      "samples": [
+        {
+          "ms": 2.725,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 33.801,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 3.046,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 2.945,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 18.535,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 2.054,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 8.526,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 2.538,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 3.651,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 20.343,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 2.336,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 13.509,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 10.354,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 1.928,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 1.664,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 8.366,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 2.161,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 9.514,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 2.474,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 18.629,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 16.512,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 20.134,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 14.811,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 2.305,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 1.821,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 18.925,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 21.376,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 2.409,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 2.036,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 12.923,
+          "status": 200,
+          "bytes": 140
+        }
+      ]
+    },
+    {
+      "tasks": 100,
+      "endpoint": "statistics",
+      "concurrency": 5,
+      "mean_ms": 7.391,
+      "p95_ms": 19.063,
+      "max_ms": 19.556,
+      "errors": 0,
+      "requests_per_second": 603.62,
+      "samples": [
+        {
+          "ms": 11.099,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 10.794,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 10.844,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 3.16,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 19.556,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 4.814,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 17.942,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 19.063,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 16.835,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 16.208,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 3.603,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 2.736,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 2.978,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 2.312,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 6.893,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 3.313,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 16.004,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 6.532,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 5.607,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 9.951,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 2.775,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 2.51,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 2.021,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 3.262,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 2.999,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 2.487,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 4.579,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 4.105,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 3.892,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 2.868,
+          "status": 200,
+          "bytes": 140
+        }
+      ]
+    },
+    {
+      "tasks": 100,
+      "endpoint": "statistics",
+      "concurrency": 10,
+      "mean_ms": 6.05,
+      "p95_ms": 9.631,
+      "max_ms": 15.594,
+      "errors": 0,
+      "requests_per_second": 1186.07,
+      "samples": [
+        {
+          "ms": 4.743,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 4.442,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 3.447,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 4.57,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 5.465,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 4.359,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 8.626,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 7.007,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 4.695,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 5.271,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 15.594,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 5.576,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 4.491,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 5.761,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 9.631,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 5.247,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 5.71,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 4.598,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 7.524,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 5.564,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 4.941,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 5.445,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 5.337,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 5.706,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 4.441,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 6.059,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 7.779,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 7.734,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 4.682,
+          "status": 200,
+          "bytes": 140
+        },
+        {
+          "ms": 7.06,
+          "status": 200,
+          "bytes": 140
+        }
+      ]
+    },
+    {
+      "tasks": 100,
+      "endpoint": "dashboard",
+      "concurrency": 1,
+      "mean_ms": 11.659,
+      "p95_ms": 20.142,
+      "max_ms": 21.692,
+      "errors": 0,
+      "requests_per_second": 84.86,
+      "samples": [
+        {
+          "ms": 18.204,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 4.985,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 14.919,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 20.004,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 3.83,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 20.142,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 4.129,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 11.308,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 4.633,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 3.811,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 15.302,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 19.449,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 18.411,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 4.55,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 18.345,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 11.564,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 17.364,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 12.462,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 3.961,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 4.4,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 15.678,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 11.328,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 4.044,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 4.498,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 3.242,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 15.932,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 11.035,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 15.373,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 15.184,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 21.692,
+          "status": 200,
+          "bytes": 562
+        }
+      ]
+    },
+    {
+      "tasks": 100,
+      "endpoint": "dashboard",
+      "concurrency": 5,
+      "mean_ms": 8.345,
+      "p95_ms": 17.821,
+      "max_ms": 19.572,
+      "errors": 0,
+      "requests_per_second": 461.53,
+      "samples": [
+        {
+          "ms": 6.531,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 17.821,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 15.612,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 4.83,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 4.18,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 5.65,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 5.527,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 5.097,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 14.636,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 4.409,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 4.979,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 16.836,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 4.383,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 3.632,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 4.134,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 7.038,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 7.13,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 10.529,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 15.657,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 9.603,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 14.231,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 6.554,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 3.673,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 13.839,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 5.512,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 4.532,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 5.19,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 5.111,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 3.922,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 19.572,
+          "status": 200,
+          "bytes": 562
+        }
+      ]
+    },
+    {
+      "tasks": 100,
+      "endpoint": "dashboard",
+      "concurrency": 10,
+      "mean_ms": 9.157,
+      "p95_ms": 14.346,
+      "max_ms": 15.285,
+      "errors": 0,
+      "requests_per_second": 824.12,
+      "samples": [
+        {
+          "ms": 7.422,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 7.546,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 5.774,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 7.336,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 7.524,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 7.277,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 7.166,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 7.427,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 7.513,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 7.505,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 8.237,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 7.267,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 6.028,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 13.64,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 15.285,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 8.448,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 5.68,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 11.847,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 13.204,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 9.32,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 9.96,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 10.174,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 8.316,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 8.059,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 14.346,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 10.514,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 11.687,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 10.376,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 10.055,
+          "status": 200,
+          "bytes": 562
+        },
+        {
+          "ms": 9.77,
+          "status": 200,
+          "bytes": 562
+        }
+      ]
+    },
+    {
+      "tasks": 1000,
+      "endpoint": "calendar",
+      "concurrency": 1,
+      "mean_ms": 27.955,
+      "p95_ms": 40.563,
+      "max_ms": 44.344,
+      "errors": 0,
+      "requests_per_second": 34.52,
+      "samples": [
+        {
+          "ms": 38.705,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 29.081,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 24.463,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 26.722,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 27.909,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 34.765,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 37.97,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 31.315,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 23.313,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 37.701,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 20.751,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 27.153,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 40.563,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 33.689,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 21.146,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 21.456,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 29.554,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 21.618,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 37.751,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 28.713,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 19.576,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 18.912,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 20.284,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 44.344,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 39.956,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 21.545,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 16.24,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 18.888,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 16.155,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 28.403,
+          "status": 200,
+          "bytes": 123887
+        }
+      ]
+    },
+    {
+      "tasks": 1000,
+      "endpoint": "calendar",
+      "concurrency": 5,
+      "mean_ms": 33.401,
+      "p95_ms": 46.43,
+      "max_ms": 50.293,
+      "errors": 0,
+      "requests_per_second": 136.08,
+      "samples": [
+        {
+          "ms": 35.567,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 33.836,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 37.371,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 36.136,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 46.43,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 31.706,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 28.445,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 17.279,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 26.47,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 41.662,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 19.702,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 33.986,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 35.227,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 26.702,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 31.924,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 50.293,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 24.971,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 45.657,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 42.688,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 23.232,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 22.242,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 39.495,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 36.064,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 33.517,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 30.183,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 32.192,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 28.128,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 38.272,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 38.174,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 34.472,
+          "status": 200,
+          "bytes": 123887
+        }
+      ]
+    },
+    {
+      "tasks": 1000,
+      "endpoint": "calendar",
+      "concurrency": 10,
+      "mean_ms": 43.386,
+      "p95_ms": 55.15,
+      "max_ms": 72.399,
+      "errors": 0,
+      "requests_per_second": 201.03,
+      "samples": [
+        {
+          "ms": 35.432,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 49.19,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 41.583,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 72.399,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 41.542,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 33.764,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 37.423,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 34.825,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 46.163,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 42.679,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 32.22,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 51.66,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 50.175,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 52.422,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 44.015,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 48.343,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 46.171,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 30.229,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 45.47,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 55.15,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 44.527,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 52.678,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 33.991,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 48.035,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 46.346,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 41.898,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 34.569,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 36.505,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 45.85,
+          "status": 200,
+          "bytes": 123887
+        },
+        {
+          "ms": 26.335,
+          "status": 200,
+          "bytes": 123887
+        }
+      ]
+    },
+    {
+      "tasks": 1000,
+      "endpoint": "tasks",
+      "concurrency": 1,
+      "mean_ms": 22.276,
+      "p95_ms": 36.874,
+      "max_ms": 45.089,
+      "errors": 0,
+      "requests_per_second": 43.18,
+      "samples": [
+        {
+          "ms": 13.689,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 30.682,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 13.57,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 33.048,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 14.351,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 35.571,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 36.842,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 23.198,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 14.263,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 32.769,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 28.508,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 28.176,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 13.455,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 11.758,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 31.617,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 8.958,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 26.994,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 9.642,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 13.249,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 26.953,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 22.846,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 13.798,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 45.089,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 16.455,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 10.813,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 12.511,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 24.709,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 11.095,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 36.874,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 26.798,
+          "status": 200,
+          "bytes": 123722
+        }
+      ]
+    },
+    {
+      "tasks": 1000,
+      "endpoint": "tasks",
+      "concurrency": 5,
+      "mean_ms": 17.566,
+      "p95_ms": 31.288,
+      "max_ms": 40.151,
+      "errors": 0,
+      "requests_per_second": 252.83,
+      "samples": [
+        {
+          "ms": 16.938,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 18.867,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 17.735,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 19.453,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 26.858,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 26.07,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 13.898,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 14.219,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 13.17,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 11.631,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 12.652,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 12.737,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 40.151,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 11.98,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 10.815,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 12.803,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 12.186,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 15.865,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 10.679,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 14.118,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 11.601,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 15.717,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 31.288,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 16.65,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 16.501,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 23.091,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 19.419,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 25.006,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 22.244,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 12.624,
+          "status": 200,
+          "bytes": 123722
+        }
+      ]
+    },
+    {
+      "tasks": 1000,
+      "endpoint": "tasks",
+      "concurrency": 10,
+      "mean_ms": 24.521,
+      "p95_ms": 35.36,
+      "max_ms": 38.646,
+      "errors": 0,
+      "requests_per_second": 345.95,
+      "samples": [
+        {
+          "ms": 15.604,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 18.763,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 15.754,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 24.635,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 38.646,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 14.848,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 18.948,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 16.44,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 19.418,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 20.178,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 14.433,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 24.605,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 31.88,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 25.76,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 29.984,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 33.097,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 22.717,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 18.46,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 21.528,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 20.509,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 34.368,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 26.792,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 33.706,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 35.058,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 35.36,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 25.114,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 26.357,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 28.643,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 18.441,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 25.598,
+          "status": 200,
+          "bytes": 123722
+        }
+      ]
+    },
+    {
+      "tasks": 1000,
+      "endpoint": "statistics",
+      "concurrency": 1,
+      "mean_ms": 8.452,
+      "p95_ms": 23.492,
+      "max_ms": 25.849,
+      "errors": 0,
+      "requests_per_second": 116.79,
+      "samples": [
+        {
+          "ms": 17.85,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 4.941,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 4.987,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 14.51,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 13.629,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 2.28,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 13.257,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 2.058,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 9.908,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 9.16,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 23.492,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 14.462,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 2.039,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 12.398,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 2.683,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 1.953,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 1.807,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 9.923,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 16.715,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 2.849,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 2.196,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 5.18,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 2.455,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 1.798,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 25.849,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 3.406,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 13.217,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 14.55,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 2.18,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 1.823,
+          "status": 200,
+          "bytes": 142
+        }
+      ]
+    },
+    {
+      "tasks": 1000,
+      "endpoint": "statistics",
+      "concurrency": 5,
+      "mean_ms": 4.618,
+      "p95_ms": 14.523,
+      "max_ms": 20.977,
+      "errors": 0,
+      "requests_per_second": 806.71,
+      "samples": [
+        {
+          "ms": 3.209,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 2.981,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 8.492,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 2.865,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 2.736,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 1.969,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 1.995,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 2.332,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 1.816,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 14.523,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 6.403,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 2.256,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 2.013,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 5.354,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 4.45,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 4.114,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 5.798,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 1.925,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 2.282,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 2.024,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 20.977,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 8.751,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 2.062,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 2.179,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 2.211,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 2.33,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 2.573,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 1.893,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 14.149,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 1.876,
+          "status": 200,
+          "bytes": 142
+        }
+      ]
+    },
+    {
+      "tasks": 1000,
+      "endpoint": "statistics",
+      "concurrency": 10,
+      "mean_ms": 5.91,
+      "p95_ms": 14.463,
+      "max_ms": 15.502,
+      "errors": 0,
+      "requests_per_second": 1006.24,
+      "samples": [
+        {
+          "ms": 15.502,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 2.781,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 2.904,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 3.06,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 3.219,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 3.314,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 5.132,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 4.255,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 4.785,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 5.925,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 3.94,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 5.71,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 5.185,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 5.681,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 5.389,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 3.233,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 8.904,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 3.517,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 4.685,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 5.659,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 5.777,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 7.657,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 8.459,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 5.232,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 5.936,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 5.434,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 14.463,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 4.962,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 4.566,
+          "status": 200,
+          "bytes": 142
+        },
+        {
+          "ms": 12.024,
+          "status": 200,
+          "bytes": 142
+        }
+      ]
+    },
+    {
+      "tasks": 1000,
+      "endpoint": "dashboard",
+      "concurrency": 1,
+      "mean_ms": 12.465,
+      "p95_ms": 26.942,
+      "max_ms": 27.939,
+      "errors": 0,
+      "requests_per_second": 79.36,
+      "samples": [
+        {
+          "ms": 9.195,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 18.284,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 6.076,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 8.179,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 6.263,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 6.501,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 7.031,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 6.343,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 26.942,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 5.812,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 10.971,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 18.624,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 5.627,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 6.331,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 19.383,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 14.622,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 26.412,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 15.894,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 20.894,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 6.158,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 16.713,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 16.777,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 6.815,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 6.798,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 7.047,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 6.573,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 27.939,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 16.395,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 17.864,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 5.485,
+          "status": 200,
+          "bytes": 564
+        }
+      ]
+    },
+    {
+      "tasks": 1000,
+      "endpoint": "dashboard",
+      "concurrency": 5,
+      "mean_ms": 10.749,
+      "p95_ms": 27.978,
+      "max_ms": 31.4,
+      "errors": 0,
+      "requests_per_second": 412.15,
+      "samples": [
+        {
+          "ms": 6.95,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 12.033,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 7.113,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 6.509,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 31.4,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 8.281,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 6.764,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 7.413,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 20.385,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 7.339,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 27.978,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 5.294,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 12.645,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 11.413,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 10.505,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 9.246,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 11.331,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 9.453,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 8.313,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 9.617,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 7.696,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 13.32,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 6.776,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 7.067,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 7.449,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 6.273,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 18.915,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 5.997,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 13.515,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 5.477,
+          "status": 200,
+          "bytes": 564
+        }
+      ]
+    },
+    {
+      "tasks": 1000,
+      "endpoint": "dashboard",
+      "concurrency": 10,
+      "mean_ms": 10.69,
+      "p95_ms": 26.829,
+      "max_ms": 31.065,
+      "errors": 0,
+      "requests_per_second": 654.91,
+      "samples": [
+        {
+          "ms": 12.814,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 9.687,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 8.065,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 7.988,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 8.506,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 8.59,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 10.195,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 8.295,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 9.352,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 8.854,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 8.521,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 7.926,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 9.405,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 14.714,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 9.693,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 13.643,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 8.455,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 31.065,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 11.564,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 6.781,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 26.829,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 6.035,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 7.112,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 8.563,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 8.083,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 11.408,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 6.438,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 7.451,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 18.347,
+          "status": 200,
+          "bytes": 564
+        },
+        {
+          "ms": 6.313,
+          "status": 200,
+          "bytes": 564
+        }
+      ]
+    },
+    {
+      "tasks": 10000,
+      "endpoint": "calendar",
+      "concurrency": 1,
+      "mean_ms": 116.681,
+      "p95_ms": 199.049,
+      "max_ms": 223.271,
+      "errors": 0,
+      "requests_per_second": 8.49,
+      "samples": [
+        {
+          "ms": 199.049,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 147.433,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 223.271,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 150.01,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 143.91,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 110.982,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 114.479,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 126.288,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 104.488,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 106.042,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 100.492,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 97.076,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 95.161,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 82.538,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 96.397,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 102.696,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 135.698,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 90.877,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 100.349,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 108.461,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 138.038,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 111.348,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 118.956,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 132.65,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 110.124,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 87.606,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 87.008,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 94.752,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 97.327,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 86.927,
+          "status": 200,
+          "bytes": 123888
+        }
+      ]
+    },
+    {
+      "tasks": 10000,
+      "endpoint": "calendar",
+      "concurrency": 5,
+      "mean_ms": 118.334,
+      "p95_ms": 141.287,
+      "max_ms": 142.166,
+      "errors": 0,
+      "requests_per_second": 40.21,
+      "samples": [
+        {
+          "ms": 128.391,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 124.355,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 134.264,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 142.166,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 120.608,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 126.189,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 14.246,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 127.9,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 126.588,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 114.346,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 109.899,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 137.647,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 116.619,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 130.585,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 130.622,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 110.606,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 125.682,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 129.445,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 121.414,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 107.773,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 109.979,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 110.66,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 111.014,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 110.873,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 120.655,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 141.287,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 107.083,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 130.858,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 114.779,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 113.484,
+          "status": 200,
+          "bytes": 123888
+        }
+      ]
+    },
+    {
+      "tasks": 10000,
+      "endpoint": "calendar",
+      "concurrency": 10,
+      "mean_ms": 188.888,
+      "p95_ms": 203.19,
+      "max_ms": 209.569,
+      "errors": 0,
+      "requests_per_second": 51.51,
+      "samples": [
+        {
+          "ms": 191.186,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 187.715,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 194.272,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 196.67,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 190.153,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 187.337,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 193.113,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 197.515,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 189.03,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 203.19,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 183.198,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 186.836,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 188.036,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 182.016,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 181.844,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 174.853,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 176.727,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 169.852,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 182.322,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 187.153,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 209.569,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 199.643,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 199.699,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 195.395,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 200.611,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 191.953,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 186.148,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 185.831,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 174.258,
+          "status": 200,
+          "bytes": 123888
+        },
+        {
+          "ms": 180.513,
+          "status": 200,
+          "bytes": 123888
+        }
+      ]
+    },
+    {
+      "tasks": 10000,
+      "endpoint": "tasks",
+      "concurrency": 1,
+      "mean_ms": 24.739,
+      "p95_ms": 57.682,
+      "max_ms": 63.59,
+      "errors": 0,
+      "requests_per_second": 38.98,
+      "samples": [
+        {
+          "ms": 47.499,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 57.333,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 57.682,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 63.59,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 48.187,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 10.211,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 24.3,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 13.297,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 8.072,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 8.325,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 7.96,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 21.138,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 8.975,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 24.96,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 27.505,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 23.623,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 11.372,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 29.98,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 20.472,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 29.512,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 28.997,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 10.095,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 16.278,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 21.112,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 34.042,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 20.271,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 13.852,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 33.098,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 10.178,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 10.255,
+          "status": 200,
+          "bytes": 123722
+        }
+      ]
+    },
+    {
+      "tasks": 10000,
+      "endpoint": "tasks",
+      "concurrency": 5,
+      "mean_ms": 19.22,
+      "p95_ms": 35.32,
+      "max_ms": 48.861,
+      "errors": 0,
+      "requests_per_second": 231.14,
+      "samples": [
+        {
+          "ms": 11.228,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 17.559,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 16.085,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 31.467,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 32.552,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 14.776,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 11.081,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 11.419,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 14.681,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 16.847,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 15.148,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 17.035,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 48.861,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 34.427,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 35.32,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 27.935,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 29.652,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 17.529,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 13.966,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 10.106,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 26.559,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 12.725,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 11.89,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 12.016,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 14.605,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 13.897,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 13.116,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 15.666,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 15.624,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 12.84,
+          "status": 200,
+          "bytes": 123722
+        }
+      ]
+    },
+    {
+      "tasks": 10000,
+      "endpoint": "tasks",
+      "concurrency": 10,
+      "mean_ms": 23.523,
+      "p95_ms": 33.063,
+      "max_ms": 33.44,
+      "errors": 0,
+      "requests_per_second": 336.27,
+      "samples": [
+        {
+          "ms": 24.598,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 10.522,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 21.525,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 31.224,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 18.051,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 28.308,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 26.141,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 22.81,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 29.816,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 22.838,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 33.44,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 21.172,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 23.868,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 24.698,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 24.696,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 22.037,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 27.9,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 21.42,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 14.876,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 19.646,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 22.72,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 26.7,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 30.008,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 22.027,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 24.026,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 21.861,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 33.063,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 15.331,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 23.668,
+          "status": 200,
+          "bytes": 123722
+        },
+        {
+          "ms": 16.686,
+          "status": 200,
+          "bytes": 123722
+        }
+      ]
+    },
+    {
+      "tasks": 10000,
+      "endpoint": "statistics",
+      "concurrency": 1,
+      "mean_ms": 17.7,
+      "p95_ms": 49.221,
+      "max_ms": 63.031,
+      "errors": 0,
+      "requests_per_second": 56.1,
+      "samples": [
+        {
+          "ms": 63.031,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 27.903,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 29.747,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 37.585,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 49.221,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 20.905,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 4.218,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 10.458,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 14.039,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 16.011,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 14.958,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 14.939,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 1.822,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 1.827,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 1.954,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 16.407,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 24.128,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 12.739,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 16.574,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 2.207,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 12.881,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 16.055,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 16.276,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 15.33,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 15.969,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 13.708,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 16.053,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 15.852,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 15.671,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 12.538,
+          "status": 200,
+          "bytes": 144
+        }
+      ]
+    },
+    {
+      "tasks": 10000,
+      "endpoint": "statistics",
+      "concurrency": 5,
+      "mean_ms": 9.857,
+      "p95_ms": 29.342,
+      "max_ms": 29.504,
+      "errors": 0,
+      "requests_per_second": 432.84,
+      "samples": [
+        {
+          "ms": 3.008,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 12.75,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 6.0,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 2.915,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 2.673,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 10.57,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 2.843,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 29.504,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 1.683,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 29.342,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 25.569,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 21.265,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 21.221,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 6.691,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 9.081,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 5.673,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 8.357,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 3.155,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 3.917,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 4.746,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 4.578,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 3.978,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 8.172,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 3.094,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 2.597,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 3.23,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 4.303,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 18.473,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 19.294,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 17.017,
+          "status": 200,
+          "bytes": 144
+        }
+      ]
+    },
+    {
+      "tasks": 10000,
+      "endpoint": "statistics",
+      "concurrency": 10,
+      "mean_ms": 5.201,
+      "p95_ms": 9.415,
+      "max_ms": 11.378,
+      "errors": 0,
+      "requests_per_second": 1371.92,
+      "samples": [
+        {
+          "ms": 3.667,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 3.496,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 11.378,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 3.418,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 4.999,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 4.667,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 3.824,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 5.027,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 3.707,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 8.129,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 3.186,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 5.578,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 4.079,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 4.356,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 6.331,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 9.415,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 3.657,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 5.891,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 5.233,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 7.092,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 6.733,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 4.913,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 6.145,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 5.759,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 5.805,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 4.194,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 4.001,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 4.4,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 3.784,
+          "status": 200,
+          "bytes": 144
+        },
+        {
+          "ms": 3.166,
+          "status": 200,
+          "bytes": 144
+        }
+      ]
+    },
+    {
+      "tasks": 10000,
+      "endpoint": "dashboard",
+      "concurrency": 1,
+      "mean_ms": 44.734,
+      "p95_ms": 58.072,
+      "max_ms": 61.678,
+      "errors": 0,
+      "requests_per_second": 22.29,
+      "samples": [
+        {
+          "ms": 54.748,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 44.658,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 46.427,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 41.664,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 50.202,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 34.665,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 45.502,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 47.13,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 54.994,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 46.085,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 44.046,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 45.328,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 39.398,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 32.243,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 34.973,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 53.269,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 61.678,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 35.375,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 52.757,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 29.287,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 29.746,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 48.023,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 58.072,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 53.607,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 45.306,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 38.211,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 32.945,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 47.999,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 44.014,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 49.674,
+          "status": 200,
+          "bytes": 566
+        }
+      ]
+    },
+    {
+      "tasks": 10000,
+      "endpoint": "dashboard",
+      "concurrency": 5,
+      "mean_ms": 66.075,
+      "p95_ms": 89.564,
+      "max_ms": 129.371,
+      "errors": 0,
+      "requests_per_second": 70.7,
+      "samples": [
+        {
+          "ms": 61.54,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 55.349,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 59.227,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 58.112,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 53.684,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 64.824,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 58.923,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 45.153,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 57.154,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 56.662,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 77.832,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 62.872,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 60.572,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 68.934,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 80.991,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 53.473,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 47.995,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 46.969,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 49.985,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 86.903,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 80.352,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 129.371,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 46.024,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 89.564,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 83.225,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 75.106,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 85.755,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 75.38,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 48.18,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 62.138,
+          "status": 200,
+          "bytes": 566
+        }
+      ]
+    },
+    {
+      "tasks": 10000,
+      "endpoint": "dashboard",
+      "concurrency": 10,
+      "mean_ms": 100.866,
+      "p95_ms": 119.424,
+      "max_ms": 121.144,
+      "errors": 0,
+      "requests_per_second": 89.26,
+      "samples": [
+        {
+          "ms": 121.144,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 117.211,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 114.906,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 113.22,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 118.255,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 112.715,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 115.604,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 111.069,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 116.736,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 114.084,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 80.197,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 93.28,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 91.371,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 78.403,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 90.491,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 86.05,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 89.021,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 89.583,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 86.422,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 102.555,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 116.747,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 119.424,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 82.047,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 82.411,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 81.393,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 112.455,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 70.478,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 106.926,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 100.739,
+          "status": 200,
+          "bytes": 566
+        },
+        {
+          "ms": 111.032,
+          "status": 200,
+          "bytes": 566
+        }
+      ]
+    }
+  ],
+  "completeness": [
+    {
+      "tasks": 100,
+      "first_page": 100,
+      "total_count": 100,
+      "has_next_cursor": false,
+      "unique_loaded": 100,
+      "pages": 1,
+      "bytes": 123753,
+      "traversal_ms": 14.996,
+      "complete": true
+    },
+    {
+      "tasks": 1000,
+      "first_page": 100,
+      "total_count": 1000,
+      "has_next_cursor": true,
+      "unique_loaded": 1000,
+      "pages": 10,
+      "bytes": 1238737,
+      "traversal_ms": 279.257,
+      "complete": true
+    },
+    {
+      "tasks": 10000,
+      "first_page": 100,
+      "total_count": 10000,
+      "has_next_cursor": true,
+      "unique_loaded": 10000,
+      "pages": 100,
+      "bytes": 12388667,
+      "traversal_ms": 9379.681,
+      "complete": true
+    }
+  ],
+  "finished_at": "2026-12-05T14:07:15.402601+00:00"
+}

@@ -1,0 +1,135 @@
+.crm-panel { display: grid; gap: 1rem; padding: 1rem; }
+.crm-toolbar, .crm-actions { display: flex; flex-wrap: wrap; gap: .75rem; align-items: end; }
+.crm-actions { justify-content: flex-end; align-items: center; margin-top: 1rem; }
+.crm-new { margin-inline-start: auto; }
+.crm-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .875rem; border: 0; margin: 0; padding: 0; }
+.crm-fields label, .crm-toolbar label { display: grid; gap: .35rem; }
+.crm-fields input:not([type="checkbox"]), .crm-fields select, .crm-fields textarea, .crm-toolbar input, .crm-toolbar select {
+  width: 100%; min-width: 0; min-height: 2.5rem; padding: .5rem .625rem; border: 1px solid var(--line, #b5bdc7);
+  border-radius: .5rem; background: transparent; color: inherit; font: inherit;
+}
+.crm-fields textarea { min-height: 5rem; resize: vertical; }
+.crm-wide, .crm-picker { grid-column: 1 / -1; }
+.crm-picker, .crm-participant { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .75rem; }
+.crm-participant { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; align-items: end; margin-block: .6rem; }
+.crm-dialog { width: min(48rem, calc(100% - 2rem)); max-height: calc(100dvh - 2rem); }
+.crm-detail { margin: .75rem 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+.crm-detail dd { margin: .25rem 0 0; font-weight: 500; white-space: pre-wrap; overflow-wrap: anywhere; }
+.crm-detail dt { font-size: .875rem; opacity: .8; }
+.crm-table { overflow-x: auto; }
+.crm-table table { width: 100%; border-collapse: collapse; text-align: start; }
+.crm-table th, .crm-table td { text-align: start; padding: .65rem; border-bottom: 1px solid var(--line, #b5bdc7); }
+.crm-empty { margin: .5rem 0; }
+@media (max-width: 560px) {
+  .crm-fields, .crm-picker, .crm-participant, .crm-detail { grid-template-columns: minmax(0, 1fr); }
+  .crm-new { margin-inline-start: 0; }
+}
+.crm-subsection { border-top: 1px solid var(--line, #b5bdc7); padding-top: .875rem; }
+.crm-warning { color: var(--danger, #ad4227); }
+.contract-file-picker { display: grid; gap: .4rem; min-width: 0; }
+.contract-file-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; min-width: 0; }
+.contract-file-actions > span { overflow-wrap: anywhere; }
+.contract-preview { display: grid; gap: 1rem; margin-block: .75rem; padding: .65rem; border: 1px solid var(--border); border-radius: .75rem; background: var(--surface-soft); }
+.contract-preview-count, .contract-preview-page-label { margin: 0; text-align: center; }
+.contract-preview-page { width: min(100%, 53rem); margin-inline: auto; }
+.contract-preview-sheet { position: relative; background: #fff; }
+.contract-preview-sheet canvas { display: block; width: 100%; height: 100%; }
+.contract-preview-sheet .error-message { position: absolute; inset-inline: 0; margin: .5rem; }
+.contract-word-preview iframe { width: 100%; height: 65dvh; min-height: 320px; border: 0; background: #fff; }
+.contract-list-results .personnel-table { table-layout: fixed; min-width: 900px; }
+.contract-list-results .personnel-table th:nth-child(n) { width: auto; }
+.contract-list-results .personnel-table th:first-child { width: 18%; }
+.contract-list-results .personnel-table th:last-child { width: 5.5rem; }
+.contract-list-results .personnel-table :is(th, td) { padding-inline: 14px; vertical-align: middle; }
+.contract-list-results .personnel-table-scroll { max-width: 100%; }
+
+dialog.crm-dialog.crm-dialog-wide {
+  width: min(1200px, calc(100vw - 32px));
+  max-width: calc(100vw - 32px);
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  overflow: hidden;
+}
+.crm-dialog-wide[open] { display: flex; flex-direction: column; }
+.crm-dialog-wide > .dialog-head { flex-shrink: 0; gap: .6rem; padding: 16px 24px; background: var(--surface); }
+.crm-dialog-wide > .dialog-head h2 { margin: 0; }
+.crm-dialog-header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; }
+.crm-dialog-wide > .dialog-body { min-height: 0; overflow: auto; padding: 18px 24px 24px; }
+/* One scroll owner per contract dialog; metadata and actions share column gutters. */
+.contract-detail-layout { display: grid; gap: 20px; align-items: start; }
+.contract-detail-layout > * { min-width: 0; }
+.contract-detail-metadata .crm-detail { margin: 0; gap: 14px 20px; }
+.contract-detail-metadata .crm-detail > div:first-child,
+.contract-detail-metadata .crm-detail > div:nth-last-child(-n+3) { grid-column: 1 / -1; }
+.contract-detail-metadata .crm-detail dd, .contract-extraction .crm-detail dd { white-space: pre-wrap; overflow-wrap: anywhere; }
+.contract-detail-attachment h3 { margin: 0 0 12px; font-size: 1rem; }
+.contract-attachment-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 17rem); gap: 12px 16px; align-items: center; padding-block: 14px; border-top: 1px solid var(--border); }
+.contract-attachment-summary { display: grid; justify-items: start; gap: 4px; min-width: 0; }
+.contract-attachment-summary > strong { font-size: .875rem; color: var(--text); }
+.contract-attachment-summary > span { font-size: .875rem; color: var(--muted); overflow-wrap: anywhere; }
+.contract-attachment-buttons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.contract-attachment-buttons > .button { width: 100%; padding-inline: 8px; justify-content: center; }
+.contract-attachment-buttons > .button:only-of-type { grid-column: 2; }
+@media (max-width: 1040px) {
+  .contract-attachment-row { grid-template-columns: minmax(0, 1fr); }
+  .contract-attachment-buttons { width: min(100%, 17rem); justify-self: end; }
+}
+.contract-link-state { display: block; font-size: .8rem; }
+.contract-extraction { display: grid; gap: .6rem; justify-items: start; min-width: 0; }
+.contract-extraction > details, .contract-extraction > .crm-detail { width: 100%; }
+.contract-extraction summary { cursor: pointer; }
+.contract-extraction details > label { margin-block: .5rem; }
+.contract-extraction > p { margin: 0; }
+.personnel-contract-import { margin-bottom: 1.5rem; padding-bottom: 1.25rem; border-bottom: 1px solid var(--line); }
+.personnel-contract-import > h3 { margin-top: 0; }
+.bulk-contracts { margin-block: 1rem; }
+.bulk-contract-row { display: flex; gap: .75rem; align-items: center; flex-wrap: wrap; padding-block: .65rem; border-bottom: 1px solid var(--line); }
+.bulk-contract-row > span:nth-child(2) { flex: 1; overflow-wrap: anywhere; }
+.contract-detail-metadata .crm-fields { grid-template-columns: minmax(0, 1fr); }
+.contract-department-groups { display: grid; gap: .65rem; }
+.contract-directory { min-width: 0; }
+.contract-directory-filters { flex-wrap: wrap; }
+.contract-directory-filters .search-box { flex: 1 1 260px; max-width: 360px; }
+.contract-directory .contract-list-results > .crm-actions { margin: 0; padding: 16px 24px; border-top: 1px solid var(--border); font-size: calc(13px * var(--font-scale)); }
+.contract-directory .contract-department-groups { margin: 0 24px 24px; }
+.contract-directory .contract-department-groups { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; gap: 0; background: var(--surface); }
+.contract-directory .crm-department-group { border: 0; border-radius: 0; background: transparent; }
+.contract-directory .crm-department-group + .crm-department-group { border-top: 1px solid var(--border); }
+.contract-directory .crm-department-group > summary { padding: 12px 16px; font-size: calc(14px * var(--font-scale)); line-height: 1.5; font-weight: 500; background: transparent; }
+.contract-directory .crm-department-group[open] > summary { background: var(--surface-soft); border-bottom: 1px solid var(--border); }
+.contract-directory .crm-org-children { margin: 0 16px 0 24px; gap: 0; border-inline-start: 1px solid var(--border); }
+.contract-directory .crm-org-direct { margin: 10px 16px; font-size: calc(12px * var(--font-scale)); }
+.contract-directory .contract-department-groups .contract-list-results { padding: 0; }
+.contract-directory .contract-department-groups .empty-state { min-height: 0; padding: 12px 16px; text-align: start; font-size: calc(13px * var(--font-scale)); }
+.contract-directory .contract-department-groups .empty-state p { margin: 0; }
+@media (max-width: 680px) {
+  .contract-directory > .panel-heading { flex-wrap: wrap; }
+  .contract-directory-filters .search-box { max-width: none; flex-basis: 100%; }
+  .contract-directory .personnel-view-switch { margin-inline: 17px; }
+  .contract-directory .contract-department-groups { margin-inline: 17px; }
+}
+.contract-department-groups .contract-list-results { padding: .75rem; }
+.contract-expiry-filter { width: 10rem; max-width: 100%; }
+
+dialog.crm-dialog.contract-create-dialog { width: min(44rem, calc(100% - 2rem)); }
+.contract-create-dialog .crm-fields { min-inline-size: 0; gap: 1.125rem; }
+.contract-create-dialog .crm-fields > label,
+.contract-create-dialog .log-date-picker { min-width: 0; }
+
+@media (max-width: 36rem) {
+  .contract-create-dialog .crm-fields { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (min-width: 880px) {
+  .contract-detail-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 24px; }
+  .contract-detail-attachment { border-inline-start: 1px solid var(--border); padding-inline-start: 24px; }
+}
+@media (max-width: 879px) {
+  .contract-detail-attachment { border-top: 1px solid var(--border); padding-top: 16px; }
+}
+@media (max-width: 680px) {
+  dialog.crm-dialog.crm-dialog-wide { width: calc(100vw - 16px); max-width: calc(100vw - 16px); max-height: calc(100dvh - 16px); }
+  .crm-dialog-wide > .dialog-head { padding: 12px; }
+  .crm-dialog-wide > .dialog-body { padding: 12px; }
+  .contract-preview { padding: .35rem; }
+}

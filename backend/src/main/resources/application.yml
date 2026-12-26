@@ -1,4 +1,17 @@
 spring:
+  flyway:
+    locations: classpath:db/migration,classpath:db/app
+  datasource:
+    url: ${PANDORA_DB_URL:jdbc:h2:file:./data/pandora;DB_CLOSE_ON_EXIT=FALSE;WRITE_DELAY=0}
+    username: ${PANDORA_DB_USER:sa}
+    password: ${PANDORA_DB_PASSWORD:}
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 11MB
   application:
     name: pandora6ix-backend
 management:
@@ -6,3 +19,17 @@ management:
     web:
       exposure:
         include: health
+pandora:
+  contracts:
+    attachment-directory: ${PANDORA_CONTRACT_ATTACHMENT_DIRECTORY:./data/contracts}
+  jpush:
+    app-key: ${PANDORA_JPUSH_APP_KEY:}
+    master-secret: ${PANDORA_JPUSH_MASTER_SECRET:}
+  # AI 探索馆：密钥只在服务器环境变量中；未配置时各功能返回兜底内容
+  deepseek:
+    api-key: ${PANDORA_DEEPSEEK_API_KEY:}
+    base-url: ${PANDORA_DEEPSEEK_BASE_URL:https://api.deepseek.com}
+    model: ${PANDORA_DEEPSEEK_MODEL:deepseek-chat}
+    timeout-seconds: ${PANDORA_DEEPSEEK_TIMEOUT_SECONDS:25}
+  ai:
+    daily-quota: ${PANDORA_AI_DAILY_QUOTA:30}

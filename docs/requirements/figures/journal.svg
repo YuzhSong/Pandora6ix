@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1004" height="304" viewBox="0 0 502 152" role="img"><title>02 日报、个人重要事项与待办</title><g font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif">
+<rect x="0" y="0" width="502" height="104" rx="9" fill="#F6F8FC"/>
+<rect x="0" y="111" width="502" height="41" rx="9" fill="#F6F8FC"/>
+<polyline points="116.00,43.00 141.00,43.00" fill="none" stroke="#53718b" />
+<polygon points="141.00,43.00 135.00,46.00 135.00,40.00" fill="#53718b"/>
+<polyline points="245.00,43.00 271.00,43.00" fill="none" stroke="#53718b" />
+<polygon points="271.00,43.00 265.00,46.00 265.00,40.00" fill="#53718b"/>
+<polyline points="193.00,63.00 193.00,83.50 271.00,83.50" fill="none" stroke="#53718b" />
+<polygon points="271.00,83.50 265.00,86.50 265.00,80.50" fill="#53718b"/>
+<polyline points="142.00,131.50 183.00,131.50" fill="none" stroke="#53718b" />
+<polygon points="183.00,131.50 177.00,134.50 177.00,128.50" fill="#53718b"/>
+<polyline points="317.00,131.50 358.00,131.50" fill="none" stroke="#53718b" />
+<polygon points="358.00,131.50 352.00,134.50 352.00,128.50" fill="#53718b"/>
+<rect x="12" y="23" width="104" height="40" rx="6" fill="#E8F1FC" stroke="#A4BDE0" stroke-width=".8"/>
+<text x="64.0" y="41.0" font-size="11" fill="#193351" text-anchor="middle">选择业务日期</text>
+<text x="64.0" y="55.0" font-size="8.5" fill="#43617e" text-anchor="middle">当日 / 前两日</text>
+<rect x="141" y="23" width="104" height="40" rx="6" fill="#E8F1FC" stroke="#A4BDE0" stroke-width=".8"/>
+<text x="193.0" y="41.0" font-size="11" fill="#193351" text-anchor="middle">一日一篇日报</text>
+<text x="193.0" y="55.0" font-size="8.5" fill="#43617e" text-anchor="middle">含多个工作条目</text>
+<rect x="271" y="23" width="104" height="40" rx="6" fill="#E8F4EF" stroke="#A3CABB" stroke-width=".8"/>
+<text x="323.0" y="41.0" font-size="11" fill="#193351" text-anchor="middle">历史日志</text>
+<text x="323.0" y="55.0" font-size="8.5" fill="#43617e" text-anchor="middle">按授权查询</text>
+<rect x="271" y="70" width="219" height="27" rx="6" fill="#FFF2D4" stroke="#E2C57E" stroke-width=".8"/>
+<text x="380.5" y="87.5" font-size="11" fill="#193351" text-anchor="middle">本人近十个业务日条目 → 最多选十条</text>
+<rect x="12" y="119" width="130" height="25" rx="6" fill="#E8F1FC" stroke="#A4BDE0" stroke-width=".8"/>
+<text x="77.0" y="135.5" font-size="11" fill="#193351" text-anchor="middle">首页个人待办</text>
+<rect x="183" y="119" width="134" height="25" rx="6" fill="#FFFFFF" stroke="#D5E1EB" stroke-width=".8"/>
+<text x="250.0" y="135.5" font-size="11" fill="#193351" text-anchor="middle">账号级持久化</text>
+<rect x="358" y="119" width="132" height="25" rx="6" fill="#E8F4EF" stroke="#A3CABB" stroke-width=".8"/>
+<text x="424.0" y="135.5" font-size="11" fill="#193351" text-anchor="middle">同账号重登可查</text>
+<text x="12" y="16" font-size="10" fill="#193351" text-anchor="start">日报发布与回看</text>
+<text x="398" y="39" font-size="8.8" fill="#43617e" text-anchor="start">作者可编辑 / 删除</text>
+<text x="398" y="52" font-size="8.8" fill="#43617e" text-anchor="start">发布后 24 小时内</text>
+</g></svg>

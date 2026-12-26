@@ -1,0 +1,70 @@
+﻿file,line,role,expression
+android/app/src/main/java/com/pandora6ix/app/MainActivity.kt,114,background,"AvatarPalette[avatarColorIndex.coerceIn(0, AvatarPalette.size - 1)]"
+android/app/src/main/java/com/pandora6ix/app/MainActivity.kt,629,background,theme.colors.appBackground
+android/app/src/main/java/com/pandora6ix/app/MainActivity.kt,765,background,PandoraTheme.colors.appBackground
+android/app/src/main/java/com/pandora6ix/app/MainActivity.kt,900,background,colors.appBackground
+android/app/src/main/java/com/pandora6ix/app/MainActivity.kt,932,background,colors.primaryContainer
+android/app/src/main/java/com/pandora6ix/app/MainActivity.kt,949,background,colors.scrim
+android/app/src/main/java/com/pandora6ix/app/MainActivity.kt,968,background,colors.primaryContainer
+android/app/src/main/java/com/pandora6ix/app/MainActivity.kt,999,background,colors.scrim
+android/app/src/main/java/com/pandora6ix/app/MainActivity.kt,1004,background,colors.scrim
+android/app/src/main/java/com/pandora6ix/app/MainActivity.kt,1180,background,accent
+android/app/src/main/java/com/pandora6ix/app/MainActivity.kt,1206,background,if (dragging) PandoraTheme.colors.primaryContainer else Color.Transparent
+android/app/src/main/java/com/pandora6ix/app/MainActivity.kt,1238,background,PandoraTheme.colors.primaryContainer
+android/app/src/main/java/com/pandora6ix/app/MainActivity.kt,1272,background,if (canAdd) PandoraTheme.colors.primaryContainer else Color.Transparent
+android/app/src/main/java/com/pandora6ix/app/MainActivity.kt,1350,background,PandoraTheme.colors.appBackground
+android/app/src/main/java/com/pandora6ix/app/MainActivity.kt,1358,background,PandoraTheme.colors.primaryContainer
+android/app/src/main/java/com/pandora6ix/app/MainActivity.kt,1648,background,PandoraTheme.colors.scrim
+android/app/src/main/java/com/pandora6ix/app/MainActivity.kt,1667,background,if (selected) PandoraTheme.colors.primary else PandoraTheme.colors.primaryContainer
+android/app/src/main/java/com/pandora6ix/app/MainActivity.kt,1730,background,tagHexColor(tag.colorHex)
+android/app/src/main/java/com/pandora6ix/app/MainActivity.kt,1899,background,PandoraTheme.colors.appBackground
+android/app/src/main/java/com/pandora6ix/app/MainActivity.kt,2115,background,PandoraTheme.colors.textPrimary
+android/app/src/main/java/com/pandora6ix/app/MainActivity.kt,2143,background,AvatarPalette[i]
+android/app/src/main/java/com/pandora6ix/app/MainActivity.kt,2166,background,PandoraTheme.colors.primaryContainer
+android/app/src/main/java/com/pandora6ix/app/MainActivity.kt,2184,background,PandoraTheme.colors.error
+android/app/src/main/java/com/pandora6ix/app/MainActivity.kt,2544,background,PandoraTheme.colors.appBackground
+android/app/src/main/java/com/pandora6ix/app/MainActivity.kt,2835,background,t.colors.appBackground
+android/app/src/main/java/com/pandora6ix/app/MainActivity.kt,2936,background,if (isDestructive) PandoraTheme.colors.errorContainer else PandoraTheme.colors.primaryContainer
+android/app/src/main/java/com/pandora6ix/app/MainActivity.kt,642,containerColor,theme.colors.appBackground
+android/app/src/main/java/com/pandora6ix/app/MainActivity.kt,642,containerColor,theme.colors.appBackground
+android/app/src/main/java/com/pandora6ix/app/ui/calendar/CalendarScreen.kt,209,background,colors.appBackground.copy(alpha = .6f)
+android/app/src/main/java/com/pandora6ix/app/ui/calendar/CalendarScreen.kt,215,background,colors.appBackground.copy(alpha = .6f)
+android/app/src/main/java/com/pandora6ix/app/ui/calendar/CalendarScreen.kt,253,background,tagHexColor(tag.colorHex)
+android/app/src/main/java/com/pandora6ix/app/ui/calendar/CalendarScreen.kt,274,background,if (date == today) colors.primaryContainer else Color.Transparent
+android/app/src/main/java/com/pandora6ix/app/ui/calendar/CalendarScreen.kt,415,background,if (date == today) PandoraTheme.colors.primaryContainer else Color.Transparent
+android/app/src/main/java/com/pandora6ix/app/ui/calendar/CalendarScreen.kt,426,background,barColor
+android/app/src/main/java/com/pandora6ix/app/ui/calendar/CalendarScreen.kt,518,background,colors.surface
+android/app/src/main/java/com/pandora6ix/app/ui/calendar/CalendarScreen.kt,518,background,blockColor
+android/app/src/main/java/com/pandora6ix/app/ui/calendar/CalendarScreen.kt,567,background,taskColor(candidate)
+android/app/src/main/java/com/pandora6ix/app/ui/calendar/CalendarScreen.kt,601,background,cardColor
+android/app/src/main/java/com/pandora6ix/app/ui/calendar/CalendarScreen.kt,750,background,colors.surface
+android/app/src/main/java/com/pandora6ix/app/ui/calendar/CalendarScreen.kt,223,containerColor,colors.primary
+android/app/src/main/java/com/pandora6ix/app/ui/calendar/CalendarScreen.kt,237,containerColor,colors.primary
+android/app/src/main/java/com/pandora6ix/app/ui/calendar/DateWheelDialog.kt,91,background,colors.primaryContainer
+android/app/src/main/java/com/pandora6ix/app/ui/calendar/TaskEntrySheet.kt,382,background,PandoraTheme.colors.primaryContainer
+android/app/src/main/java/com/pandora6ix/app/ui/calendar/TaskEntrySheet.kt,458,background,tagHexColor(tag.colorHex)
+android/app/src/main/java/com/pandora6ix/app/ui/calendar/TaskEntrySheet.kt,363,containerColor,Color.Transparent
+android/app/src/main/java/com/pandora6ix/app/ui/components/PandoraButton.kt,116,containerColor,container
+android/app/src/main/java/com/pandora6ix/app/ui/components/PandoraDialog.kt,56,containerColor,c.elevatedSurface
+android/app/src/main/java/com/pandora6ix/app/ui/components/PandoraDialog.kt,119,containerColor,c.elevatedSurface
+android/app/src/main/java/com/pandora6ix/app/ui/components/PandoraDialog.kt,142,containerColor,PandoraTheme.colors.elevatedSurface
+android/app/src/main/java/com/pandora6ix/app/ui/components/PandoraNavigation.kt,63,containerColor,Color.Transparent
+android/app/src/main/java/com/pandora6ix/app/ui/components/PandoraNavigation.kt,86,containerColor,Color.Transparent
+android/app/src/main/java/com/pandora6ix/app/ui/components/RemoteAvatar.kt,40,background,PandoraTheme.colors.primaryContainer
+android/app/src/main/java/com/pandora6ix/app/ui/logs/JournalDatePicker.kt,208,background,PandoraTheme.colors.surface
+android/app/src/main/java/com/pandora6ix/app/ui/logs/JournalDatePicker.kt,271,background,if (iso == selected) PandoraTheme.colors.primaryContainer else Color.Transparent
+android/app/src/main/java/com/pandora6ix/app/ui/review/ReviewScreen.kt,182,background,PandoraTheme.colors.appBackground
+android/app/src/main/java/com/pandora6ix/app/ui/review/ReviewScreen.kt,324,background,PandoraTheme.colors.appBackground
+android/app/src/main/java/com/pandora6ix/app/ui/review/ReviewScreen.kt,432,background,PandoraTheme.colors.surface
+android/app/src/main/java/com/pandora6ix/app/ui/review/ReviewScreen.kt,519,background,PandoraTheme.colors.neutralContainer
+android/app/src/main/java/com/pandora6ix/app/ui/review/ReviewScreen.kt,537,background,PandoraTheme.colors.neutralContainer
+android/app/src/main/java/com/pandora6ix/app/ui/review/ReviewScreen.kt,560,background,PandoraTheme.colors.surface
+android/app/src/main/java/com/pandora6ix/app/ui/summary/TaskSummaryFlow.kt,288,background,PandoraTheme.colors.surface
+android/app/src/main/java/com/pandora6ix/app/ui/tags/TagManageScreen.kt,84,background,PandoraTheme.colors.appBackground
+android/app/src/main/java/com/pandora6ix/app/ui/tags/TagManageScreen.kt,98,background,PandoraTheme.colors.surface
+android/app/src/main/java/com/pandora6ix/app/ui/tags/TagManageScreen.kt,101,background,tagHexColor(tag.colorHex)
+android/app/src/main/java/com/pandora6ix/app/ui/tags/TagManageScreen.kt,208,background,color
+android/app/src/main/java/com/pandora6ix/app/ui/tags/TagManageScreen.kt,217,background,TagColorPalette[colorIndex]
+android/app/src/main/java/com/pandora6ix/app/ui/task/ProgressSheet.kt,169,background,PandoraTheme.colors.primaryContainer
+android/app/src/main/java/com/pandora6ix/app/ui/task/ProgressSheet.kt,211,background,PandoraTheme.colors.surface
+android/app/src/main/java/com/pandora6ix/app/ui/task/ProgressSheet.kt,246,background,PandoraTheme.colors.primaryContainer

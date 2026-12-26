@@ -1,0 +1,220 @@
+{
+  "baseline": "2654d64de8940be9f2c08aa7d490705295685eae",
+  "backend_first_run": {
+    "tests": 154,
+    "failures": 1,
+    "errors": 0,
+    "skipped": 0,
+    "status": "failed",
+    "failure_method": "BusinessApiIntegrationTests.jobChangeKeepsAccountAndProfileAndValidatesReporting",
+    "failure_line": 575,
+    "assertion": "expected one operation log entry but received zero",
+    "source_log": "backend/target/nfr-junit.log (local only)"
+  },
+  "backend_targeted_repeat": {
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "method": "jobChangeKeepsAccountAndProfileAndValidatesReporting",
+    "does_not_erase_first_failure": true
+  },
+  "web": {
+    "tests": "58",
+    "pass": "58",
+    "fail": "0",
+    "skipped": "0",
+    "duration_ms": "455.3747",
+    "test_names": [
+      "timeout and explicit cancellation produce distinct failures",
+      "unwraps data and serializes JSON without persisting credentials",
+      "supports empty logout responses",
+      "maps planned nested conflicts and current flat backend errors with request IDs",
+      "401 signals session expiry and returns failure",
+      "does not render HTML error bodies and preserves header request ID",
+      "network failure and unexpected successful response are not reported as success",
+      "stores only tab session token and expiry; reloads, expires and clears session",
+      "Bearer headers are sent only for authenticated requests; failed login does not expire a session",
+      "a delayed 401 from an old token does not clear the replacement session",
+      "non-admin login revokes its minted session and refuses Web access",
+      "logout failure retains the active token; password failure retains it, success clears it",
+      "password validation honors BCrypt UTF-8 byte bound",
+      "failed session persistence revokes the newly minted token and reports storage failure",
+      "avatar uses authenticated binary reads and JSON PUT; fresh reader obtains persisted bytes",
+      "unsupported, empty and oversized images are rejected before upload; failures and expired sessions surface",
+      "health accepts the actual Spring plain JSON response without relaxing business envelopes",
+      "health rejects HTML fallback, missing status, nested business data and non-UP status",
+      "health retains backend HTTP error and request ID instead of claiming connectivity",
+      "development proxy keeps business paths and rewrites only the health route",
+      "new person starts without an account until name entry; existing account is preserved",
+      "name pinyin handles surnames, latin names, empty input and collisions",
+      "selected department proposes a team; selected company proposes a department",
+      "person creation proposes selected organization without inventing a supervisor",
+      "new hires default to department manager only when that department has a vacancy",
+      "invalid context does not invent relationships, and existing records retain original values",
+      "database conflicts explain the failure in Chinese without guessing its cause",
+      "account restoration preserves identity/profile/roles and rejects departed or unknown employment before writes",
+      "restoration conflict never activates local account",
+      "workspace does not request tags or employee business records; tag writes are unavailable",
+      "maps null organization and supervisor fields; retrieves every opaque user cursor page",
+      "role patch sends full server command while preserving profile, status and stale version",
+      "409 does not mutate snapshot or retry the conflicting command",
+      "clearing identity while a write is pending prevents an old-company snapshot from returning",
+      "employee password reset sends only version and replacement password and preserves profile/status",
+      "reset failure or mismatched account response never claims success or updates the snapshot",
+      "deletion sends escaped identifier and displayed version; removes unit only after 204",
+      "failed deletion preserves snapshot; clearing identity prevents a delayed delete updating a new workspace",
+      "unexpected successful delete payload is rejected without removing the unit",
+      "an older in-flight read cannot restore a deleted unit",
+      "legacy null profiles can be renamed or supplemented one field at a time; populated fields cannot be cleared",
+      "old server blocks incomplete employee creation and personal edits before sending a write",
+      "supported employee creation uses one request including login and personal fields",
+      "employee creation requires the returned login and assignment to match before allowing another submission",
+      "personnel writes reject duplicate identity numbers and names with symbols",
+      "role-only and ordinary edits preserve supported personal fields and status",
+      "login rename sends its version and preserves nullable historical profiles after reload",
+      "duplicate login-name errors keep the original account snapshot and explain the conflict",
+      "surrounding whitespace cannot create a login name that the login form cannot submit",
+      "an older backend ignoring loginName cannot report a successful rename or trigger a duplicate retry",
+      "missing personal fields in a write response never report success or allow duplicate retry",
+      "organization kind is submitted; backend policy rejection leaves the original type available",
+      "handoff reads are fresh, separate from directory snapshots and validate every availability state",
+      "handoff rejects leaked password fields, missing passwords and mismatched IDs",
+      "logout during a handoff read discards the returned password",
+      "personnel lifecycle uses scoped versioned endpoints and preserves separate employment state",
+      "manager replacement submits both versions once and updates all returned personnel together",
+      "job response with unchanged organization rejects success and blocks duplicate submission"
+    ]
+  },
+  "android": {
+    "status": "passed",
+    "tests": 25,
+    "failures": 0,
+    "errors": 0,
+    "suites": [
+      {
+        "name": "com.pandora6ix.app.data.AvatarCacheTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "test_names": [
+          "absentAvatarExpiresAndCanBeReplacedByAnUpload",
+          "uploadsReplaceOldImagesAndCachedImagesExpireWithoutLeakingAcrossRepositories"
+        ]
+      },
+      {
+        "name": "com.pandora6ix.app.data.HomeTaskBoardTest",
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "test_names": [
+          "skipsConsecutiveCompletedPagesOnInitialLoad",
+          "filtersTaskWideCompletedStateAndPreservesOrderAndIds",
+          "authoritativeTaskStateWinsAndPendingRemainsVisible",
+          "allCompletedReachesEmptyTerminalPage",
+          "repeatedCursorFailsInsteadOfLooping",
+          "failureCanRetryFromOriginalCursorWithoutLosingTasks",
+          "loadMoreSkipsCompletedPageAndReturnsVisibleTasks"
+        ]
+      },
+      {
+        "name": "com.pandora6ix.app.data.PasswordRenewalTest",
+        "tests": 9,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "test_names": [
+          "delayedRenewalCannotReplaceOrClearAnotherAccount",
+          "rejectedPasswordRetainsSessionAndReleasesGuard",
+          "malformedStartupProfileDoesNotBecomeSignedOut",
+          "stalledStartupProfileTimesOutWithoutLosingSession",
+          "failedRenewalClearsRevokedSession",
+          "oldToken401DuringRenewalDoesNotLogOutAndNormal401StillDoes",
+          "cancellationIsPropagatedAndGuardIsReleased",
+          "staleProfileCannotRebindClearedOrReplacementSession",
+          "missingSavedIdentityRequiresManualLogin"
+        ]
+      },
+      {
+        "name": "com.pandora6ix.app.data.SessionRestoreTest",
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "test_names": [
+          "absentSessionDoesNotRequestProtectedProfile",
+          "cancellationIsNeverConvertedToLoginOrRetry",
+          "serverFailureIsNotSignedOut",
+          "networkFailureKeepsSessionAndExplicitRetryCanRestoreIt",
+          "confirmedInvalidatedSessionShowsLogin",
+          "oldSessionErrorCannotInvalidateReplacementLogin",
+          "profileFromPreviousLoginCannotPublishCurrentUser"
+        ]
+      }
+    ],
+    "build_duration": "5m49s",
+    "gradle_heap": "1 GiB",
+    "kotlin_heap": "6 GiB, G1GC, separate daemon",
+    "max_workers": 1,
+    "command": ".\\gradlew.bat :app:testDebugUnitTest --tests 'com.pandora6ix.app.data.SessionRestoreTest' --tests 'com.pandora6ix.app.data.AvatarCacheTest' --tests 'com.pandora6ix.app.data.PasswordRenewalTest' --tests 'com.pandora6ix.app.data.HomeTaskBoardTest' --no-daemon --max-workers=1 '-Dorg.gradle.jvmargs=-Xmx1024m -Dfile.encoding=UTF-8' '-Pkotlin.compiler.execution.strategy=daemon' '-Pkotlin.daemon.jvmargs=-Xmx6144m -XX:-UseParallelGC -XX:+UseG1GC'",
+    "earlier_attempts": [
+      {
+        "heap": "2 GiB in-process",
+        "result": "GC thrashing, build failed"
+      },
+      {
+        "heap": "4 GiB in-process",
+        "result": "heap near limit; stopped after compiler thrashing"
+      },
+      {
+        "heap": "4 GiB separate compiler",
+        "result": "old generation saturated; stopped"
+      }
+    ],
+    "config_files_modified": false,
+    "device_instrumentation": false
+  },
+  "device": {
+    "adb_connected_devices": 0,
+    "available_avds": [
+      "Pixel_9a",
+      "Pixel_9a_2"
+    ],
+    "instrumentation_executed": false
+  },
+  "backend_other_suites": [
+    {
+      "name": "com.pandora6ix.backend.CrmIntegrationTests",
+      "tests": "6",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "com.pandora6ix.backend.H2ConnectionLifecycleTests",
+      "tests": "2",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "com.pandora6ix.backend.TaskWorkflowMigrationTests",
+      "tests": "1",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "com.pandora6ix.backend.SharedTaskCompletionMigrationTests",
+      "tests": "1",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    }
+  ],
+  "tool_sha256": {
+    "backend\\scripts\\nfr-verification.py": "2a91ba7a0dec43d72937b47364a21a5fc88fd3ed490e33a6496db8cc48aa633c",
+    "backend\\scripts\\journal-retry-reproduction.py": "f0d7ef2194755f3d4f14cbcf4b117cdaa1c2147d222c97f20c7e327462277c1c"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "finding": "NET-JOURNAL-RETRY",
+  "status": "reproduced",
+  "method": "real HTTP + response-loss proxy; equivalent to current Android client request sequence; no device UI automation",
+  "initial_entries": 1,
+  "entries_after_one_retry": 2,
+  "identical_content_entries": 2,
+  "expected_if_retry_were_deduplicated": 1,
+  "requirement_passed": false,
+  "source": [
+    "MainActivity.kt journal create/fallback append path",
+    "JournalRepository.kt create/patch without stable request key"
+  ],
+  "jar_sha256": "164b513dc02991e1c4ddb6a352d7837e89a3162f2696fe407a58c360ed2c20aa"
+}

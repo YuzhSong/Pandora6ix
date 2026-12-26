@@ -1,0 +1,21 @@
+/* Shared typography and controls for all customer screens. */
+:where(.crm-module, .service-workspace, .customer-import, .crm-customer-dialog) {
+  --crm-text-sm: calc(12px * var(--font-scale));
+  --crm-text: calc(13px * var(--font-scale));
+  --crm-title: calc(22px * var(--font-scale));
+  --crm-section: calc(16px * var(--font-scale));
+  --crm-control: 40px;
+  font-family: inherit;
+  font-size: var(--crm-text);
+  line-height: 1.6;
+}
+.crm-module .panel-heading h2, .crm-module .crm-record-heading h2 { font-size: var(--crm-title); font-weight: 600; line-height: 1.3; }
+.crm-module .button, .crm-module .select-trigger, .crm-module .log-date-trigger { font-family: inherit; font-size: var(--crm-text); min-height: var(--crm-control); line-height: 1.4; }
+.crm-module .button { padding: 9px 14px; }
+.crm-module .crm-customer-table th, .crm-module .crm-customer-table td { font-size: var(--crm-text); }
+.crm-module .crm-customer-table thead .select-trigger { min-height: 32px; height: 32px; }
+.crm-module .search-box input, .crm-module .crm-record-tools input { font-family: inherit; font-size: var(--crm-text); }
+.crm-module .crm-customer-pagination, .crm-module .table-footer { font-size: var(--crm-text-sm); }
+
+.crm-module .crm-customer-table .text-button { font: inherit; }
+.crm-module .crm-customer-table .customer-tag { font-size: var(--crm-text-sm); }

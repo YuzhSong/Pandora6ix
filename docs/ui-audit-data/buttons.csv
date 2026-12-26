@@ -1,0 +1,10 @@
+﻿file,line,color_arguments
+android/app/src/main/java/com/pandora6ix/app/MainActivity.kt,1681,contentColor = PandoraTheme.colors.textPrimary
+android/app/src/main/java/com/pandora6ix/app/MainActivity.kt,1742,contentColor = PandoraTheme.colors.textSecondary
+android/app/src/main/java/com/pandora6ix/app/ui/calendar/CalendarScreen.kt,112,contentColor = colors.textPrimary
+android/app/src/main/java/com/pandora6ix/app/ui/calendar/CalendarScreen.kt,121,contentColor = colors.primary
+android/app/src/main/java/com/pandora6ix/app/ui/calendar/CalendarScreen.kt,237,"containerColor = colors.primary, contentColor = colors.textOnPrimary"
+android/app/src/main/java/com/pandora6ix/app/ui/calendar/TaskEntrySheet.kt,212,contentColor = PandoraTheme.colors.textPrimary
+android/app/src/main/java/com/pandora6ix/app/ui/calendar/TaskEntrySheet.kt,355,contentColor = PandoraTheme.colors.textPrimary
+android/app/src/main/java/com/pandora6ix/app/ui/calendar/TaskEntrySheet.kt,470,contentColor = PandoraTheme.colors.textSecondary
+android/app/src/main/java/com/pandora6ix/app/ui/components/PandoraButton.kt,115,"containerColor = container, contentColor = contentColor, disabledContainerColor = if (loading) container else disabledContainer, disabledContentColor = if (loading) contentColor else c.textDisabled"

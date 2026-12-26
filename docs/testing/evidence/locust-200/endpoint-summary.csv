@@ -1,0 +1,6 @@
+﻿endpoint,samples,read,write,failures,error_rate_pct,avg_ms,p95_ms,rps,active_min,active_max,failure_types
+/calendar,4589,4589,0,0,0.0,9.438,15.311,38.227,200,200,{}
+/dashboard,4614,4614,0,0,0.0,4.653,8.291,38.435,200,200,{}
+/task-assignments/{id}/progress-records,1200,0,1200,0,0.0,6.714,12.215,9.996,200,200,{}
+/tasks,4560,4560,0,0,0.0,6.918,12.152,37.985,200,200,{}
+/work-logs,4527,4527,0,0,0.0,3.94,7.733,37.711,200,200,{}
