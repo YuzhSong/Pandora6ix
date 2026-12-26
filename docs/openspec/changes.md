@@ -2,7 +2,7 @@
 
 [OpenSpec 工作流](README.md) · [本地测试结果](../testing/README.md)
 
-范围为 `ea35e92` 当时的 118 个活动变更。PR 列按合入 `dev` 时实际涉及变更目录的差异追溯，多个 PR 从新到旧排列，直接提交单列。任务数来自原清单。验证列结合 PR、任务记录及对应实现说明覆盖范围，未勾选可能与已合入的代码并存。表格不推断云端运行状态。
+范围为 `ea35e92` 当时的 118 个活动变更。PR 列按合入 `dev` 时实际涉及变更目录的差异追溯，多个 PR 从新到旧排列，直接提交单列。任务数来自原清单。验证列结合 PR、任务记录及对应实现说明覆盖范围，未勾选可能与已合入的代码并存。表格不推断云端运行状态。后续结题复核见文末。
 
 ## 已归档并同步主规格
 
@@ -136,3 +136,16 @@
 | [unify-task-completion-state](../../openspec/changes/unify-task-completion-state/tasks.md) | [#53](https://github.com/YuzhSong/Pandora6ix/pull/53) | 8/8 | V17 与并发回归已有，待双账号通知和全员刷新联调 |
 | [week-all-day-bars](../../openspec/changes/week-all-day-bars/tasks.md) | [#42](https://github.com/YuzhSong/Pandora6ix/pull/42) | 3/3 | 周视图全天条有实现，设备布局未验 · [验证](../../openspec/changes/week-all-day-bars/validation.md) |
 | [word-contract-preview](../../openspec/changes/word-contract-preview/tasks.md) | [#83](https://github.com/YuzhSong/Pandora6ix/pull/83) | 4/4 | DOCX 预览有证据，旧 DOC 排版和替换刷新仍待核对 · [验证](../../openspec/changes/word-contract-preview/validation.md) |
+
+## 12 月 26 日结题复核
+
+复核 `0e7a7c8`（PR #111）集成基线。以下六项是在前次 `ea35e92` 对照表基础上新增的变更，其中五项具备归档条件，并通过 OpenSpec CLI 同步主规格。前次已审查的 99 个活动变更未获得新的逐项验证或替代关系证据，保持原状态，不以结题为由关闭。最终 100 个活动变更（45 个含未勾任务、55 个待核对历史规则或设备验证），92 个归档目录。
+
+| 变更 | 合入依据 | 状态 | 归档或保留理由 |
+|---|---|---|---|
+| [publish-developer-documentation](../../openspec/changes/archive/2026-12-26-publish-developer-documentation/tasks.md) | [#108](https://github.com/YuzhSong/Pandora6ix/pull/108) | 7/7 · 归档 | 文档索引、V1.4 需求与分版本测试证据已合入；同步当前文档布局 |
+| [restrict-crm-to-personal-customers](../../openspec/changes/archive/2026-12-26-restrict-crm-to-personal-customers/tasks.md) | [#109](https://github.com/YuzhSong/Pandora6ix/pull/109) | 5/5 · 归档 | 三端个人客户规则、备份与用户确认的云端清理均完成 · [发布验证](../../openspec/changes/archive/2026-12-26-restrict-crm-to-personal-customers/validation.md) |
+| [enforce-customer-contact-uniqueness](../../openspec/changes/archive/2026-12-26-enforce-customer-contact-uniqueness/tasks.md) | [#109](https://github.com/YuzhSong/Pandora6ix/pull/109) | 3/3 · 归档 | 三端构建及专项回归、存量冲突核查与迁移 |
+| [align-customer-order-access](../../openspec/changes/archive/2026-12-26-align-customer-order-access/tasks.md) | [#109](https://github.com/YuzhSong/Pandora6ix/pull/109) | 4/4 · 归档 | 客户订单授权、目录位置、旧权限及专项回归 |
+| [show-task-approval-changes](../../openspec/changes/archive/2026-12-26-show-task-approval-changes/tasks.md) | [#110](https://github.com/YuzhSong/Pandora6ix/pull/110) | 3/3 · 归档 | 审批快照及 Android 差异单测通过；未执行完整 APK 或真机测试，不将归档视为设备验收 |
+| [import-mall-savings-from-excel](../../openspec/changes/import-mall-savings-from-excel/tasks.md) | [#111](https://github.com/YuzhSong/Pandora6ix/pull/111) | 3/4 · 保留 | 导入与幂等专项已通过；原始 Excel 和部署后端到端实测未核销 |

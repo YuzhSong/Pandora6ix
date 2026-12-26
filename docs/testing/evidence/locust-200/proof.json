@@ -1,0 +1,34 @@
+{
+  "source_sha": "997d80adade3aafa6914a60ce548005d39131c87",
+  "jar_sha256": "a10b858128cb33f06b251e9e7fe43d783e0bc81cd519327185b95f623fd34fb5",
+  "snapshot_database_sha256": "eb4af16b153a6a1dc1855d807a1a437e7d8ebbe94b55d78c24ae68163011a976",
+  "employed_users_seeded": 200,
+  "tasks": 1200,
+  "journals": 600,
+  "journal_entries": 1800,
+  "python": "3.11.9",
+  "locust": "2.43.3",
+  "os": "Windows-10-10.0.26100-SP0",
+  "scenario": "mixed",
+  "users": 200,
+  "warmup_seconds": 30,
+  "sample_seconds": 120,
+  "control": false,
+  "started_at": "2026-12-25T06:59:12.045092+00:00",
+  "purpose": "formal local sample",
+  "source_state": "worktree scripts",
+  "script_sha256": {
+    "fixture.py": "c3e6fb94bfeab4c26c5882186e0403bddb1de4e3b50b69355762913c11faefa0",
+    "locustfile.py": "1f2158d82218cc3a5403f2a0bcdea58777c9e87463241bf49e84032b06ad46cb",
+    "run.py": "d3254b26fe6a3c5a24acb915347e2ba9987eb041b4a59a33ba203f83b4037808"
+  },
+  "verified_after_restart": 1600,
+  "status": "completed",
+  "jstat_available": true,
+  "acknowledged_by_phase": {
+    "warmup": 400,
+    "sample": 1200
+  },
+  "stop_reason": null,
+  "elapsed_seconds": 262.53
+}

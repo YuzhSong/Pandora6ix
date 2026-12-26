@@ -1,0 +1,14 @@
+{
+  "scenario": "mixed",
+  "users": 200,
+  "seconds": 120,
+  "warmup": 30,
+  "formal": true,
+  "control": false,
+  "spawn_rate_users_per_second": 10,
+  "target": "loopback HTTP",
+  "request_timeout_seconds": {
+    "connect": 3,
+    "read": 8
+  }
+}

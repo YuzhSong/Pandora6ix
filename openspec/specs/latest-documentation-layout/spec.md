@@ -1,14 +1,22 @@
 # latest-documentation-layout Specification
 
 ## Purpose
-Record the stakeholder-selected consolidation of the V1.3 requirements, API0.1, architecture A0.2 and database DB0.2 documentation set. Preserve the selected files, traceable historical validation and Git recovery for that document-only consolidation; runtime behavior and later requirement revisions remain governed by their dedicated specifications.
+Record the current developer documentation structure following the December consolidation, with traceable historical references. The remaining original consolidation requirements document the October V1.3 cleanup and its recovery boundary; runtime behavior and later revisions are governed by their dedicated specifications.
 ## Requirements
 ### Requirement: One current main document per subject
-The documentation SHALL retain exactly the five user-selected main Markdown files and docs/README.md, with their filenames unchanged; meetings SHALL remain without meeting documents.
+The documentation SHALL provide one current entry per topic, distinguish runtime profiles and historical evidence, and retain the five dated design and validation files at their original paths. The requirements and testing directories SHALL each have a single current report. The dated requirements path SHALL link to the complete historical body and appendices in Git. The meetings directory SHALL remain empty until minutes exist.
 
 #### Scenario: Readers locate the latest documents
-- **WHEN** a reader opens the docs index after consolidation
-- **THEN** it links to API0.1, architecture A0.2, database DB0.2, complete requirements V1.3 and the V1.3 validation record without offering obsolete competing versions
+- **WHEN** a reader opens the docs index
+- **THEN** the index links to the current functional, API, architecture, data, UI, verification and collaboration references, as well as the dated API0.1, A0.2, DB0.2, V1.3 and V1.3 validation baseline
+
+#### Scenario: A reader evaluates release evidence
+- **WHEN** a reader compares the functional and nonfunctional results
+- **THEN** the report identifies the tested versions, preserves historical failures and separates measured results from pending device checks
+
+#### Scenario: A developer starts the system
+- **WHEN** a contributor follows the root guide
+- **THEN** they can locate the prerequisites, initialization, module checks, deployment boundary and the source of each API contract without production credentials
 
 ### Requirement: Preserve current evidence before removing duplicates
 The consolidation MUST preserve the current confirmation notes and planned interaction/acceptance design within the complete V1.3 document, without changing chapter 2 business rules or identifiers.

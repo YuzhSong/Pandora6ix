@@ -1,0 +1,954 @@
+[
+  {
+    "at": "2026-12-25T07:00:14.220839+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 23.4,
+    "rss_bytes": 482893824,
+    "host_cpu_pct": 6.1,
+    "host_available_bytes": 3286466560
+  },
+  {
+    "at": "2026-12-25T07:00:15.234651+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 186.1,
+    "rss_bytes": 406487040,
+    "host_cpu_pct": 15.4,
+    "host_available_bytes": 3353665536
+  },
+  {
+    "at": "2026-12-25T07:00:16.247061+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 112.4,
+    "rss_bytes": 411086848,
+    "host_cpu_pct": 14.9,
+    "host_available_bytes": 3359571968
+  },
+  {
+    "at": "2026-12-25T07:00:17.251859+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 85.9,
+    "rss_bytes": 418172928,
+    "host_cpu_pct": 9.5,
+    "host_available_bytes": 3349803008
+  },
+  {
+    "at": "2026-12-25T07:00:18.253921+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 93.8,
+    "rss_bytes": 432824320,
+    "host_cpu_pct": 9.4,
+    "host_available_bytes": 3327676416
+  },
+  {
+    "at": "2026-12-25T07:00:19.260420+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 69.2,
+    "rss_bytes": 436473856,
+    "host_cpu_pct": 8.0,
+    "host_available_bytes": 3312271360
+  },
+  {
+    "at": "2026-12-25T07:00:20.274789+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 121.5,
+    "rss_bytes": 481431552,
+    "host_cpu_pct": 9.1,
+    "host_available_bytes": 3264901120
+  },
+  {
+    "at": "2026-12-25T07:00:21.284960+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 70.3,
+    "rss_bytes": 481902592,
+    "host_cpu_pct": 10.0,
+    "host_available_bytes": 3265896448
+  },
+  {
+    "at": "2026-12-25T07:00:22.288353+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 154.7,
+    "rss_bytes": 482111488,
+    "host_cpu_pct": 11.4,
+    "host_available_bytes": 3270172672
+  },
+  {
+    "at": "2026-12-25T07:00:23.293453+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 61.6,
+    "rss_bytes": 482140160,
+    "host_cpu_pct": 5.3,
+    "host_available_bytes": 3269885952
+  },
+  {
+    "at": "2026-12-25T07:00:24.305943+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 15.6,
+    "rss_bytes": 482119680,
+    "host_cpu_pct": 4.1,
+    "host_available_bytes": 3271581696
+  },
+  {
+    "at": "2026-12-25T07:00:25.307465+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 41.5,
+    "rss_bytes": 482299904,
+    "host_cpu_pct": 4.9,
+    "host_available_bytes": 3278102528
+  },
+  {
+    "at": "2026-12-25T07:00:26.313815+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 173.4,
+    "rss_bytes": 481951744,
+    "host_cpu_pct": 11.3,
+    "host_available_bytes": 3280859136
+  },
+  {
+    "at": "2026-12-25T07:00:27.314351+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 59.4,
+    "rss_bytes": 482189312,
+    "host_cpu_pct": 5.6,
+    "host_available_bytes": 3280801792
+  },
+  {
+    "at": "2026-12-25T07:00:28.316522+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 64.1,
+    "rss_bytes": 482189312,
+    "host_cpu_pct": 8.5,
+    "host_available_bytes": 3282890752
+  },
+  {
+    "at": "2026-12-25T07:00:29.320543+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 14.1,
+    "rss_bytes": 482189312,
+    "host_cpu_pct": 5.6,
+    "host_available_bytes": 3266547712
+  },
+  {
+    "at": "2026-12-25T07:00:30.328953+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 50.8,
+    "rss_bytes": 482201600,
+    "host_cpu_pct": 10.0,
+    "host_available_bytes": 3285635072
+  },
+  {
+    "at": "2026-12-25T07:00:31.329364+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 101.6,
+    "rss_bytes": 482205696,
+    "host_cpu_pct": 10.7,
+    "host_available_bytes": 3284471808
+  },
+  {
+    "at": "2026-12-25T07:00:32.341274+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 106.2,
+    "rss_bytes": 482209792,
+    "host_cpu_pct": 8.9,
+    "host_available_bytes": 3282264064
+  },
+  {
+    "at": "2026-12-25T07:00:33.352262+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 65.6,
+    "rss_bytes": 483803136,
+    "host_cpu_pct": 7.1,
+    "host_available_bytes": 3282550784
+  },
+  {
+    "at": "2026-12-25T07:00:34.355261+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 4.6,
+    "rss_bytes": 483766272,
+    "host_cpu_pct": 10.1,
+    "host_available_bytes": 3285934080
+  },
+  {
+    "at": "2026-12-25T07:00:35.362287+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 57.8,
+    "rss_bytes": 483729408,
+    "host_cpu_pct": 15.1,
+    "host_available_bytes": 3225628672
+  },
+  {
+    "at": "2026-12-25T07:00:36.365847+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 87.5,
+    "rss_bytes": 483696640,
+    "host_cpu_pct": 9.2,
+    "host_available_bytes": 3273019392
+  },
+  {
+    "at": "2026-12-25T07:00:37.369114+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 107.8,
+    "rss_bytes": 483692544,
+    "host_cpu_pct": 9.4,
+    "host_available_bytes": 3276804096
+  },
+  {
+    "at": "2026-12-25T07:00:38.371385+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 67.2,
+    "rss_bytes": 484634624,
+    "host_cpu_pct": 6.7,
+    "host_available_bytes": 3275464704
+  },
+  {
+    "at": "2026-12-25T07:00:39.373447+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 90.6,
+    "rss_bytes": 484691968,
+    "host_cpu_pct": 11.3,
+    "host_available_bytes": 3265294336
+  },
+  {
+    "at": "2026-12-25T07:00:40.376858+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 70.3,
+    "rss_bytes": 484675584,
+    "host_cpu_pct": 8.3,
+    "host_available_bytes": 3260456960
+  },
+  {
+    "at": "2026-12-25T07:00:41.379391+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 84.4,
+    "rss_bytes": 485871616,
+    "host_cpu_pct": 8.3,
+    "host_available_bytes": 3257872384
+  },
+  {
+    "at": "2026-12-25T07:00:42.381414+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 100.0,
+    "rss_bytes": 485888000,
+    "host_cpu_pct": 9.0,
+    "host_available_bytes": 3260862464
+  },
+  {
+    "at": "2026-12-25T07:00:43.383507+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 46.9,
+    "rss_bytes": 485900288,
+    "host_cpu_pct": 8.0,
+    "host_available_bytes": 3263455232
+  },
+  {
+    "at": "2026-12-25T07:00:44.385885+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 61.5,
+    "rss_bytes": 485900288,
+    "host_cpu_pct": 6.4,
+    "host_available_bytes": 3269910528
+  },
+  {
+    "at": "2026-12-25T07:00:45.386397+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 28.1,
+    "rss_bytes": 485900288,
+    "host_cpu_pct": 7.4,
+    "host_available_bytes": 3271581696
+  },
+  {
+    "at": "2026-12-25T07:00:46.392567+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 28.1,
+    "rss_bytes": 485900288,
+    "host_cpu_pct": 6.7,
+    "host_available_bytes": 3270762496
+  },
+  {
+    "at": "2026-12-25T07:00:47.396492+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 107.8,
+    "rss_bytes": 485900288,
+    "host_cpu_pct": 9.9,
+    "host_available_bytes": 3267059712
+  },
+  {
+    "at": "2026-12-25T07:00:48.410907+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 72.3,
+    "rss_bytes": 485900288,
+    "host_cpu_pct": 8.1,
+    "host_available_bytes": 3270426624
+  },
+  {
+    "at": "2026-12-25T07:00:49.420961+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 66.2,
+    "rss_bytes": 486817792,
+    "host_cpu_pct": 8.6,
+    "host_available_bytes": 3268272128
+  },
+  {
+    "at": "2026-12-25T07:00:50.429193+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 18.8,
+    "rss_bytes": 486744064,
+    "host_cpu_pct": 9.0,
+    "host_available_bytes": 3253772288
+  },
+  {
+    "at": "2026-12-25T07:00:51.430538+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 23.4,
+    "rss_bytes": 486772736,
+    "host_cpu_pct": 10.0,
+    "host_available_bytes": 3248414720
+  },
+  {
+    "at": "2026-12-25T07:00:52.431419+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 76.6,
+    "rss_bytes": 486776832,
+    "host_cpu_pct": 14.3,
+    "host_available_bytes": 3253403648
+  },
+  {
+    "at": "2026-12-25T07:00:53.434649+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 89.2,
+    "rss_bytes": 486776832,
+    "host_cpu_pct": 8.3,
+    "host_available_bytes": 3252137984
+  },
+  {
+    "at": "2026-12-25T07:00:54.437979+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 54.7,
+    "rss_bytes": 486776832,
+    "host_cpu_pct": 7.8,
+    "host_available_bytes": 3255734272
+  },
+  {
+    "at": "2026-12-25T07:00:55.446846+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 37.5,
+    "rss_bytes": 486776832,
+    "host_cpu_pct": 6.7,
+    "host_available_bytes": 3258445824
+  },
+  {
+    "at": "2026-12-25T07:00:56.448740+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 26.1,
+    "rss_bytes": 486776832,
+    "host_cpu_pct": 7.3,
+    "host_available_bytes": 3261427712
+  },
+  {
+    "at": "2026-12-25T07:00:57.453052+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 70.3,
+    "rss_bytes": 486780928,
+    "host_cpu_pct": 7.6,
+    "host_available_bytes": 3258388480
+  },
+  {
+    "at": "2026-12-25T07:00:58.463518+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 81.6,
+    "rss_bytes": 486830080,
+    "host_cpu_pct": 8.9,
+    "host_available_bytes": 3259379712
+  },
+  {
+    "at": "2026-12-25T07:00:59.467666+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 93.8,
+    "rss_bytes": 487010304,
+    "host_cpu_pct": 8.3,
+    "host_available_bytes": 3248971776
+  },
+  {
+    "at": "2026-12-25T07:01:00.471211+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 39.1,
+    "rss_bytes": 487071744,
+    "host_cpu_pct": 6.4,
+    "host_available_bytes": 3247149056
+  },
+  {
+    "at": "2026-12-25T07:01:01.483728+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 44.6,
+    "rss_bytes": 487079936,
+    "host_cpu_pct": 10.1,
+    "host_available_bytes": 3244679168
+  },
+  {
+    "at": "2026-12-25T07:01:02.485837+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 85.9,
+    "rss_bytes": 487096320,
+    "host_cpu_pct": 9.8,
+    "host_available_bytes": 3243065344
+  },
+  {
+    "at": "2026-12-25T07:01:03.492335+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 101.6,
+    "rss_bytes": 487116800,
+    "host_cpu_pct": 8.9,
+    "host_available_bytes": 3246284800
+  },
+  {
+    "at": "2026-12-25T07:01:04.496306+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 47.7,
+    "rss_bytes": 487075840,
+    "host_cpu_pct": 5.6,
+    "host_available_bytes": 3248582656
+  },
+  {
+    "at": "2026-12-25T07:01:05.502323+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 14.1,
+    "rss_bytes": 487075840,
+    "host_cpu_pct": 8.3,
+    "host_available_bytes": 3250319360
+  },
+  {
+    "at": "2026-12-25T07:01:06.504675+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 43.8,
+    "rss_bytes": 487088128,
+    "host_cpu_pct": 7.2,
+    "host_available_bytes": 3249283072
+  },
+  {
+    "at": "2026-12-25T07:01:07.510186+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 56.9,
+    "rss_bytes": 487186432,
+    "host_cpu_pct": 6.5,
+    "host_available_bytes": 3251216384
+  },
+  {
+    "at": "2026-12-25T07:01:08.516587+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 76.6,
+    "rss_bytes": 487186432,
+    "host_cpu_pct": 10.6,
+    "host_available_bytes": 3251208192
+  },
+  {
+    "at": "2026-12-25T07:01:09.517486+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 100.0,
+    "rss_bytes": 487186432,
+    "host_cpu_pct": 10.7,
+    "host_available_bytes": 3250085888
+  },
+  {
+    "at": "2026-12-25T07:01:10.524774+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 37.5,
+    "rss_bytes": 487186432,
+    "host_cpu_pct": 12.4,
+    "host_available_bytes": 3229462528
+  },
+  {
+    "at": "2026-12-25T07:01:11.526789+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 23.1,
+    "rss_bytes": 487186432,
+    "host_cpu_pct": 6.4,
+    "host_available_bytes": 3246977024
+  },
+  {
+    "at": "2026-12-25T07:01:12.531986+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 34.4,
+    "rss_bytes": 487186432,
+    "host_cpu_pct": 7.7,
+    "host_available_bytes": 3252174848
+  },
+  {
+    "at": "2026-12-25T07:01:13.541046+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 98.4,
+    "rss_bytes": 487251968,
+    "host_cpu_pct": 8.3,
+    "host_available_bytes": 3251957760
+  },
+  {
+    "at": "2026-12-25T07:01:14.544540+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 46.2,
+    "rss_bytes": 487288832,
+    "host_cpu_pct": 5.5,
+    "host_available_bytes": 3249295360
+  },
+  {
+    "at": "2026-12-25T07:01:15.555043+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 50.0,
+    "rss_bytes": 487317504,
+    "host_cpu_pct": 6.5,
+    "host_available_bytes": 3254403072
+  },
+  {
+    "at": "2026-12-25T07:01:16.564917+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 33.8,
+    "rss_bytes": 487317504,
+    "host_cpu_pct": 7.6,
+    "host_available_bytes": 3274563584
+  },
+  {
+    "at": "2026-12-25T07:01:17.568118+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 68.8,
+    "rss_bytes": 487317504,
+    "host_cpu_pct": 7.9,
+    "host_available_bytes": 3275227136
+  },
+  {
+    "at": "2026-12-25T07:01:18.571521+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 39.1,
+    "rss_bytes": 487321600,
+    "host_cpu_pct": 4.7,
+    "host_available_bytes": 3270983680
+  },
+  {
+    "at": "2026-12-25T07:01:19.580462+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 75.4,
+    "rss_bytes": 488050688,
+    "host_cpu_pct": 10.7,
+    "host_available_bytes": 3269242880
+  },
+  {
+    "at": "2026-12-25T07:01:20.583666+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 107.8,
+    "rss_bytes": 488079360,
+    "host_cpu_pct": 13.5,
+    "host_available_bytes": 3268071424
+  },
+  {
+    "at": "2026-12-25T07:01:21.584180+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 45.3,
+    "rss_bytes": 488079360,
+    "host_cpu_pct": 8.2,
+    "host_available_bytes": 3263229952
+  },
+  {
+    "at": "2026-12-25T07:01:22.595096+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 87.7,
+    "rss_bytes": 488103936,
+    "host_cpu_pct": 8.7,
+    "host_available_bytes": 3267543040
+  },
+  {
+    "at": "2026-12-25T07:01:23.602430+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 81.2,
+    "rss_bytes": 488108032,
+    "host_cpu_pct": 9.5,
+    "host_available_bytes": 3270885376
+  },
+  {
+    "at": "2026-12-25T07:01:24.603452+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 59.4,
+    "rss_bytes": 488218624,
+    "host_cpu_pct": 7.7,
+    "host_available_bytes": 3272249344
+  },
+  {
+    "at": "2026-12-25T07:01:25.604907+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 80.0,
+    "rss_bytes": 488218624,
+    "host_cpu_pct": 9.8,
+    "host_available_bytes": 3273420800
+  },
+  {
+    "at": "2026-12-25T07:01:26.612840+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 57.8,
+    "rss_bytes": 488222720,
+    "host_cpu_pct": 10.9,
+    "host_available_bytes": 3273912320
+  },
+  {
+    "at": "2026-12-25T07:01:27.626016+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 72.4,
+    "rss_bytes": 488222720,
+    "host_cpu_pct": 9.0,
+    "host_available_bytes": 3275223040
+  },
+  {
+    "at": "2026-12-25T07:01:28.628561+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 85.9,
+    "rss_bytes": 488222720,
+    "host_cpu_pct": 7.8,
+    "host_available_bytes": 3275788288
+  },
+  {
+    "at": "2026-12-25T07:01:29.633468+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 89.1,
+    "rss_bytes": 488177664,
+    "host_cpu_pct": 8.6,
+    "host_available_bytes": 3275694080
+  },
+  {
+    "at": "2026-12-25T07:01:30.641502+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 80.0,
+    "rss_bytes": 488181760,
+    "host_cpu_pct": 8.7,
+    "host_available_bytes": 3265228800
+  },
+  {
+    "at": "2026-12-25T07:01:31.650375+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 59.4,
+    "rss_bytes": 488181760,
+    "host_cpu_pct": 7.1,
+    "host_available_bytes": 3266215936
+  },
+  {
+    "at": "2026-12-25T07:01:32.660710+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 26.1,
+    "rss_bytes": 488181760,
+    "host_cpu_pct": 9.3,
+    "host_available_bytes": 3272404992
+  },
+  {
+    "at": "2026-12-25T07:01:33.663694+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 50.0,
+    "rss_bytes": 488185856,
+    "host_cpu_pct": 10.0,
+    "host_available_bytes": 3269918720
+  },
+  {
+    "at": "2026-12-25T07:01:34.675436+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 46.2,
+    "rss_bytes": 488189952,
+    "host_cpu_pct": 8.5,
+    "host_available_bytes": 3270709248
+  },
+  {
+    "at": "2026-12-25T07:01:35.685304+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 86.1,
+    "rss_bytes": 488189952,
+    "host_cpu_pct": 9.2,
+    "host_available_bytes": 3264860160
+  },
+  {
+    "at": "2026-12-25T07:01:36.690065+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 48.4,
+    "rss_bytes": 488255488,
+    "host_cpu_pct": 7.9,
+    "host_available_bytes": 3283779584
+  },
+  {
+    "at": "2026-12-25T07:01:37.690995+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 43.8,
+    "rss_bytes": 488345600,
+    "host_cpu_pct": 9.4,
+    "host_available_bytes": 3285204992
+  },
+  {
+    "at": "2026-12-25T07:01:38.692514+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 57.8,
+    "rss_bytes": 488370176,
+    "host_cpu_pct": 7.3,
+    "host_available_bytes": 3286056960
+  },
+  {
+    "at": "2026-12-25T07:01:39.694646+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 60.9,
+    "rss_bytes": 488345600,
+    "host_cpu_pct": 7.5,
+    "host_available_bytes": 3285065728
+  },
+  {
+    "at": "2026-12-25T07:01:40.695785+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 85.9,
+    "rss_bytes": 488382464,
+    "host_cpu_pct": 9.3,
+    "host_available_bytes": 3280826368
+  },
+  {
+    "at": "2026-12-25T07:01:41.703641+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 112.3,
+    "rss_bytes": 490676224,
+    "host_cpu_pct": 9.1,
+    "host_available_bytes": 3283263488
+  },
+  {
+    "at": "2026-12-25T07:01:42.713425+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 110.8,
+    "rss_bytes": 488443904,
+    "host_cpu_pct": 9.9,
+    "host_available_bytes": 3265454080
+  },
+  {
+    "at": "2026-12-25T07:01:43.714471+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 59.4,
+    "rss_bytes": 488443904,
+    "host_cpu_pct": 7.9,
+    "host_available_bytes": 3269058560
+  },
+  {
+    "at": "2026-12-25T07:01:44.724057+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 57.8,
+    "rss_bytes": 488443904,
+    "host_cpu_pct": 9.4,
+    "host_available_bytes": 3273936896
+  },
+  {
+    "at": "2026-12-25T07:01:45.727824+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 117.2,
+    "rss_bytes": 488452096,
+    "host_cpu_pct": 11.7,
+    "host_available_bytes": 3279556608
+  },
+  {
+    "at": "2026-12-25T07:01:46.737647+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 36.9,
+    "rss_bytes": 488452096,
+    "host_cpu_pct": 5.8,
+    "host_available_bytes": 3281133568
+  },
+  {
+    "at": "2026-12-25T07:01:47.749407+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 97.0,
+    "rss_bytes": 488452096,
+    "host_cpu_pct": 9.2,
+    "host_available_bytes": 3283116032
+  },
+  {
+    "at": "2026-12-25T07:01:48.762276+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 53.8,
+    "rss_bytes": 488452096,
+    "host_cpu_pct": 7.6,
+    "host_available_bytes": 3283681280
+  },
+  {
+    "at": "2026-12-25T07:01:49.767941+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 40.6,
+    "rss_bytes": 488452096,
+    "host_cpu_pct": 6.7,
+    "host_available_bytes": 3283476480
+  },
+  {
+    "at": "2026-12-25T07:01:50.775857+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 64.1,
+    "rss_bytes": 488488960,
+    "host_cpu_pct": 7.9,
+    "host_available_bytes": 3280097280
+  },
+  {
+    "at": "2026-12-25T07:01:51.778748+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 44.6,
+    "rss_bytes": 488488960,
+    "host_cpu_pct": 8.6,
+    "host_available_bytes": 3283329024
+  },
+  {
+    "at": "2026-12-25T07:01:52.778922+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 71.9,
+    "rss_bytes": 488488960,
+    "host_cpu_pct": 9.0,
+    "host_available_bytes": 3284545536
+  },
+  {
+    "at": "2026-12-25T07:01:53.783073+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 95.3,
+    "rss_bytes": 488488960,
+    "host_cpu_pct": 9.1,
+    "host_available_bytes": 3283968000
+  },
+  {
+    "at": "2026-12-25T07:01:54.791998+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 61.6,
+    "rss_bytes": 488554496,
+    "host_cpu_pct": 7.0,
+    "host_available_bytes": 3284189184
+  },
+  {
+    "at": "2026-12-25T07:01:55.796269+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 53.1,
+    "rss_bytes": 488554496,
+    "host_cpu_pct": 8.6,
+    "host_available_bytes": 3284488192
+  },
+  {
+    "at": "2026-12-25T07:01:56.802295+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 85.9,
+    "rss_bytes": 488554496,
+    "host_cpu_pct": 8.4,
+    "host_available_bytes": 3285078016
+  },
+  {
+    "at": "2026-12-25T07:01:57.807280+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 51.6,
+    "rss_bytes": 488554496,
+    "host_cpu_pct": 8.1,
+    "host_available_bytes": 3285843968
+  },
+  {
+    "at": "2026-12-25T07:01:58.807361+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 87.5,
+    "rss_bytes": 488558592,
+    "host_cpu_pct": 8.9,
+    "host_available_bytes": 3287261184
+  },
+  {
+    "at": "2026-12-25T07:01:59.813204+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 40.0,
+    "rss_bytes": 488558592,
+    "host_cpu_pct": 6.2,
+    "host_available_bytes": 3288121344
+  },
+  {
+    "at": "2026-12-25T07:02:00.815947+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 50.0,
+    "rss_bytes": 488558592,
+    "host_cpu_pct": 15.2,
+    "host_available_bytes": 3283714048
+  },
+  {
+    "at": "2026-12-25T07:02:01.820728+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 129.7,
+    "rss_bytes": 488566784,
+    "host_cpu_pct": 10.9,
+    "host_available_bytes": 3284430848
+  },
+  {
+    "at": "2026-12-25T07:02:02.821090+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 115.6,
+    "rss_bytes": 488615936,
+    "host_cpu_pct": 9.2,
+    "host_available_bytes": 3286327296
+  },
+  {
+    "at": "2026-12-25T07:02:03.821865+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 96.9,
+    "rss_bytes": 488685568,
+    "host_cpu_pct": 8.9,
+    "host_available_bytes": 3287330816
+  },
+  {
+    "at": "2026-12-25T07:02:04.823630+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 63.1,
+    "rss_bytes": 488685568,
+    "host_cpu_pct": 6.4,
+    "host_available_bytes": 3284590592
+  },
+  {
+    "at": "2026-12-25T07:02:05.830295+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 48.4,
+    "rss_bytes": 488685568,
+    "host_cpu_pct": 7.7,
+    "host_available_bytes": 3270148096
+  },
+  {
+    "at": "2026-12-25T07:02:06.835373+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 90.6,
+    "rss_bytes": 488759296,
+    "host_cpu_pct": 9.5,
+    "host_available_bytes": 3288432640
+  },
+  {
+    "at": "2026-12-25T07:02:07.839347+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 57.0,
+    "rss_bytes": 489345024,
+    "host_cpu_pct": 5.6,
+    "host_available_bytes": 3288260608
+  },
+  {
+    "at": "2026-12-25T07:02:08.844210+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 50.0,
+    "rss_bytes": 489345024,
+    "host_cpu_pct": 5.5,
+    "host_available_bytes": 3288748032
+  },
+  {
+    "at": "2026-12-25T07:02:09.847151+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 48.4,
+    "rss_bytes": 489345024,
+    "host_cpu_pct": 7.2,
+    "host_available_bytes": 3279474688
+  },
+  {
+    "at": "2026-12-25T07:02:10.857649+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 90.7,
+    "rss_bytes": 489320448,
+    "host_cpu_pct": 8.2,
+    "host_available_bytes": 3284033536
+  },
+  {
+    "at": "2026-12-25T07:02:11.861482+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 45.3,
+    "rss_bytes": 489320448,
+    "host_cpu_pct": 6.2,
+    "host_available_bytes": 3276189696
+  },
+  {
+    "at": "2026-12-25T07:02:12.872856+00:00",
+    "phase": "sample",
+    "cpu_pct_one_core": 70.8,
+    "rss_bytes": 489320448,
+    "host_cpu_pct": 7.9,
+    "host_available_bytes": 3278389248
+  }
+]
