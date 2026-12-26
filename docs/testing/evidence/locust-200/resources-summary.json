@@ -1,0 +1,12 @@
+{
+  "samples": 119,
+  "mean_backend_cpu_one_core_pct": 68.5,
+  "peak_backend_cpu_one_core_pct": 186.1,
+  "peak_backend_rss_mib": 467.9,
+  "peak_host_cpu_pct": 15.4,
+  "min_host_available_mib": 3076.2,
+  "jvm_samples": 35,
+  "max_sampled_heap_used_mib": 152.9,
+  "gc_seconds_delta": 1.519,
+  "full_gc_delta": 0
+}
